@@ -59,7 +59,7 @@ public:
 	 * Invalid and duplicate entries are sanitized before use, while null
 	 * placeholders are allowed transiently during editor editing.
 	 */
-	UPROPERTY(EditAnywhere, config, Category = "Templates", meta = (AllowedClasses = "Actor,ActorComponent,Pawn,Character,GameModeBase,HUD", DisplayName = "Template Classes"))
+	UPROPERTY(EditAnywhere, config, Category = "Templates", meta = (AllowedClasses = "/Script/Engine.Actor,/Script/Engine.ActorComponent,/Script/Engine.Pawn,/Script/Engine.Character,/Script/Engine.GameModeBase,/Script/Engine.HUD", DisplayName = "Template Classes"))
 	TArray<TSubclassOf<UObject>> TemplateClasses;
 
 private:

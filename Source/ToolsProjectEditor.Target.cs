@@ -9,7 +9,7 @@ public class ToolsProjectEditorTarget : TargetRules
 	{
 		Type = TargetType.Editor;
 		ExtraModuleNames.AddRange( new string[] { "ToolsProjectEditor" } );
-		DefaultBuildSettings = BuildSettingsVersion.V5;
+		DefaultBuildSettings = BuildSettingsVersion.V7;
 
 		ExtraModuleNames.AddRange( new string[] { "ToolsProject" } );
 	}

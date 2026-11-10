@@ -1912,7 +1912,7 @@ void SDataAssetManagerWidget::ShowAssetMetaData()
 		const UObject* Asset = AssetData.Get()->GetAsset();
 		if (IsValid(Asset))
 		{
-			const TMap<FName, FString>* TagValues = UMetaData::GetMapForObject(Asset);
+			const TMap<FName, FString>* TagValues = FMetaData::GetMapForObject(Asset);
 			if (TagValues)
 			{
 				const FString Title = FString::Printf(TEXT("Metadata: %s"), *AssetData.Get()->AssetName.ToString());
