@@ -1,0 +1,20 @@
+---
+# Keep the first pass focused on defects and avoid blanket Unreal style changes.
+Checks: >-
+  -*,
+  clang-analyzer-core.*,
+  clang-analyzer-cplusplus.NewDelete*,
+  bugprone-inaccurate-erase,
+  bugprone-infinite-loop,
+  bugprone-sizeof-expression,
+  bugprone-suspicious-memset-usage,
+  bugprone-use-after-move,
+  bugprone-virtual-near-miss,
+  performance-for-range-copy,
+  performance-unnecessary-copy-initialization
+WarningsAsErrors: ''
+# Analyze-Code.ps1 supplies an absolute project-only header filter at runtime.
+HeaderFilterRegex: '^$'
+SystemHeaders: false
+FormatStyle: none
+...

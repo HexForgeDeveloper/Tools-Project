@@ -103,6 +103,10 @@ powershell -ExecutionPolicy Bypass -File DevOps/Test-Project.ps1
 
 The script builds `ToolsProjectEditor`, discovers the supported headless test suites, runs them, and writes reports to `Saved/CI`.
 
+For local C++ static analysis, run `./DevOps/Analyze-Code.ps1 -Plugin ContentBrowserToolkit`.
+See the [clang-tidy setup and report guide](Docs/StaticAnalysis.md) for LLVM requirements,
+file selection, and diagnostic exit status.
+
 ## Project Status
 
 ToolsProject is under active development. The editor tools are usable, but APIs, UI details, and validation rules may continue to evolve.

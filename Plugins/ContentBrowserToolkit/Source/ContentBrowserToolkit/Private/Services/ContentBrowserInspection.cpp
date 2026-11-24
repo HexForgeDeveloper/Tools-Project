@@ -1,5 +1,6 @@
 #include "Services/ContentBrowserInspection.h"
 
+#include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"

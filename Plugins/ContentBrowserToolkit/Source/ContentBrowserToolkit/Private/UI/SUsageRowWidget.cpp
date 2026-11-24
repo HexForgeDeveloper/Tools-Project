@@ -3,6 +3,7 @@
 
 #include "UI/SUsageRowWidget.h"
 #include "Misc/ContentBrowserUtils.h"
+#include "Widgets/Text/STextBlock.h"
 
 namespace ContentBrowserToolkit
 {
