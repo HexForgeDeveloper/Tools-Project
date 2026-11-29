@@ -54,3 +54,16 @@ ContentBrowserToolkit tests live in `ContentBrowserToolkit/Source/ContentBrowser
 a dedicated Editor module registered in the plugin descriptor and loaded at PostEngineInit.
 The production module has no dependency on the test module. CI retains the
 `ContentBrowserToolkit.Audit.*` test names.
+
+## Interactive cleanup
+
+Double-click `Clean-Project.bat`. Quick cleanup removes project and source-plugin
+`Intermediate` and `Binaries`. Deep cleanup also removes `.vs` and solution files,
+then asks whether to keep `Saved` and the project `DerivedDataCache` (default: keep).
+Nested plugins are supported; binaries of plugins without sources are preserved.
+The script lists selected paths and requires typing `DELETE` before removal.
+Use `./DevOps/Clean-Project.ps1 -WhatIf` to preview without deleting anything.
+Close project editors and builds first. Links and junctions in deletion paths are
+rejected. `Content`, `Source`, `Config`, `Build` and global engine caches are not targets.
+After cleanup, regenerate project files and rebuild. Set `CLEAN_PROJECT_NO_PAUSE=1`
+to prevent the BAT wrapper from pausing after completion.
