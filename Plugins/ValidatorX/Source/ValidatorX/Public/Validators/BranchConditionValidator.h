@@ -7,6 +7,7 @@
 #include "BranchConditionValidator.generated.h"
 
 UCLASS()
+
 class VALIDATORX_API UBranchConditionValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

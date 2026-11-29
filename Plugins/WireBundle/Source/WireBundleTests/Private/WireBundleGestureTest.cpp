@@ -4,6 +4,7 @@
 	#include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleIntersectionTest, "WireBundle.Gesture.Intersections",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleIntersectionTest::RunTest(const FString&)
 {
 	const TArray<FVector2D> Wire = { FVector2D(0, 50), FVector2D(100, 50) };

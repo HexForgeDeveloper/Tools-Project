@@ -7,11 +7,11 @@
 #include "MyAsyncPhysicsInputComponent.generated.h"
 
 /**
- * 
+ *
  */
 UCLASS()
+
 class TOOLSPROJECT_API UMyAsyncPhysicsInputComponent : public UAsyncPhysicsInputComponent
 {
 	GENERATED_BODY()
-	
 };

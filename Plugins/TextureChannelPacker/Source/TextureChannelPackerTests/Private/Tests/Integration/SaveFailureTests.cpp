@@ -5,7 +5,7 @@
 	#include "AssetRegistry/AssetRegistryModule.h"
 	#include "Engine/Texture2D.h"
 	#include "HAL/FileManager.h"
-#include "HAL/PlatformFileManager.h"
+	#include "HAL/PlatformFileManager.h"
 	#include "Misc/AutomationTest.h"
 	#include "Misc/PackageName.h"
 	#include "Misc/ScopeExit.h"

@@ -7,6 +7,7 @@
 
 /** @brief Supplies controlled metadata to real frontend filters without writing asset packages. */
 UCLASS(Transient)
+
 class UContentBrowserThresholdDataSource : public UContentBrowserDataSource
 {
 	GENERATED_BODY()

@@ -6,6 +6,7 @@
 #include "PerformanceInspectorAutomationSettings.generated.h"
 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Performance Inspector"))
+
 class PERFORMANCEINSPECTORRUNTIME_API UPerformanceInspectorAutomationSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

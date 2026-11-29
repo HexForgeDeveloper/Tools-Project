@@ -57,15 +57,19 @@ namespace WireBundleUI
 	public:
 		SLATE_BEGIN_ARGS(SRoutingWall) {}
 		SLATE_END_ARGS()
+
 		void Construct(const FArguments&, UEdGraphNode* Node)
 		{
 			GraphNode = Node;
 			GetOrAddSlot(ENodeZone::Center)[SNew(SBorder).BorderBackgroundColor(FLinearColor(0.2f, 0.2f, 0.2f))
 					[SNew(SBox).WidthOverride(Node->NodeWidth).HeightOverride(Node->NodeHeight)]];
 		}
+
 		virtual void UpdateGraphNode() override {}
+
 		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(GraphNode->NodeWidth, GraphNode->NodeHeight); }
 	};
+
 	struct FRoutingWallFactory final : FGraphNodeFactory
 	{
 		virtual TSharedPtr<SGraphNode> CreateNodeWidget(UEdGraphNode* Node) override
@@ -106,8 +110,11 @@ namespace WireBundleUI
 	struct FFixture : public FGCObject, public FEditorUndoClient
 	{
 		TObjectPtr<UObject> Asset = nullptr;
+
 		virtual void AddReferencedObjects(FReferenceCollector& Collector) override { Collector.AddReferencedObject(Asset); }
+
 		virtual FString GetReferencerName() const override { return TEXT("WireBundleUIFixture"); }
+
 		TSharedPtr<IMaterialEditor> MaterialEditor;
 		UEdGraph* Graph = nullptr;
 		TArray<UEdGraphNode*> Nodes;
@@ -129,8 +136,11 @@ namespace WireBundleUI
 				Editor->NotifyGraphChanged();
 			}
 		}
+
 		virtual void PostRedo(bool bSuccess) override { PostUndo(bSuccess); }
+
 		SGraphPanel& Panel() const { return *Editor->GetGraphPanel(); }
+
 		static UEdGraphPin* Pin(UEdGraphNode* Node, EEdGraphPinDirection Direction)
 		{
 			for (auto P : Node->Pins)
@@ -142,6 +152,7 @@ namespace WireBundleUI
 			}
 			return nullptr;
 		}
+
 		void Create(bool bMaterial)
 		{
 			auto& App = FSlateApplication::Get();
@@ -224,6 +235,7 @@ namespace WireBundleUI
 			Select({});
 			GEditor->ResetTransaction(FText::FromString(TEXT("WireBundle UI fixture ready")));
 		}
+
 		void Select(std::initializer_list<int32> Indices)
 		{
 			Panel().SelectionManager.ClearSelectionSet();
@@ -232,6 +244,7 @@ namespace WireBundleUI
 				Panel().SelectionManager.SetNodeSelection(Nodes[I], true);
 			}
 		}
+
 		TArray<FVector2D> Positions() const
 		{
 			TArray<FVector2D> Result;
@@ -241,6 +254,7 @@ namespace WireBundleUI
 			}
 			return Result;
 		}
+
 		bool OriginalLinksIntact() const
 		{
 			for (int32 Row = 0; Row < 2; ++Row)
@@ -255,6 +269,7 @@ namespace WireBundleUI
 			}
 			return true;
 		}
+
 		// Offsets are relative to the driver element's desktop center, including DPI and zoom.
 		FIntPoint Offset(FVector2D GraphPoint, FVector2D DesktopAdjustment = FVector2D::ZeroVector) const
 		{
@@ -264,6 +279,7 @@ namespace WireBundleUI
 			const auto Center = WindowGeometry.LocalToAbsolute(WindowGeometry.GetLocalSize() * 0.5);
 			return FIntPoint(FMath::RoundToInt(P.X - Center.X), FMath::RoundToInt(P.Y - Center.Y));
 		}
+
 		void Destroy()
 		{
 			GEditor->UnregisterForUndo(this);
@@ -319,6 +335,7 @@ void FWireBundleUISpec::Move(IActionSequence& Actions, FVector2D Point, FVector2
 	Actions.MoveToElement(PointerLocator.ToSharedRef(), Offset.X, Offset.Y).Wait(FTimespan::FromMilliseconds(100));
 	WireBundleUI::SettlePointer(Actions);
 }
+
 void FWireBundleUISpec::MoveToolbar(IActionSequence& Actions, int32 Handle)
 {
 	const auto Offset = WireBundleUI::OnGameThread([&] {
@@ -341,6 +358,7 @@ void FWireBundleUISpec::MoveToolbar(IActionSequence& Actions, int32 Handle)
 	Actions.MoveToElement(GraphLocator.ToSharedRef(), Offset.X, Offset.Y).Wait(FTimespan::FromMilliseconds(100));
 	WireBundleUI::SettlePointer(Actions);
 }
+
 bool FWireBundleUISpec::Perform(TFunctionRef<void(IActionSequence&)> Build)
 {
 	auto Sequence = Driver->CreateSequence();
@@ -361,6 +379,7 @@ bool FWireBundleUISpec::Perform(TFunctionRef<void(IActionSequence&)> Build)
 	}
 	return TestTrue(TEXT("Automation Driver input completed"), bSuccess);
 }
+
 void FWireBundleUISpec::CheckUnchanged(const TArray<FVector2D>& Before)
 {
 	WireBundleUI::OnGameThread([&] {

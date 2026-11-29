@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API UEmptyMacroValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

@@ -16,6 +16,7 @@ struct FPropertyChangedEvent;
  * keeps that list sanitized before use.
  */
 UCLASS(config = Editor, defaultconfig, meta = (DisplayName = "C++ Template Generator"))
+
 class CPPTEMPLATEGENERATOR_API UCppTemplateGeneratorSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

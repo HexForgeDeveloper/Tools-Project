@@ -7,11 +7,12 @@
 #include "MyActor_2.generated.h"
 
 UCLASS()
+
 class TOOLSPROJECT_API AMyActor_2 : public AActor
 {
 	GENERATED_BODY()
-	
-public:	
+
+public:
 	// Sets default values for this actor's properties
 	AMyActor_2();
 
@@ -19,8 +20,7 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-public:	
+public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
-
 };

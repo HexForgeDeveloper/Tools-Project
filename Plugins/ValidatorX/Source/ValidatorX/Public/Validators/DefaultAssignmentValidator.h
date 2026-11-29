@@ -21,6 +21,7 @@
  * with a direct navigation action allowing the user to jump to the problematic node.
  */
 UCLASS()
+
 class VALIDATORX_API UDefaultAssignmentValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

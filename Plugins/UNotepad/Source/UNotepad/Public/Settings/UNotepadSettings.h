@@ -16,6 +16,7 @@
  * Project Settings -> Plugins -> UNotepad
  */
 UCLASS(config = Editor, defaultconfig, meta = (DisplayName = "UNotepad"))
+
 class UNOTEPAD_API UUNotepadSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
