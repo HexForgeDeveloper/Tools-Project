@@ -1,4 +1,5 @@
 // Copyright 2025 DimAlek. All Rights Reserved.
+
 #include "ContentBrowserToolkit.h"
 #include "ContentBrowserMenuContexts.h"
 #include "ContentBrowserModule.h"
@@ -41,9 +42,6 @@
 #include "UI/SUsageRowWidget.h"
 #include "Misc/ContentBrowserUtils.h"
 #include "UI/SContentUsageAuditWidget.h"
-
-
-
 
 void FContentBrowserToolkitModule::StartupModule()
 {
@@ -159,14 +157,23 @@ void FContentBrowserToolkitModule::OpenMigrationPreview(const FString& Folder)
 		OpenInspection(Title, BuildCBTMigrationPreview(Folder, *Destination));
 	}
 }
-
+/* clang-format off */
 void FContentBrowserToolkitModule::RegisterMenus()
 {
 	FToolMenuOwnerScoped Owner(this);
-	UToolMenus::Get()->ExtendMenu(TEXT("LevelEditor.MainMenu.Window"))->FindOrAddSection(TEXT("ContentBrowserToolkit"))
-		.AddMenuEntry(TEXT("CBTUsageAudit"), FText::FromString(TEXT("Asset Audit to Map")),
-			FText::FromString(TEXT("Check project content against a map. For a specific selection, use its right-click menu.")),
-			ContentBrowserToolkit::MenuIcon(TEXT("ClassIcon.World")), FUIAction(FExecuteAction::CreateLambda([this] { Open(TEXT("/Game")); })));
+	UToolMenus::Get()
+		->ExtendMenu(TEXT("LevelEditor.MainMenu.Window"))
+		->FindOrAddSection(TEXT("ContentBrowserToolkit"))
+		.AddMenuEntry(
+		TEXT("CBTUsageAudit"),
+		FText::FromString(TEXT("Asset Audit to Map")),
+		FText::FromString(TEXT("Check project content against a map. For a specific selection, use its right-click menu.")),
+		ContentBrowserToolkit::MenuIcon(TEXT("ClassIcon.World")),
+		FUIAction(FExecuteAction::CreateLambda([this]
+		{
+			Open(TEXT("/Game"));
+		}))
+	);
 
 	UToolMenus::Get()->ExtendMenu(TEXT("ContentBrowser.AssetContextMenu"))->AddDynamicSection(
 			TEXT("CBTUsageAudit"), FNewToolMenuDelegate::CreateLambda([this](UToolMenu* Menu) {
@@ -322,8 +329,7 @@ void FContentBrowserToolkitModule::RegisterMenus()
 						FText::FromString(TEXT("Find saved packages outside this folder that reference its assets.")), ContentBrowserToolkit::MenuIcon(TEXT("ContentBrowser.ReferenceViewer")),
 						FUIAction(FExecuteAction::CreateLambda([this, Folder] { OpenFolderReport(Folder, true); })));
 				}
-			}),
-				false, ContentBrowserToolkit::MenuIcon(TEXT("Icons.Audit")));
+			}), false, ContentBrowserToolkit::MenuIcon(TEXT("Icons.Audit")));
 		}));
 }
 
