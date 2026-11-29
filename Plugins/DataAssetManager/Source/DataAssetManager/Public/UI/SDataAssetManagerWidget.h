@@ -10,6 +10,7 @@
 #include "Types/DataAssetDiffTypes.h"
 #include "Types/DataAssetReferenceTypes.h"
 
+#include "Services/DataAssetRegistrySubscription.h"
 class UDataAssetManagerSettings;
 class UPackage;
 class SLayeredImage;
@@ -114,7 +115,7 @@ protected:
 	/** @brief Focuses the editable text widget for the selected asset. */
 	virtual void FocusOnSelectedAsset() override;
 
-	/** @brief Deletes the selected Data Assets. */
+	/** @brief Requests deletion of selected Data Assets through the engine confirmation dialog. */
 	virtual void DeleteDataAsset() override;
 
 	/** @brief Shows metadata for the selected Data Asset. */
@@ -123,61 +124,6 @@ protected:
 protected:
 	/** @brief Opens the current selection in the Property Matrix editor. */
 	void OpenSelectionInPropertyMatrix();
-
-	/**
-	 * @brief Builds one reference inspector list section.
-	 * @param Title Section title.
-	 * @param EmptyText Text shown when the section has no entries.
-	 * @param InspectionResult Shared inspection result that owns the list items.
-	 * @param bReferencedBy true for the referencer list, false for the dependency list.
-	 * @return Slate widget for the section.
-	 */
-	TSharedRef<SWidget> BuildReferenceListSection(
-		FText Title,
-		FText EmptyText,
-		TSharedRef<FDataAssetReferenceInspectionResult> InspectionResult,
-		bool bReferencedBy);
-
-	/**
-	 * @brief Generates a reference inspector row.
-	 * @param Entry Reference entry represented by the row.
-	 * @param OwnerTable Owning table view.
-	 * @return New row widget.
-	 */
-	TSharedRef<ITableRow> GenerateReferenceEntryRow(TSharedPtr<FDataAssetReferenceEntry> Entry, const TSharedRef<STableViewBase>& OwnerTable);
-
-	/** @brief Syncs a reference inspector entry to the Content Browser. */
-	void SyncReferenceEntryInContentBrowser(TSharedPtr<FDataAssetReferenceEntry> Entry) const;
-
-	/** @brief Opens a reference inspector entry in its editor when possible. */
-	void OpenReferenceEntryInEditor(TSharedPtr<FDataAssetReferenceEntry> Entry) const;
-
-	/**
-	 * @brief Generates a Data Asset diff row.
-	 * @param Entry Diff entry represented by the row.
-	 * @param OwnerTable Owning table view.
-	 * @param DiffResult Shared diff result that owns assets and row entries.
-	 * @param RefreshDiff Callback that recalculates and refreshes the diff list.
-	 * @return New row widget.
-	 */
-	TSharedRef<ITableRow> GenerateDataAssetDiffRow(
-		TSharedPtr<FDataAssetDiffEntry> Entry,
-		const TSharedRef<STableViewBase>& OwnerTable,
-		TSharedRef<FDataAssetDiffResult> DiffResult,
-		TSharedRef<TFunction<void()>> RefreshDiff);
-
-	/**
-	 * @brief Copies one diff value from one side to the other and refreshes the window.
-	 * @param Entry Diff entry whose property should be copied.
-	 * @param DiffResult Shared diff result containing left and right assets.
-	 * @param bLeftToRight true copies left value into right asset, false copies right value into left asset.
-	 * @param RefreshDiff Callback that recalculates the diff after copy.
-	 */
-	void CopyDataAssetDiffValue(
-		TSharedPtr<FDataAssetDiffEntry> Entry,
-		TSharedRef<FDataAssetDiffResult> DiffResult,
-		bool bLeftToRight,
-		TSharedRef<TFunction<void()>> RefreshDiff);
 
 	/**
 	 * @brief Checks whether the selected assets can be opened in Property Matrix.
@@ -190,12 +136,6 @@ protected:
 
 	/** @brief Prompts for a destination and moves selected Data Assets. */
 	void MoveSelectedDataAssets();
-
-	/**
-	 * @brief Moves selected Data Assets to the specified package path.
-	 * @param DestinationPath Destination long package path.
-	 */
-	void MoveSelectedDataAssetsToPath(const FString& DestinationPath);
 
 	/** @brief Runs validation for selected Data Assets. */
 	void ValidateSelectedDataAssets();
@@ -275,13 +215,13 @@ protected:
 	FDetailsViewArgs CreateDetailsViewArgs() const;
 
 	/**
-	 * @brief Loads Data Assets using plugin scan settings.
+	 * @brief Replaces the asset list and plugin filter choices using the shared asset service.
 	 * @param PluginSettings Plugin settings that define scan paths and exclusions.
 	 */
 	void LoadDataAssets(const UDataAssetManagerSettings* PluginSettings);
 
-	/** @brief Rebuilds the filtered asset list from the current filters and search text. */
-	void UpdateFilteredAssetList();
+	/** @brief Rebuilds visible entries and rebinds selection; RenamedPaths maps previous object paths to new paths. */
+	void UpdateFilteredAssetList(const TMap<FString, FString>& RenamedPaths = {});
 
 	/**
 	 * @brief Handles asset selection changes in the list view.
@@ -311,10 +251,10 @@ protected:
 	TSharedRef<ITableRow> GenerateAssetListRow(TSharedPtr<FAssetData> Item, const TSharedRef<STableViewBase>& OwnerSTable);
 
 	/**
-	 * @brief Initializes the asset type combo box from loaded assets.
+	 * @brief Replaces type filter choices with unique class names produced by the list model.
 	 * @param AssetDataList Asset data used to populate type entries.
 	 */
-	void InitializeAssetTypeComboBox(TArray<TSharedPtr<FAssetData>> AssetDataList);
+	void InitializeAssetTypeComboBox(const TArray<TSharedPtr<FAssetData>>& AssetDataList);
 
 	/**
 	 * @brief Saves all dirty Data Asset packages.
@@ -322,15 +262,8 @@ protected:
 	 */
 	bool SaveAllDataAsset();
 
-	/**
-	 * @brief Resolves asset identifiers and invokes a processing callback.
-	 * @param RefAssetData Assets to resolve into identifiers.
-	 * @param ProcessFunction Callback invoked with resolved identifiers.
-	 */
-	void ProcessAssetData(const TArray<FAssetData>& RefAssetData, TFunction<void(const TArray<FAssetIdentifier>&)> ProcessFunction);
-
-	/** @brief Refreshes loaded assets and updates the visible list. */
-	void RefreshAssetList();
+	/** @brief Reloads assets and restores visible selection, applying any old-to-new object path mappings. */
+	void RefreshAssetList(const TMap<FString, FString>& RenamedPaths = {});
 
 	/**
 	 * @brief Handles Asset Registry notifications for newly added assets.
@@ -498,6 +431,9 @@ private:
 	/** @brief Asset lists, selection, and active filter state. */
 	FAssetManagerData AssetManagerData;
 
+	/** @brief Suppresses selection callbacks while rebinding the list to refreshed asset metadata. */
+	bool bRestoringSelection = false;
+
 	/** @brief Slate widgets owned by this manager widget. */
 	FAssetManagerWidgets AssetManagerWidgets;
 
@@ -508,7 +444,7 @@ private:
 	FSlateFontInfo TextFontInfo = {};
 
 	/** @brief Delegate handles registered with editor systems. */
-	FManagerDelegateHandles ManagerDelegateHandles;
+	TUniquePtr<FDataAssetRegistrySubscription> RegistrySubscription;
 
 	/** @brief Inline rename widget registry and rename state. */
 	FEditableWidgets EditableWidgets;

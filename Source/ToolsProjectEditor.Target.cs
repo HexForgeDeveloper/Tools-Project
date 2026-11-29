@@ -10,6 +10,7 @@ public class ToolsProjectEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		ExtraModuleNames.AddRange( new string[] { "ToolsProjectEditor" } );
 		DefaultBuildSettings = BuildSettingsVersion.V7;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
 
 		ExtraModuleNames.AddRange( new string[] { "ToolsProject" } );
 	}

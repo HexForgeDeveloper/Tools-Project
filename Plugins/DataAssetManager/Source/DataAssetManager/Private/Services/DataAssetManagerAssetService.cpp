@@ -114,12 +114,7 @@ namespace
 			});
 	}
 
-	void AppendReferenceEntries(
-		IAssetRegistry& AssetRegistry,
-		const TArray<FName>& PackageNames,
-		FName SourcePackageName,
-		TArray<TSharedPtr<FDataAssetReferenceEntry>>& OutEntries,
-		TArray<FName>& OutUnresolvedPackages)
+	void AppendReferenceEntries(IAssetRegistry& AssetRegistry, const TArray<FName>& PackageNames, FName SourcePackageName, TArray<TSharedPtr<FDataAssetReferenceEntry>>& OutEntries, TArray<FName>& OutUnresolvedPackages)
 	{
 		TSet<FName> AddedPackages;
 		for (const FName PackageName : PackageNames)
@@ -178,8 +173,7 @@ namespace
 			return false;
 		}
 
-		constexpr EPropertyFlags IgnoredFlags =
-			CPF_Transient | CPF_Deprecated | CPF_DuplicateTransient | CPF_NonPIEDuplicateTransient;
+		constexpr EPropertyFlags IgnoredFlags = CPF_Transient | CPF_Deprecated | CPF_DuplicateTransient | CPF_NonPIEDuplicateTransient;
 
 		return !Property->HasAnyPropertyFlags(IgnoredFlags);
 	}
@@ -297,7 +291,9 @@ void FDataAssetManagerAssetService::LoadDataAssets(const UDataAssetManagerSettin
 
 		if (Algo::AnyOf(AssetDirectories,
 				[&NormalizedAssetPath](const FString& Directory) {
-					return NormalizedAssetPath.StartsWith(Directory);
+					return !Directory.IsEmpty()
+						&& (NormalizedAssetPath.Equals(Directory, ESearchCase::IgnoreCase)
+							|| NormalizedAssetPath.StartsWith(Directory + TEXT("/"), ESearchCase::IgnoreCase));
 				}))
 		{
 			OutDataAssets.Add(MakeShared<FAssetData>(AssetData));
@@ -363,14 +359,7 @@ bool FDataAssetManagerAssetService::RenameAsset(const TSharedPtr<FAssetData>& As
 	const FString PackagePath = FPaths::GetPath(Asset->GetPathName());
 	IAssetTools& AssetTools = FModuleManager::LoadModuleChecked<FAssetToolsModule>(DataAssetManager::ModuleName::AssetTools).Get();
 
-	FScopedTransaction Transaction(LOCTEXT("RenameDataAssetTransaction", "Rename Data Asset"));
-	if (AssetTools.RenameAssets({ FAssetRenameData(Asset, PackagePath, NewName) }))
-	{
-		return true;
-	}
-
-	Transaction.Cancel();
-	return false;
+	return AssetTools.RenameAssets({ FAssetRenameData(Asset, PackagePath, NewName) });
 }
 
 int32 FDataAssetManagerAssetService::DuplicateAssets(const TArray<TSharedPtr<FAssetData>>& AssetDataList, TArray<FAssetData>* OutDuplicatedAssets)
@@ -411,10 +400,7 @@ int32 FDataAssetManagerAssetService::DuplicateAssets(const TArray<TSharedPtr<FAs
 	return DuplicatedCount;
 }
 
-int32 FDataAssetManagerAssetService::MoveAssets(
-	const TArray<TSharedPtr<FAssetData>>& AssetDataList,
-	const FString& DestinationPath,
-	TArray<FAssetData>* OutMovedAssets)
+int32 FDataAssetManagerAssetService::MoveAssets(const TArray<TSharedPtr<FAssetData>>& AssetDataList, const FString& DestinationPath, TArray<FAssetData>* OutMovedAssets)
 {
 	const FString NormalizedDestinationPath = NormalizeLongPackagePath(DestinationPath);
 	if (!FPackageName::IsValidLongPackageName(NormalizedDestinationPath))
@@ -457,10 +443,8 @@ int32 FDataAssetManagerAssetService::MoveAssets(
 		return 0;
 	}
 
-	FScopedTransaction Transaction(LOCTEXT("MoveDataAssetsTransaction", "Move Data Assets"));
 	if (!AssetTools.RenameAssets(RenameData))
 	{
-		Transaction.Cancel();
 		return 0;
 	}
 
@@ -637,9 +621,7 @@ FDataAssetReferenceInspectionResult FDataAssetManagerAssetService::InspectRefere
 	return Result;
 }
 
-FDataAssetDiffResult FDataAssetManagerAssetService::DiffAssets(
-	const TSharedPtr<FAssetData>& LeftAssetData,
-	const TSharedPtr<FAssetData>& RightAssetData)
+FDataAssetDiffResult FDataAssetManagerAssetService::DiffAssets(const TSharedPtr<FAssetData>& LeftAssetData, const TSharedPtr<FAssetData>& RightAssetData)
 {
 	FDataAssetDiffResult Result;
 	Result.LeftAsset = LeftAssetData;
@@ -686,11 +668,7 @@ FDataAssetDiffResult FDataAssetManagerAssetService::DiffAssets(
 	return Result;
 }
 
-bool FDataAssetManagerAssetService::CopyDiffPropertyValue(
-	const TSharedPtr<FAssetData>& SourceAssetData,
-	const TSharedPtr<FAssetData>& TargetAssetData,
-	FName PropertyName,
-	FText* OutErrorText)
+bool FDataAssetManagerAssetService::CopyDiffPropertyValue(const TSharedPtr<FAssetData>& SourceAssetData, const TSharedPtr<FAssetData>& TargetAssetData, FName PropertyName, FText* OutErrorText)
 {
 	UObject* SourceAsset = nullptr;
 	UObject* TargetAsset = nullptr;
@@ -793,9 +771,7 @@ FString FDataAssetManagerAssetService::BuildClipboardText(const TArray<TSharedPt
 		});
 }
 
-void FDataAssetManagerAssetService::ProcessAssetData(
-	const TArray<FAssetData>& AssetDataList,
-	TFunction<void(const TArray<FAssetIdentifier>&)> ProcessFunction)
+void FDataAssetManagerAssetService::ProcessAssetData(const TArray<FAssetData>& AssetDataList, TFunction<void(const TArray<FAssetIdentifier>&)> ProcessFunction)
 {
 	DataAssetManager::ProcessAssetData(AssetDataList, MoveTemp(ProcessFunction));
 }

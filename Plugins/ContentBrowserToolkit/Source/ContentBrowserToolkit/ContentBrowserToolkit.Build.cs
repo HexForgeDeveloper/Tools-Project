@@ -15,16 +15,19 @@ public class ContentBrowserToolkit : ModuleRules
 				"ContentBrowserData",
 				"Core",
 				"CoreUObject",
-				"ToolWidgets"
+				"ToolWidgets",
+				"AssetRegistry",
+				"Engine",
+				"DeveloperSettings",
+				"Slate",
+				"SlateCore"
 			});
 
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"AssetRegistry",
-				"DeveloperSettings",
-				"Engine",
-				"SlateCore"
+				"PhysicsCore",
+				"ToolMenus", "UnrealEd", "PropertyEditor", "InputCore"
 			});
 	}
 }

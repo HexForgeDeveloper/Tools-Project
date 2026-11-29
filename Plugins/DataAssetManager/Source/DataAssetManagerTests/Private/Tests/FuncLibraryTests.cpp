@@ -363,6 +363,11 @@ bool FDataAssetManagerFunctionLibraryTest::RunTest(const FString& Parameters)
 		TestFalse(TEXT("LoadDataAssetFromJsonFile rejects missing files"), DataAssetManager::LoadDataAssetFromJsonFile(Asset, JsonFilePath));
 
 		Asset->TestProperty = 42;
+		FFileHelper::SaveStringToFile(TEXT("blocked parent"), *JsonFilePath);
+		const FString MissingDirectoryFile = JsonFilePath / TEXT("Export.json");
+		TestFalse(TEXT("Export reports failure when a regular file blocks the destination directory"), DataAssetManager::SaveDataAssetToJsonFile(Asset, MissingDirectoryFile));
+		TestFalse(TEXT("Failed export does not create an output file"), FPaths::FileExists(MissingDirectoryFile));
+		TestEqual(TEXT("Failed export preserves asset data"), Asset->TestProperty, 42);
 		TestTrue(TEXT("SaveDataAssetToJsonFile writes valid JSON"), DataAssetManager::SaveDataAssetToJsonFile(Asset, JsonFilePath));
 		TestTrue(TEXT("JSON file should exist after save"), FPaths::FileExists(JsonFilePath));
 
@@ -372,6 +377,15 @@ bool FDataAssetManagerFunctionLibraryTest::RunTest(const FString& Parameters)
 
 		FFileHelper::SaveStringToFile(TEXT("{ not valid json"), *BadJsonFilePath);
 		TestFalse(TEXT("LoadDataAssetFromJsonFile rejects malformed JSON"), DataAssetManager::LoadDataAssetFromJsonFile(Asset, BadJsonFilePath));
+
+		// A valid first field must not leak into the asset when a later field cannot be converted.
+		FFileHelper::SaveStringToFile(TEXT("{\"testProperty\":99,\"colors\":false}"), *BadJsonFilePath);
+		const FLinearColor OriginalColor = Asset->Color;
+		AddExpectedError(TEXT("JsonValueToUProperty - Expecting JSON array"), EAutomationExpectedErrorFlags::Contains, 1);
+		AddExpectedError(TEXT("JsonObjectToUStruct - Unable to import JSON value into property Colors"), EAutomationExpectedErrorFlags::Contains, 1);
+		TestFalse(TEXT("Import rejects incompatible property types"), DataAssetManager::LoadDataAssetFromJsonFile(Asset, BadJsonFilePath));
+		TestEqual(TEXT("Rejected import preserves the original integer"), Asset->TestProperty, 42);
+		TestEqual(TEXT("Rejected import preserves the original color"), Asset->Color, OriginalColor);
 
 		IFileManager::Get().Delete(*JsonFilePath);
 		IFileManager::Get().Delete(*BadJsonFilePath);
@@ -396,6 +410,24 @@ bool FDataAssetManagerFunctionLibraryTest::RunTest(const FString& Parameters)
 		EmptyRootObjectSet.CommonBaseClass = UTestDataAsset::StaticClass();
 		DataAssetManager::ResetToCDO(EmptyRootObjectSet);
 		TestEqual(TEXT("ResetToCDO ignores empty object sets"), Asset->TestProperty, 456);
+
+		UTestDataAssetWithInstancedObject* InstancedAsset = NewObject<UTestDataAssetWithInstancedObject>(GetTransientPackage(), TEXT("ResetToCDOInstancedAsset"));
+		const UTestDataAssetWithInstancedObject* DefaultInstancedAsset = GetDefault<UTestDataAssetWithInstancedObject>();
+		if (!TestNotNull(TEXT("Instanced test asset should be created"), InstancedAsset)
+			|| !TestNotNull(TEXT("Instanced default subobject should exist"), DefaultInstancedAsset->InstancedObject.Get()))
+		{
+			return false;
+		}
+
+		InstancedAsset->InstancedObject->TestProperty = 123;
+		FDetailsObjectSet InstancedRootObjectSet;
+		InstancedRootObjectSet.RootObjects.Add(InstancedAsset);
+		InstancedRootObjectSet.CommonBaseClass = UTestDataAssetWithInstancedObject::StaticClass();
+		DataAssetManager::ResetToCDO(InstancedRootObjectSet);
+
+		TestEqual(TEXT("ResetToCDO restores the instanced subobject value"), InstancedAsset->InstancedObject->TestProperty, DefaultInstancedAsset->InstancedObject->TestProperty);
+		TestTrue(TEXT("ResetToCDO does not reuse the CDO subobject"), InstancedAsset->InstancedObject != DefaultInstancedAsset->InstancedObject);
+		TestTrue(TEXT("ResetToCDO assigns the asset as the instanced subobject outer"), InstancedAsset->InstancedObject->GetOuter() == InstancedAsset);
 	}
 
 	if (Parameters == TEXT("RemoveDelegateHandleSafe"))
