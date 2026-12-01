@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API ULocalVariableNeverUsedValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

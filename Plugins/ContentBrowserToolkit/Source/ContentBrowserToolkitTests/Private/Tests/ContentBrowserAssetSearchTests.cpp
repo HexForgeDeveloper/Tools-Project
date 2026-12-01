@@ -1,12 +1,14 @@
-#include "ContentBrowserAssetSearch.h"
-#include "ContentBrowserInspection.h"
+#include "Services/ContentBrowserAssetSearch.h"
+#include "Services/ContentBrowserInspection.h"
 #include "Engine/PrimaryAssetLabel.h"
 
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
+#include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Blueprint.h"
 #include "Engine/Texture2D.h"
+#include "EditorValidatorSubsystem.h"
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -45,7 +47,9 @@ namespace
 			return NewObject<T>(Package, *FPackageName::GetLongPackageAssetName(RelativePath), RF_Public | RF_Standalone);
 		}
 
-		/** @brief Saves a real package so the query exercises tags read by the Asset Registry. */
+		/** @brief Saves a real package so the query exercises tags read by the Asset Registry.
+		 * @note Scoped suppression isolates fixture saves from unrelated editor validators and restores validation immediately.
+		 */
 		bool Save(UObject* Asset)
 		{
 			UPackage* Package = Asset->GetOutermost();
@@ -53,6 +57,7 @@ namespace
 			Packages.Emplace(Package, File);
 			FSavePackageArgs Args;
 			Args.TopLevelFlags = RF_Public | RF_Standalone;
+			const FScopedDisableValidateOnSave DisableFixtureValidation;
 			return UPackage::SavePackage(Package, Asset, *File, Args);
 		}
 
@@ -130,7 +135,9 @@ bool FCBTMaterialSearchTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCBTBlueprintSearchTest, "ContentBrowserToolkit.AssetSearch.ChildBlueprints", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Verifies that Blueprint matching follows generated class paths rather than asset object paths. */
+/** @brief Verifies that Blueprint matching follows generated class paths rather than asset object paths.
+ * @note Invalid fixture setup is reported before querying or dereferencing the created assets.
+ */
 bool FCBTBlueprintSearchTest::RunTest(const FString& Parameters)
 {
 	FAssetSearchFixture Fixture;
@@ -138,7 +145,9 @@ bool FCBTBlueprintSearchTest::RunTest(const FString& Parameters)
 	const UBlueprint* Direct = Base ? SaveBlueprint(Fixture, TEXT("BP_Direct"), Base->GeneratedClass) : nullptr;
 	const UBlueprint* Indirect = Direct ? SaveBlueprint(Fixture, TEXT("BP_Indirect"), Direct->GeneratedClass) : nullptr;
 	const UBlueprint* Unrelated = SaveBlueprint(Fixture, TEXT("BP_Unrelated"), AActor::StaticClass());
-	if (!TestTrue(TEXT("Blueprint fixtures saved"), Base && Direct && Indirect && Unrelated))
+	const bool bFixturesSaved = Base && Direct && Indirect && Unrelated;
+	TestTrue(TEXT("Blueprint fixtures saved"), bFixturesSaved);
+	if (!bFixturesSaved)
 	{
 		return false;
 	}

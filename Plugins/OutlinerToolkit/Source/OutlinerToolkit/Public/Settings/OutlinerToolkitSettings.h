@@ -10,6 +10,7 @@
  *
  */
 UCLASS(config = Editor, defaultconfig, meta = (DisplayName = "Outliner Toolkit"))
+
 class OUTLINERTOOLKIT_API UOutlinerToolkitSettings final : public UDeveloperSettings
 {
 	GENERATED_BODY()

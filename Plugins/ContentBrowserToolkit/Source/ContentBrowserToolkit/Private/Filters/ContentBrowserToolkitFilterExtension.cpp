@@ -1,6 +1,6 @@
 // Copyright 2025 DimAlek. All Rights Reserved.
 
-#include "ContentBrowserToolkitFilterExtension.h"
+#include "Filters/ContentBrowserToolkitFilterExtension.h"
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
@@ -503,8 +503,8 @@ namespace ContentBrowserToolkit
 		AddFilter(
 			Specs,
 			TEXT("CBTK_LargeAssets"),
-			FText::Format(LOCTEXT("LargeAssetsName", "Large Assets > {0} MB"), FText::AsNumber(Settings.LargeAssetThresholdMB)),
-			LOCTEXT("LargeAssetsTooltip", "Show assets whose on-disk size is above the configured threshold."),
+			FText::Format(LOCTEXT("LargeAssetsName", "Large Assets >= {0} MB"), FText::AsNumber(Settings.LargeAssetThresholdMB)),
+			LOCTEXT("LargeAssetsTooltip", "Show assets whose known on-disk size is at or above the configured threshold, including equality."),
 			WarningColor,
 			[ThresholdBytes = static_cast<int64>(Settings.LargeAssetThresholdMB) * 1024ll * 1024ll](FAssetFilterType InItem) {
 				int64 DiskSizeBytes = 0;
@@ -514,8 +514,8 @@ namespace ContentBrowserToolkit
 		AddFilter(
 			Specs,
 			TEXT("CBTK_TinyAssets"),
-			FText::Format(LOCTEXT("TinyAssetsName", "Tiny Assets < {0} KB"), FText::AsNumber(Settings.TinyAssetThresholdKB)),
-			LOCTEXT("TinyAssetsTooltip", "Show very small assets, useful for finding placeholder or almost-empty packages."),
+			FText::Format(LOCTEXT("TinyAssetsName", "Tiny Assets <= {0} KB"), FText::AsNumber(Settings.TinyAssetThresholdKB)),
+			LOCTEXT("TinyAssetsTooltip", "Show assets whose known, positive on-disk size is at or below the configured threshold, including equality. Zero sizes are excluded."),
 			NamingColor,
 			[ThresholdBytes = static_cast<int64>(Settings.TinyAssetThresholdKB) * 1024ll](FAssetFilterType InItem) {
 				int64 DiskSizeBytes = 0;
@@ -555,7 +555,7 @@ namespace ContentBrowserToolkit
 			Specs,
 			TEXT("CBTK_LargeTextures"),
 			FText::Format(LOCTEXT("LargeTexturesName", "Large Textures >= {0}"), FText::AsNumber(Settings.LargeTextureMaxSize)),
-			LOCTEXT("LargeTexturesTooltip", "Show texture assets whose MaxTextureSize tag is above the configured threshold."),
+			LOCTEXT("LargeTexturesTooltip", "Show texture assets whose saved MaxTextureSize tag is at or above the configured threshold, including equality."),
 			WarningColor,
 			[Threshold = static_cast<int64>(Settings.LargeTextureMaxSize)](const FAssetData& AssetData) {
 				int64 MaxTextureSize = 0;

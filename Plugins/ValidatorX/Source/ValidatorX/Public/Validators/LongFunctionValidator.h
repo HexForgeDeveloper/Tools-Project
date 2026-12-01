@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API ULongFunctionValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

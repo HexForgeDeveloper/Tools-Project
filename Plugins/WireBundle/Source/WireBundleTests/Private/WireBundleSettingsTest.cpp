@@ -4,6 +4,7 @@
 	#include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleSettingsTest, "WireBundle.Settings.ResolveAndClamp",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleSettingsTest::RunTest(const FString&)
 {
 	UWireBundleEditorSettings* Settings = GetMutableDefault<UWireBundleEditorSettings>();

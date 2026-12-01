@@ -1,8 +1,9 @@
-#include "ContentBrowserAssetSearch.h"
+#include "Services/ContentBrowserAssetSearch.h"
 
 #include "Animation/AnimationAsset.h"
 #include "Animation/Skeleton.h"
 #include "AssetRegistry/ARFilter.h"
+#include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Blueprint/BlueprintSupport.h"
 #include "Engine/Blueprint.h"

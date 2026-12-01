@@ -6,6 +6,7 @@
 	#include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNotepadVerseCommentsTest, "UNotepad.Verse.Comments", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FNotepadVerseCommentsTest::RunTest(const FString& Parameters)
 {
 	FNotepadVerseState State;
@@ -29,6 +30,7 @@ bool FNotepadVerseCommentsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNotepadVerseEditingTest, "UNotepad.Verse.Editing", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FNotepadVerseEditingTest::RunTest(const FString& Parameters)
 {
 	TestEqual(TEXT("Verse detection is case insensitive"), FNotepadDocumentUtils::DetectModeFromPath(TEXT("Device.VERSE")), EUNotepadDocumentMode::Verse);

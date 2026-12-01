@@ -19,6 +19,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleSelectionIsolationTest, "WireBundle.Shape.RegisteredSelectionIsolation",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleSelectionIsolationTest::RunTest(const FString&)
 {
 	auto BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),

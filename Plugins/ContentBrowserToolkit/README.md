@@ -42,8 +42,8 @@ Open **Filters → Content Browser Toolkit**. Hover over a filter's menu entry t
 
 | Filter | Matches |
 | --- | --- |
-| Large Assets > {0} MB | Assets with a known on-disk size at or above the configured threshold. |
-| Tiny Assets < {0} KB | Assets with a known, positive on-disk size at or below the configured threshold. |
+| Large Assets >= {0} MB | Assets with a known on-disk size at or above the configured threshold. |
+| Tiny Assets <= {0} KB | Assets with a known, positive on-disk size at or below the configured threshold. |
 | Name Violates Prefix | Assets of supported classes whose names lack the built-in prefix, including its capitalization. |
 | Name Has Spaces | Assets whose object names contain whitespace. |
 | Name Starts Lowercase | Assets whose object names start with a lowercase ASCII letter. |

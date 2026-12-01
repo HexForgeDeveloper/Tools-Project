@@ -1,4 +1,4 @@
-#include "ContentBrowserUsageAudit.h"
+#include "Services/ContentBrowserUsageAudit.h"
 #include "Misc/AutomationTest.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Misc/FileHelper.h"
@@ -13,21 +13,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCBTUsageClosureTest, "ContentBrowserToolkit.Au
 bool FCBTUsageClosureTest::RunTest(const FString& Parameters)
 {
 	TMap<FName, TArray<FName>> Edges;
-	Edges.Add(TEXT("Map"), {TEXT("Blueprint")});
-	Edges.Add(TEXT("Blueprint"), {TEXT("Material")});
-	Edges.Add(TEXT("Material"), {TEXT("Texture"), TEXT("Blueprint")});
+	Edges.Add(TEXT("Map"), { TEXT("Blueprint") });
+	Edges.Add(TEXT("Blueprint"), { TEXT("Material") });
+	Edges.Add(TEXT("Material"), { TEXT("Texture"), TEXT("Blueprint") });
 	TMap<FName, FName> Parents;
-	TestTrue(TEXT("Complete graph"), FContentBrowserUsageAudit::Traverse(
-										 {TEXT("Map")},
-										 [&](FName Name)
-										 {
-											 return Edges.FindRef(Name);
-										 },
-										 []()
-										 {
-											 return false;
-										 },
-										 Parents));
+	TestTrue(TEXT("Complete graph"), FContentBrowserUsageAudit::Traverse({ TEXT("Map") }, [&](FName Name) { return Edges.FindRef(Name); }, []() { return false; }, Parents));
 	TestTrue(TEXT("Indirect texture is protected"), Parents.Contains(TEXT("Texture")));
 	TestEqual(TEXT("Chain explains material dependency"), Parents.FindRef(TEXT("Texture")), FName(TEXT("Material")));
 	TestFalse(TEXT("Unrelated asset is not falsely attributed to the map"), Parents.Contains(TEXT("Unrelated")));
@@ -44,17 +34,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCBTUsageCancelTest, "ContentBrowserToolkit.Aud
 bool FCBTUsageCancelTest::RunTest(const FString& Parameters)
 {
 	TMap<FName, FName> Parents;
-	TestFalse(TEXT("Cancellation cannot produce complete coverage"), FContentBrowserUsageAudit::Traverse(
-																		 {TEXT("Map")},
-																		 [](FName)
-																		 {
-																			 return TArray<FName>{TEXT("Texture")};
-																		 },
-																		 []()
-																		 {
-																			 return true;
-																		 },
-																		 Parents));
+	TestFalse(TEXT("Cancellation cannot produce complete coverage"), FContentBrowserUsageAudit::Traverse({ TEXT("Map") }, [](FName) { return TArray<FName>{ TEXT("Texture") }; }, []() { return true; }, Parents));
 	TestFalse(TEXT("Unvisited dependency is absent from partial graph"), Parents.Contains(TEXT("Texture")));
 	return true;
 }
@@ -76,8 +56,7 @@ bool FCBTUsageSavedMapTest::RunTest(const FString& Parameters)
 	const FCBTUsageReport Report = FContentBrowserUsageAudit::Scan(TEXT("/Engine/Maps"), Map);
 	TestTrue(TEXT("Real scan completed"), Report.Error.IsEmpty() && !Report.bCancelled);
 	const auto* MapRow = Report.Rows.FindByPredicate(
-		[&](const TSharedPtr<FCBTUsageRow>& Row)
-		{
+		[&](const TSharedPtr<FCBTUsageRow>& Row) {
 			return Row->Asset.PackageName == Map.PackageName;
 		});
 	if (TestNotNull(TEXT("Selected map is in results"), MapRow))

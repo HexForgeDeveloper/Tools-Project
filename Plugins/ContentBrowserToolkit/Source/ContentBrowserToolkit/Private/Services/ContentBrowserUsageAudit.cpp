@@ -1,4 +1,4 @@
-#include "ContentBrowserUsageAudit.h"
+#include "Services/ContentBrowserUsageAudit.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Level.h"
@@ -47,14 +47,14 @@ FString FContentBrowserUsageAudit::StatusText(ECBTUsageStatus Status)
 {
 	switch (Status)
 	{
-	case ECBTUsageStatus::MapDependency:
-		return TEXT("Used by selected map");
-	case ECBTUsageStatus::Referenced:
-		return TEXT("Other references found");
-	case ECBTUsageStatus::Protected:
-		return TEXT("Protected / incomplete");
-	default:
-		return TEXT("No tracked references - REVIEW ONLY");
+		case ECBTUsageStatus::MapDependency:
+			return TEXT("Used by selected map");
+		case ECBTUsageStatus::Referenced:
+			return TEXT("Other references found");
+		case ECBTUsageStatus::Protected:
+			return TEXT("Protected / incomplete");
+		default:
+			return TEXT("No tracked references - REVIEW ONLY");
 	}
 }
 
@@ -73,14 +73,13 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 	{
 		Progress.MakeDialog(true);
 	}
-	auto Cancel = [&]()
-	{
+	auto Cancel = [&]() {
 		return Progress.ShouldCancel();
 	};
 	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 	Progress.EnterProgressFrame(1.f, FText::FromString(TEXT("Refreshing saved dependencies")));
 	Registry.SearchAllAssets(true);
-	Registry.ScanPathsSynchronous({Folder, FPackageName::GetLongPackagePath(Map.PackageName.ToString())}, true);
+	Registry.ScanPathsSynchronous({ Folder, FPackageName::GetLongPackagePath(Map.PackageName.ToString()) }, true);
 	TArray<FAssetData> All;
 	Registry.GetAllAssets(All, false);
 	TMap<FName, FPrimaryAssetId> PrimaryByPackage;
@@ -99,7 +98,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 			PackageByPrimary.Add(Id, Asset.PackageName);
 		}
 	}
-	TArray<FName> Roots{Map.PackageName};
+	TArray<FName> Roots{ Map.PackageName };
 	bool bIncomplete = false;
 	Progress.EnterProgressFrame(1.f, FText::FromString(TEXT("Checking external actors and map object references")));
 	TArray<FString> ExternalPaths = ULevel::GetExternalActorsPaths(Map.PackageName.ToString());
@@ -136,7 +135,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 		bIncomplete = true;
 	}
 	TSet<UObject*> Visited;
-	TArray<UObject*> Objects{World.Get()};
+	TArray<UObject*> Objects{ World.Get() };
 	for (int32 Index = 0; Index < Objects.Num(); ++Index)
 	{
 		if (Cancel() || Objects.Num() > 200000)
@@ -174,8 +173,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 	}
 	Progress.EnterProgressFrame(1.f, FText::FromString(TEXT("Following hard, soft, searchable and management dependencies")));
 	TMap<FName, FName> Parents;
-	auto Dependencies = [&](FName Package)
-	{
+	auto Dependencies = [&](FName Package) {
 		TArray<FName> Packages;
 		// Streaming levels and level instances can own external actors independently of the selected map.
 		if (WorldPackages.Contains(Package) && Package != Map.PackageName)
@@ -244,7 +242,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 	Progress.EnterProgressFrame(1.f, FText::FromString(TEXT("Checking literal project and plugin source/config references")));
 	TMap<FName, FString> TextReferences;
 	const FRegexPattern Pattern(TEXT("(/[A-Za-z][A-Za-z0-9_]*/[A-Za-z0-9_/\\-]+)"));
-	for (const FString& Directory : {(FPaths::ProjectDir() / TEXT("Source")), FPaths::ProjectConfigDir(), FPaths::ProjectPluginsDir(), FPaths::ProjectDir() / TEXT("DevOps")})
+	for (const FString& Directory : { (FPaths::ProjectDir() / TEXT("Source")), FPaths::ProjectConfigDir(), FPaths::ProjectPluginsDir(), FPaths::ProjectDir() / TEXT("DevOps") })
 	{
 		TArray<FString> Files;
 		IFileManager::Get().FindFilesRecursive(Files, *Directory, TEXT("*"), true, false);
@@ -261,7 +259,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 				continue;
 			}
 			const FString Extension = FPaths::GetExtension(File).ToLower();
-			if (!TArray<FString>{TEXT("cpp"), TEXT("h"), TEXT("cs"), TEXT("ini"), TEXT("json"), TEXT("py"), TEXT("ps1"), TEXT("bat")}.Contains(Extension))
+			if (!TArray<FString>{ TEXT("cpp"), TEXT("h"), TEXT("cs"), TEXT("ini"), TEXT("json"), TEXT("py"), TEXT("ps1"), TEXT("bat") }.Contains(Extension))
 			{
 				continue;
 			}
@@ -301,7 +299,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 		if (FPackageName::DoesPackageExist(Package, &Filename))
 		{
 			Row->Bytes = FMath::Max<int64>(0, IFileManager::Get().FileSize(*Filename));
-			for (const FString& Ext : {FString(TEXT("uexp")), FString(TEXT("ubulk")), FString(TEXT("uptnl"))})
+			for (const FString& Ext : { FString(TEXT("uexp")), FString(TEXT("ubulk")), FString(TEXT("uptnl")) })
 			{
 				Row->Bytes += FMath::Max<int64>(0, IFileManager::Get().FileSize(*FPaths::ChangeExtension(Filename, Ext)));
 			}
@@ -329,8 +327,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 				Referencers.Append(Managed);
 			}
 			Referencers.RemoveAll(
-				[&](const FAssetIdentifier& Id)
-				{
+				[&](const FAssetIdentifier& Id) {
 					return Id.PackageName == Asset.PackageName;
 				});
 			FString TextEvidence;
@@ -358,8 +355,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 			{
 				const FString Kind = Asset.AssetClassPath.GetAssetName().ToString();
 				UPackage* Loaded = FindPackage(nullptr, *Package);
-				if (bIncomplete || Asset.IsRedirector() || PrimaryByPackage.Contains(Asset.PackageName) || Kind == TEXT("World") || Kind == TEXT("MapBuildDataRegistry") || Kind == TEXT("PrimaryAssetLabel") || Package.Contains(TEXT("/__External")) || (Loaded && Loaded->IsDirty()) ||
-					Filename.IsEmpty())
+				if (bIncomplete || Asset.IsRedirector() || PrimaryByPackage.Contains(Asset.PackageName) || Kind == TEXT("World") || Kind == TEXT("MapBuildDataRegistry") || Kind == TEXT("PrimaryAssetLabel") || Package.Contains(TEXT("/__External")) || (Loaded && Loaded->IsDirty()) || Filename.IsEmpty())
 				{
 					Row->Status = ECBTUsageStatus::Protected;
 					Row->Evidence = TEXT("Special package, unsaved data or incomplete scan; manual review required.");
@@ -373,8 +369,7 @@ FCBTUsageReport FContentBrowserUsageAudit::Scan(const FString& Folder, const FAs
 		Result.Rows.Add(Row);
 	}
 	Result.Rows.Sort(
-		[](const TSharedPtr<FCBTUsageRow>& A, const TSharedPtr<FCBTUsageRow>& B)
-		{
+		[](const TSharedPtr<FCBTUsageRow>& A, const TSharedPtr<FCBTUsageRow>& B) {
 			return A->Bytes > B->Bytes;
 		});
 	return Result;
@@ -385,8 +380,7 @@ FString FContentBrowserUsageAudit::Export(const FCBTUsageReport& Report)
 	const FString Directory = FPaths::ProjectSavedDir() / TEXT("ContentBrowserToolkit/Audits");
 	IFileManager::Get().MakeDirectory(*Directory, true);
 	const FString Filename = FPaths::ConvertRelativePathToFull(Directory / (TEXT("Usage-") + FGuid::NewGuid().ToString() + TEXT(".csv")));
-	auto Quote = [](FString Value)
-	{
+	auto Quote = [](FString Value) {
 		return TEXT("\"") + Value.Replace(TEXT("\""), TEXT("\"\"")) + TEXT("\"");
 	};
 	FString Csv = TEXT("Map,Folder,Asset,Status,Bytes,Evidence,Limitations\n");

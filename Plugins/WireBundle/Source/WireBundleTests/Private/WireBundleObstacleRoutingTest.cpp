@@ -3,6 +3,7 @@
 	#include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleObstacleRoutingTest, "WireBundle.Routing.ObstacleCorridors",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleObstacleRoutingTest::RunTest(const FString&)
 {
 	FWireBundleResolvedSettings S;
@@ -81,6 +82,7 @@ bool FWireBundleObstacleRoutingTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleMultiBendRoutingTest, "WireBundle.Routing.StaggeredObstacles",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleMultiBendRoutingTest::RunTest(const FString&)
 {
 	FWireBundleResolvedSettings S;
@@ -175,6 +177,7 @@ bool FWireBundleMultiBendRoutingTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleBackwardRoutingTest, "WireBundle.Routing.BackwardSplines",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleBackwardRoutingTest::RunTest(const FString&)
 {
 	FWireBundleResolvedSettings S;

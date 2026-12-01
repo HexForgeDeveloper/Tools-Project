@@ -42,6 +42,7 @@ namespace WireBundleTests
 		}
 		return nullptr;
 	}
+
 	static UPackage* NewPackage()
 	{
 		return CreatePackage(*FString::Printf(TEXT("/Game/Editor/WireBundleTests/T_%s"), *FGuid::NewGuid().ToString(EGuidFormats::Digits)));
@@ -69,6 +70,7 @@ namespace WireBundleTests
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleRegistryBlueprintTest, "WireBundle.Registry.BlueprintPersistence",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleRegistryBlueprintTest::RunTest(const FString&)
 {
 	UBlueprint* Blueprint = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(),
@@ -169,6 +171,7 @@ bool FWireBundleRegistryBlueprintTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleRegistryMaterialTest, "WireBundle.Registry.MaterialApplyPersistence",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleRegistryMaterialTest::RunTest(const FString&)
 {
 	UPackage* Package = WireBundleTests::NewPackage();
@@ -455,6 +458,7 @@ bool FWireBundleRegistryMaterialTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleAdoptionTest, "WireBundle.Registry.AdoptLegacyChains",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleAdoptionTest::RunTest(const FString&)
 {
 	UBlueprint* Blueprint = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(),

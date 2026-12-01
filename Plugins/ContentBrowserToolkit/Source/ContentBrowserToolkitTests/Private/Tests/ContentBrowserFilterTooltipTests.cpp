@@ -1,6 +1,6 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
-#include "ContentBrowserToolkitFilterExtension.h"
+#include "Filters/ContentBrowserToolkitFilterExtension.h"
 #include "Misc/AutomationTest.h"
 #include "Settings/ContentBrowserToolkitSettings.h"
 #include "Templates/UnrealTemplate.h"
@@ -17,7 +17,7 @@ namespace
 		GetDefault<UContentBrowserToolkitFilterExtension>()->AddFrontEndFilterExtensions(nullptr, Filters);
 		return Filters;
 	}
-}
+} // namespace
 
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FContentBrowserFilterTooltipTest, "ContentBrowserToolkit.Filters.Tooltips",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
