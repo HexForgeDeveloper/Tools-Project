@@ -68,7 +68,7 @@ rejected. `Content`, `Source`, `Config`, `Build` and global engine caches are no
 After cleanup, regenerate project files and rebuild. Set `CLEAN_PROJECT_NO_PAUSE=1`
 to prevent the BAT wrapper from pausing after completion.
 
-## UE 5.8 validation
+## UE 5.8 validation and synchronization
 
 `.github/workflows/validate-ue58.yml` validates pushes and trusted same-repository
 pull requests targeting `5.8`, and supports manual dispatch on `5.8`. Fork PRs and
@@ -94,5 +94,20 @@ Saved/UnrealBuildTool configuration. Select a toolchain installed on the runner.
 Missing or failed tests fail validation. The step exposes its unique report directory
 before the build starts, so failure logs can be uploaded without including stale reports
 from earlier runs. Artifacts include build/automation logs, selected test names and
-source metadata. The workflow has read-only repository permissions and no synchronization
-or publication steps. The existing `5.5` synchronization workflow is unchanged.
+source metadata. The validation job has read-only repository permissions. The existing
+`5.5` synchronization workflow is unchanged.
+
+After successful validation, pushes to `5.8` publish the same source SHA to
+`Tools-Plugins/5.8` using the existing `TOOLS_PLUGINS_DEPLOY_KEY`. Pull requests
+never publish. Manual dispatch validates only unless **publish** is explicitly enabled.
+Only the nine managed plugin directories are staged; generated/local files are excluded.
+The downstream collection workflow exports changed payloads to the three standalone
+`5.8` branches. A `5.8` run never pushes to `5.5` or `main`; no-op exports create no commits.
+
+Before enabling publication, create `5.8` branches in Tools-Plugins,
+CppTemplateGenerator, TextureChannelPacker and DataAssetManager from their existing
+`5.5` branches, and install the version-aware downstream workflow in Tools-Plugins/5.8.
+The downstream job skips the branch-creation event so the old bootstrap payload is
+not exported; the first validated upstream update starts normal synchronization.
+The deploy keys must have write access to their matching repositories. Version `5.5`
+continues using its existing independent publication chain.
