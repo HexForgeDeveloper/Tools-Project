@@ -4,9 +4,22 @@
 
 Create native Unreal subclasses from configured parents, or an ordinary C++ class through Unreal's None template. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
 
+## Compatibility
+
+Use the source from the branch matching your engine: **5.5** for UE 5.5, or
+**5.8** for UE 5.8. This source line uses UE 5.8 on **main** and the **5.8** export branch. Build the host project's
+Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
+headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and engine versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
+
 ## Requirements and installation
 
-Validated configuration: Unreal Engine 5.5, Windows x64, and a compatible Visual Studio C++ toolchain with Windows SDK. Other engine versions and platforms have not been verified. This is an editor-only plugin.
+This is an editor-only source plugin. See the compatibility requirements above.
 
 Close Unreal Editor, copy the complete `CppTemplateGenerator` folder into `<YourProject>/Plugins/`, then reopen the project and enable **C++ Template Generator** under Edit > Plugins. Restart when prompted. Keep only one installed copy of the plugin across the project and engine directories.
 

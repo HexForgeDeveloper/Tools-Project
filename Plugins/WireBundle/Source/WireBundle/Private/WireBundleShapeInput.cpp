@@ -29,6 +29,7 @@ namespace WireBundle
 		TArray<FVector2D> DragHandles;
 		FVector2D Start, Delta = FVector2D::ZeroVector;
 	};
+
 	static TSharedPtr<SGraphPanel> ShapePanelAt(FSlateApplication& App, const FVector2D& Cursor)
 	{
 		const auto Path = App.LocateWindowUnderMouse(Cursor, App.GetInteractiveTopLevelWindows());
@@ -41,6 +42,7 @@ namespace WireBundle
 		}
 		return nullptr;
 	}
+
 	bool ShouldDeferShapePointerToGraph(const FWidgetPath& Path)
 	{
 		for (int32 I = 0; I < Path.Widgets.Num(); ++I)
@@ -62,6 +64,7 @@ namespace WireBundle
 		}
 		return false;
 	}
+
 	static TArray<FVector2D> ShapeHandles(const FShapeState& State)
 	{
 		if (State.bDragging && State.DragHandles.Num() == 6)
@@ -104,17 +107,21 @@ namespace WireBundle
 		return ShapeToolbarHandles(Project(FVector2D(Center.X, Top)),
 			Panel->GetCachedGeometry().GetLayoutBoundingRect(), State.Config.Appearance.ShapeHandleRadius);
 	}
+
 	class SShapeOverlay final : public SLeafWidget
 	{
 	public:
 		SLATE_BEGIN_ARGS(SShapeOverlay) {}
 		SLATE_END_ARGS()
+
 		void Construct(const FArguments&, TSharedRef<FShapeState> InState)
 		{
 			State = InState;
 			SetVisibility(EVisibility::HitTestInvisible);
 		}
+
 		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+
 		virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect&,
 			FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle&, bool) const override
 		{
@@ -268,11 +275,13 @@ namespace WireBundle
 	private:
 		TSharedPtr<FShapeState> State;
 	};
+
 	class FShapeInput final : public IInputProcessor
 	{
 		TSharedPtr<FShapeState> State;
 		TWeakPtr<SWindow> Window;
 		TSharedPtr<SShapeOverlay> Overlay;
+
 		void Cancel()
 		{
 			if (auto W = Window.Pin())
@@ -286,6 +295,7 @@ namespace WireBundle
 			State.Reset();
 			Window.Reset();
 		}
+
 		void Update(const FVector2D& Cursor)
 		{
 			if (auto Panel = State->Panel.Pin())
@@ -298,6 +308,7 @@ namespace WireBundle
 
 	public:
 		virtual ~FShapeInput() override { Cancel(); }
+
 		virtual void Tick(float, FSlateApplication& App, TSharedRef<ICursor>) override
 		{
 			if (!App.IsActive())
@@ -348,6 +359,7 @@ namespace WireBundle
 			State->Config = Config;
 			Overlay->Invalidate(EInvalidateWidgetReason::Paint);
 		}
+
 		virtual bool HandleMouseButtonDownEvent(FSlateApplication& App, const FPointerEvent& Event) override
 		{
 			if (!State)
@@ -414,6 +426,7 @@ namespace WireBundle
 			}
 			return false;
 		}
+
 		virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& Event) override
 		{
 			if (!State || !State->bDragging)
@@ -429,6 +442,7 @@ namespace WireBundle
 			Update(Event.GetScreenSpacePosition());
 			return true;
 		}
+
 		virtual bool HandleMouseButtonUpEvent(FSlateApplication& App, const FPointerEvent& Event) override
 		{
 			if (!State || !State->bDragging)
@@ -444,6 +458,7 @@ namespace WireBundle
 			Cancel();
 			return true;
 		}
+
 		virtual bool HandleKeyDownEvent(FSlateApplication&, const FKeyEvent& Event) override
 		{
 			if (!State || !State->bDragging)
@@ -456,11 +471,13 @@ namespace WireBundle
 			}
 			return true;
 		}
+
 		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent&, const FPointerEvent*) override
 		{
 			return State && State->bDragging;
 		}
 	};
+
 	TSharedRef<IInputProcessor> CreateShapeInput()
 	{
 		return MakeShared<FShapeInput>();

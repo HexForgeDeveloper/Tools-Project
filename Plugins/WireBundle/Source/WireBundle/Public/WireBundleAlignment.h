@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 class SGraphPanel;
+
 namespace WireBundle
 {
 	WIREBUNDLE_API bool CanAlignVertical(const TSharedRef<SGraphPanel>& Panel);

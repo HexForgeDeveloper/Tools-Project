@@ -1,0 +1,100 @@
+name: Validate and sync UE 5.8
+
+on:
+  push:
+    branches: ['5.8', 'main']
+  pull_request:
+    branches: ['5.8', 'main']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish validated plugins to Tools-Plugins/5.8 (ignored on main)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-ue58-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    # Only trusted, same-repository PRs may execute on the persistent local runner.
+    if: >-
+      (github.event_name != 'pull_request' &&
+       (github.ref == 'refs/heads/5.8' || github.ref == 'refs/heads/main')) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+    runs-on: [self-hosted, Windows, X64, unreal-5.8]
+    timeout-minutes: 90
+    steps:
+      - name: Checkout triggering revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify checkout
+        shell: pwsh
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:EXPECTED_SHA) { throw 'Checkout does not match the triggering revision.' }
+          Write-Host "Validating revision $actual"
+      - name: Build and test UE 5.8
+        id: validation
+        shell: pwsh
+        env:
+          ENGINE_ROOT: ${{ vars.UE_ROOT_5_8 || 'C:\Program Files\Epic Games\UE_5.8' }}
+          COMPILER_VERSION: ${{ vars.UE58_MSVC_VERSION || '14.52.37025' }}
+        run: ./DevOps/Test-Project.ps1 -EngineRoot $env:ENGINE_ROOT -CompilerVersion $env:COMPILER_VERSION
+      - name: Upload validation reports
+        if: always() && steps.validation.outputs.report-path != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: ue58-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.validation.outputs.report-path }}
+          if-no-files-found: error
+
+  sync:
+    needs: validate
+    if: >-
+      github.ref == 'refs/heads/5.8' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout validated source revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          persist-credentials: false
+      - name: Checkout UE 5.8 destination
+        uses: actions/checkout@v6
+        with:
+          repository: HexForgeDeveloper/Tools-Plugins
+          ref: '5.8'
+          ssh-key: ${{ secrets.TOOLS_PLUGINS_DEPLOY_KEY }}
+          path: destination
+      - name: Synchronize plugins
+        run: bash source/DevOps/Sync-Plugins.sh source destination
+      - name: Commit changed payloads to UE 5.8 only
+        working-directory: destination
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git add -- ContentBrowserToolkit CppTemplateGenerator DataAssetManager OutlinerToolkit PerformanceInspector TextureChannelPacker UNotepad ValidatorX WireBundle
+          if git diff --cached --quiet; then
+            echo 'Plugins are already synchronized.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync UE 5.8 plugins from Tools-Project ${SOURCE_SHA}" \
+            -m "Source: https://github.com/HexForgeDeveloper/Tools-Project/commit/${SOURCE_SHA}"
+          git push origin HEAD:5.8

@@ -58,6 +58,7 @@ FString FTextureChannelPackerPathService::NormalizeOutputPath(const FString& InP
 
 	return FPackageName::IsValidLongPackageName(PackagePath / TEXT("FolderValidation")) ? PackagePath : FString();
 }
+
 FString FTextureChannelPackerPathService::SanitizeAssetName(const FString& InAssetName)
 {
 	const FString TrimmedName = InAssetName.TrimStartAndEnd();

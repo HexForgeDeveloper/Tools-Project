@@ -224,10 +224,10 @@ void SContentUsageAuditWidget::Refresh()
 		for (const auto& Item : Report.Rows)
 		{
 			bool bActiveFilterValid = (!ActiveFilter.IsValid()
-									|| ActiveFilter == Filters[0]
-									|| ContentBrowserToolkit::UsageLabel(Item->Status) == *ActiveFilter)
-									&& (Search.IsEmpty()
-									|| Item->Asset.GetObjectPathString().Contains(Search));
+										  || ActiveFilter == Filters[0]
+										  || ContentBrowserToolkit::UsageLabel(Item->Status) == *ActiveFilter)
+				&& (Search.IsEmpty()
+					|| Item->Asset.GetObjectPathString().Contains(Search));
 
 			if (bActiveFilterValid)
 			{

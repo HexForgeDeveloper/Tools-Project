@@ -7,6 +7,7 @@
 #include "UnhandledCastFailureValidator.generated.h"
 
 UCLASS()
+
 class VALIDATORX_API UUnhandledCastFailureValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

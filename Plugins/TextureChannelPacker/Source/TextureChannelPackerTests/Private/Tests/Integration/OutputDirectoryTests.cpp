@@ -1,14 +1,14 @@
 #include "Services/TextureChannelPackerTextureService.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
-#include "AssetRegistry/AssetRegistryModule.h"
-#include "Engine/Texture2D.h"
-#include "HAL/FileManager.h"
-#include "Misc/AutomationTest.h"
-#include "Misc/FileHelper.h"
-#include "Misc/PackageName.h"
-#include "Misc/ScopeExit.h"
-#include "UObject/Package.h"
+	#include "AssetRegistry/AssetRegistryModule.h"
+	#include "Engine/Texture2D.h"
+	#include "HAL/FileManager.h"
+	#include "Misc/AutomationTest.h"
+	#include "Misc/FileHelper.h"
+	#include "Misc/PackageName.h"
+	#include "Misc/ScopeExit.h"
+	#include "UObject/Package.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerOutputDirectoryTest,
 	"TextureChannelPacker.Assets.BlockedOutputDirectory",

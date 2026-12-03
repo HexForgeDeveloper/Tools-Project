@@ -20,6 +20,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleCollapseBlueprintTest, "WireBundle.Collapse.BlueprintChains",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleCollapseBlueprintTest::RunTest(const FString&)
 {
 	TGuardValue<FWireBundleMovementSettings> Guard(GetMutableDefault<UWireBundleEditorSettings>()->Movement, FWireBundleMovementSettings());
@@ -144,6 +145,7 @@ bool FWireBundleCollapseBlueprintTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleCollapseMaterialTest, "WireBundle.Collapse.MaterialChains",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleCollapseMaterialTest::RunTest(const FString&)
 {
 	auto& Module = FModuleManager::LoadModuleChecked<IMaterialEditorModule>("MaterialEditor");

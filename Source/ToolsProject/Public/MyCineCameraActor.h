@@ -7,11 +7,11 @@
 #include "MyCineCameraActor.generated.h"
 
 /**
- * 
+ *
  */
 UCLASS()
+
 class TOOLSPROJECT_API AMyCineCameraActor : public ACineCameraActor
 {
 	GENERATED_BODY()
-	
 };

@@ -69,13 +69,11 @@ void FContentBrowserToolkitModule::ShutdownModule()
 void FContentBrowserToolkitModule::Open(FString Folder, TArray<FAssetData> Assets)
 {
 	const auto Window = SNew(SWindow)
-						.Title(FText::FromString(TEXT("Asset Audit to Map")))
-						.ClientSize(FVector2D(1050, 680))
-						[
-							SNew(SContentUsageAuditWidget)
-							.Folder(Folder)
-							.Assets(Assets)
-						];
+							.Title(FText::FromString(TEXT("Asset Audit to Map")))
+							.ClientSize(FVector2D(1050, 680))
+								[SNew(SContentUsageAuditWidget)
+										.Folder(Folder)
+										.Assets(Assets)];
 
 	Windows.Add(Window);
 	FSlateApplication::Get().AddWindow(Window);

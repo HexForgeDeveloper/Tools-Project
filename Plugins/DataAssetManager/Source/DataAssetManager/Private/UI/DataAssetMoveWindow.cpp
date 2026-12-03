@@ -82,6 +82,7 @@ TSharedRef<SWindow> FDataAssetMoveWindow::Create(
 
 	return Window;
 }
+
 /* clang-format on */
 
 void FDataAssetMoveWindow::Show(

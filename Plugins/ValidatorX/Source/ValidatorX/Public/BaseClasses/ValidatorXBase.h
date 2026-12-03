@@ -8,6 +8,7 @@
 #include "ValidatorXBase.generated.h"
 
 UCLASS(Abstract)
+
 class VALIDATORX_API UValidatorXBase : public UEditorValidatorBase, public IValidatorToggleInterface
 {
 	GENERATED_BODY()

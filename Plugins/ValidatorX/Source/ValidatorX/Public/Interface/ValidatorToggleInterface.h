@@ -8,6 +8,7 @@
 
 // This class does not need to be modified.
 UINTERFACE(MinimalAPI)
+
 class UValidatorToggleInterface : public UInterface
 {
 	GENERATED_BODY()
