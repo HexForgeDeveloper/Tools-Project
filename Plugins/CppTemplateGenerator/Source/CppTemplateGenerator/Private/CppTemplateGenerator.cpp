@@ -13,6 +13,7 @@
 #include "Styling/AppStyle.h"
 #include "ToolMenu.h"
 #include "ToolMenus.h"
+#include "AddToProjectConfig.h"
 
 #define LOCTEXT_NAMESPACE "FCppTemplateGeneratorModule"
 
@@ -60,9 +61,22 @@ void FCppTemplateGeneratorModule::RegisterMenus()
 					LOCTEXT("OpenCppTemplateGeneratorSettingsLabel", "Template Settings..."),
 					LOCTEXT("OpenCppTemplateGeneratorSettingsTooltip", "Open the C++ Template Generator settings"),
 					FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Settings"),
-					FUIAction(FExecuteAction::CreateLambda([this]() {
-						OpenPluginSettings();
-					})));
+					FUIAction(FExecuteAction::CreateLambda([this]() 
+						{
+							OpenPluginSettings();
+						}
+					)));
+
+				SubSection.AddMenuEntry(
+					"CreatePlainCppClass",
+					LOCTEXT("CreatePlainCppClassLabel", "New C++ Class..."),
+					LOCTEXT("CreatePlainCppClassTooltip", "Create a new C++ class without a template"),
+					FSlateIcon(FAppStyle::GetAppStyleSetName(), "MainFrame.AddCodeToProject"),
+					FUIAction(FExecuteAction::CreateLambda([this]()
+						{ 
+							OpenCreatePlainCppClass(); 
+						}
+					)));
 
 				SubSection.AddSeparator("CppTemplateGeneratorSettingsSeparator");
 
@@ -116,6 +130,15 @@ void FCppTemplateGeneratorModule::OpenCreateTemplateForClass(UClass* ParentClass
 	FAddToProjectConfig Config;
 	Config.ParentClass(ParentClass);
 	Config.ParentWindow(FGlobalTabmanager::Get()->GetRootWindow());
+
+	FGameProjectGenerationModule::Get().OpenAddCodeToProjectDialog(Config);
+}
+
+void FCppTemplateGeneratorModule::OpenCreatePlainCppClass()
+{
+	FAddToProjectConfig Config;
+	Config.ParentWindow(FGlobalTabmanager::Get()->GetRootWindow());
+	Config._FeaturedClasses.Add(FNewClassInfo(FNewClassInfo::EClassType::EmptyCpp));
 
 	FGameProjectGenerationModule::Get().OpenAddCodeToProjectDialog(Config);
 }

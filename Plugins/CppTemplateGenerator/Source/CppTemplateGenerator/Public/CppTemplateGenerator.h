@@ -36,6 +36,11 @@ public:
 	void OpenCreateTemplateForClass(UClass* ParentClass);
 
 	/**
+	 * @brief Opens the standard Add Code dialog for creating a plain C++ class.
+	 */
+	void OpenCreatePlainCppClass();
+
+	/**
 	 * @brief Opens this plugin's settings page in the editor settings viewer.
 	 */
 	void OpenPluginSettings() const;
