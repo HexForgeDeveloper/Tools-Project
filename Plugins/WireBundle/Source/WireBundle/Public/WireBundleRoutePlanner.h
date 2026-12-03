@@ -11,20 +11,17 @@ namespace WireBundle
 	{
 		FGuid Node;
 		FBox2D Bounds;
-
 		bool operator==(const FRouteObstacle& O) const
 		{
 			return Node == O.Node && Bounds.Min == O.Bounds.Min && Bounds.Max == O.Bounds.Max && Bounds.bIsValid == O.Bounds.bIsValid;
 		}
 	};
-
 	struct FRouteWireGeometry
 	{
 		FLink Link;
 		FVector2D Source, Target;
 		FGuid SourceNode, TargetNode;
 		FRouteEndpointGeometry SourceEndpoint, TargetEndpoint;
-
 		bool operator==(const FRouteWireGeometry& O) const
 		{
 			return Link.Output == O.Link.Output && Link.Input == O.Link.Input && Link.SourceY == O.Link.SourceY
@@ -32,7 +29,6 @@ namespace WireBundle
 				&& SourceEndpoint == O.SourceEndpoint && TargetEndpoint == O.TargetEndpoint;
 		}
 	};
-
 	// Geometry and spline math are supplied by the adapter; planning never edits a graph.
 	WIREBUNDLE_API FBundleRoutePlan BuildObstacleRoutePlan(const TArray<FRouteWireGeometry>& Wires,
 		const TArray<FRouteObstacle>& Obstacles, const FVector2D& Center,

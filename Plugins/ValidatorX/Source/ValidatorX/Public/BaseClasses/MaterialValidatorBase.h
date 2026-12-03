@@ -7,7 +7,6 @@
 #include "MaterialValidatorBase.generated.h"
 
 UCLASS(Abstract)
-
 class VALIDATORX_API UMaterialValidatorBase : public UValidatorXBase
 {
 	GENERATED_BODY()

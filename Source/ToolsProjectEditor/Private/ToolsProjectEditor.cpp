@@ -61,9 +61,10 @@ namespace ToolsProjectEditorModule
 			}
 		}
 
-		Commandlets.Sort([](const UClass& Left, const UClass& Right) {
-			return Left.GetFName().LexicalLess(Right.GetFName());
-		});
+		Commandlets.Sort([](const UClass& Left, const UClass& Right) 
+			{
+				return Left.GetFName().LexicalLess(Right.GetFName());
+			});
 
 		for (const UClass* Commandlet : Commandlets)
 		{
@@ -74,8 +75,9 @@ namespace ToolsProjectEditorModule
 				: FText::FromString(Defaults->HelpDescription);
 			Section.AddMenuEntry(Commandlet->GetFName(), Commandlet->GetDisplayNameText(), Tooltip, FSlateIcon(),
 				FUIAction(FExecuteAction::CreateLambda(
-					[ClassPath] {
-						LaunchCommandlet(ClassPath);
+					[ClassPath] 
+					{ 
+						LaunchCommandlet(ClassPath); 
 					})));
 		}
 
@@ -91,7 +93,7 @@ namespace ToolsProjectEditorModule
 #pragma region FToolsProjectEditor_TestCode
 
 /* test code in future realization */
-// static FAutoConsoleCommand ImportTexturesCmd(
+//static FAutoConsoleCommand ImportTexturesCmd(
 //	TEXT("Import.Textures"),
 //	TEXT("Import textures from folder"),
 //	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args) {

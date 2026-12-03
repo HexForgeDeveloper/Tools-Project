@@ -17,7 +17,7 @@ class STextBlock;
 class CONTENTBROWSERTOOLKIT_API SContentUsageAuditWidget final : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SContentUsageAuditWidget) {}
+	SLATE_BEGIN_ARGS(SContentUsageAuditWidget) { }
 	SLATE_ARGUMENT(FString, Folder)
 	SLATE_ARGUMENT(TArray<FAssetData>, Assets)
 	SLATE_END_ARGS()

@@ -7,7 +7,6 @@
 #include "TranslucentMaterialValidator.generated.h"
 
 UCLASS()
-
 class VALIDATORX_API UTranslucentMaterialValidator : public UMaterialValidatorBase
 {
 	GENERATED_BODY()

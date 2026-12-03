@@ -10,7 +10,6 @@
  *
  */
 UCLASS()
-
 class VALIDATORX_API UUnusedFunctionValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

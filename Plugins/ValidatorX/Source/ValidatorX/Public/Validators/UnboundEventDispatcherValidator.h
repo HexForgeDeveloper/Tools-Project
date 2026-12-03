@@ -10,7 +10,6 @@
  *
  */
 UCLASS()
-
 class VALIDATORX_API UUnboundEventDispatcherValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

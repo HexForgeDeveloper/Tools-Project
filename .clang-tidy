@@ -16,5 +16,5 @@ WarningsAsErrors: ''
 # Analyze-Code.ps1 supplies an absolute project-only header filter at runtime.
 HeaderFilterRegex: '^$'
 SystemHeaders: false
-FormatStyle: file
+FormatStyle: none
 ...

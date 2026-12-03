@@ -4,20 +4,7 @@ Browse, edit, and validate Data Asset instances in Unreal Editor. Configure the 
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Status:** beta. See the verified configuration and remaining validation limits below.
-
-## Compatibility
-
-Use the source from the branch matching your engine: **5.5** for UE 5.5, or
-**5.8** for UE 5.8. This copy belongs to the **5.8** branch. Build the host project's
-Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
-
-The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
-headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
-That run does not establish complete UI coverage or validate a packaged plugin in
-another project. Other platforms and engine versions require separate verification.
-Rebuild source plugins for the target engine; compiled binaries are engine-specific.
-
+**Status:** beta. Development and automated checks currently target Unreal Engine 5.5 on Windows. Compatibility with later engine versions has not yet been verified.
 
 ## Features
 

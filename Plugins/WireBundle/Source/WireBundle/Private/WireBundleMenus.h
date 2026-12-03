@@ -1,6 +1,5 @@
 #pragma once
 #include "CoreMinimal.h"
-
 namespace WireBundle
 {
 	FDelegateHandle RegisterMenus();

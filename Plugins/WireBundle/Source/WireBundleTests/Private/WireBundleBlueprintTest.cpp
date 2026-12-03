@@ -73,7 +73,6 @@ bool FWireBundleBlueprintTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleGestureScopeTest, "WireBundle.Blueprint.GestureScopeUndo",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleGestureScopeTest::RunTest(const FString&)
 {
 	UBlueprint* Blueprint = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(),
@@ -123,7 +122,6 @@ bool FWireBundleGestureScopeTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleSettingsMovementTest, "WireBundle.Settings.LayoutAndMovement",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleSettingsMovementTest::RunTest(const FString&)
 {
 	UWireBundleEditorSettings* Settings = GetMutableDefault<UWireBundleEditorSettings>();

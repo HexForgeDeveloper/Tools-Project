@@ -4,7 +4,6 @@
 #include "PerformanceCaptureTypes.generated.h"
 
 USTRUCT(BlueprintType)
-
 struct PERFORMANCEINSPECTORRUNTIME_API FPerformanceCaptureThresholdSettings
 {
 	GENERATED_BODY()
@@ -59,7 +58,6 @@ struct PERFORMANCEINSPECTORRUNTIME_API FPerformanceCaptureThresholdSettings
 };
 
 USTRUCT(BlueprintType)
-
 struct PERFORMANCEINSPECTORRUNTIME_API FPerformanceCaptureReport
 {
 	GENERATED_BODY()
@@ -164,7 +162,6 @@ enum class EPerformanceCaptureEventSeverity : uint8
 };
 
 USTRUCT(BlueprintType)
-
 struct PERFORMANCEINSPECTORRUNTIME_API FPerformanceCaptureEvent
 {
 	GENERATED_BODY()

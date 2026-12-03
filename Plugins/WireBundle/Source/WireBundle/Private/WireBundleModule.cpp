@@ -13,7 +13,6 @@ class FWireBundleModule final : public IModuleInterface
 	TSharedPtr<IInputProcessor> ShapeInput;
 	FDelegateHandle PostEngineInitHandle;
 	FDelegateHandle MenuHandle;
-
 	void InitializeInput()
 	{
 		if (!Input && FSlateApplication::IsInitialized())
@@ -37,7 +36,6 @@ public:
 			InitializeInput();
 		}
 	}
-
 	virtual void ShutdownModule() override
 	{
 		FCoreDelegates::OnPostEngineInit.Remove(PostEngineInitHandle);

@@ -10,7 +10,6 @@
  *
  */
 UCLASS(Abstract)
-
 class VALIDATORX_API UBlueprintValidatorBase : public UValidatorXBase
 {
 	GENERATED_BODY()

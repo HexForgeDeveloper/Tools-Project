@@ -11,7 +11,6 @@
 class VALIDATORX_API FValidatorXManager
 {
 	FValidatorXManager() {}
-
 	FValidatorXManager(const FValidatorXManager&) = delete;
 	FValidatorXManager& operator=(const FValidatorXManager&) = delete;
 

@@ -14,7 +14,6 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleAlignmentTest, "WireBundle.Alignment.Vertical",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleAlignmentTest::RunTest(const FString&)
 {
 	auto Settings = GetMutableDefault<UWireBundleEditorSettings>();

@@ -61,7 +61,6 @@ bool FValidatorXNodeUtilityNullCasesTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FValidatorXNodeUtilityCommentAndExecPinsTest, "ValidatorX.Utils.Node.CommentAndExecPins", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FValidatorXNodeUtilityCommentAndExecPinsTest::RunTest(const FString& Parameters)
 {
 	using namespace ValidatorX::Tests;
@@ -96,7 +95,6 @@ bool FValidatorXNodeUtilityCommentAndExecPinsTest::RunTest(const FString& Parame
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FValidatorXNodeUtilityGraphTypesTest, "ValidatorX.Utils.Node.GraphTypes", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FValidatorXNodeUtilityGraphTypesTest::RunTest(const FString& Parameters)
 {
 	using namespace ValidatorX::Tests;
@@ -120,7 +118,6 @@ bool FValidatorXNodeUtilityGraphTypesTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FValidatorXNodeUtilityVariableNodesTest, "ValidatorX.Utils.Node.VariableNodes", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FValidatorXNodeUtilityVariableNodesTest::RunTest(const FString& Parameters)
 {
 	using namespace ValidatorX::Tests;
@@ -164,7 +161,6 @@ bool FValidatorXNodeUtilityVariableNodesTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FValidatorXNodeUtilityBranchAndCallableNodesTest, "ValidatorX.Utils.Node.BranchAndCallableNodes", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FValidatorXNodeUtilityBranchAndCallableNodesTest::RunTest(const FString& Parameters)
 {
 	using namespace ValidatorX::Tests;

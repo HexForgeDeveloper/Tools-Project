@@ -8,7 +8,6 @@
 
 // Internal serialized editor records, not user-created Data Assets.
 USTRUCT()
-
 struct WIREBUNDLE_API FWireBundlePinIdentity
 {
 	GENERATED_BODY()
@@ -35,7 +34,6 @@ struct WIREBUNDLE_API FWireBundlePinIdentity
 };
 
 USTRUCT()
-
 struct WIREBUNDLE_API FWireBundleStoredWire
 {
 	GENERATED_BODY()
@@ -50,7 +48,6 @@ struct WIREBUNDLE_API FWireBundleStoredWire
 };
 
 USTRUCT()
-
 struct WIREBUNDLE_API FWireBundleRecord
 {
 	GENERATED_BODY()
@@ -65,25 +62,21 @@ struct WIREBUNDLE_API FWireBundleRecord
 };
 
 UCLASS()
-
 class WIREBUNDLE_API UWireBundleBlueprintData final : public UBlueprintExtension
 {
 	GENERATED_BODY()
 public:
 	UPROPERTY()
 	TArray<FWireBundleRecord> Bundles;
-
 	virtual bool IsEditorOnly() const override { return true; }
 };
 
 UCLASS()
-
 class WIREBUNDLE_API UWireBundleMaterialData final : public UAssetUserData
 {
 	GENERATED_BODY()
 public:
 	UPROPERTY()
 	TArray<FWireBundleRecord> Bundles;
-
 	virtual bool IsEditorOnly() const override { return true; }
 };

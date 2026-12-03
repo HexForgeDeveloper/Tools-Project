@@ -7,11 +7,11 @@
 #include "MyArchVisCharacter.generated.h"
 
 /**
- *
+ * 
  */
 UCLASS()
-
 class TOOLSPROJECT_API AMyArchVisCharacter : public AArchVisCharacter
 {
 	GENERATED_BODY()
+	
 };

@@ -17,7 +17,7 @@ namespace
 		GetDefault<UContentBrowserToolkitFilterExtension>()->AddFrontEndFilterExtensions(nullptr, Filters);
 		return Filters;
 	}
-} // namespace
+}
 
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FContentBrowserFilterTooltipTest, "ContentBrowserToolkit.Filters.Tooltips",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

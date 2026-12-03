@@ -14,13 +14,10 @@ public:
 	}
 
 	virtual FName GetColumnID() override { return FName("NaniteKeepTrianglePercent"); }
-
 	static FName GetID() { return FName("NaniteKeepTrianglePercent"); }
 
 	virtual SHeaderRow::FColumn::FArguments ConstructHeaderRowColumn() override;
-
 	virtual bool SupportsSorting() const override { return false; }
-
 	virtual const TSharedRef<SWidget> ConstructRowWidget(FSceneOutlinerTreeItemRef TreeItem, const STableRow<FSceneOutlinerTreeItemPtr>& Row) override;
 
 private:

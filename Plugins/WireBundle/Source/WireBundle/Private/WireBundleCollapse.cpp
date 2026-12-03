@@ -22,7 +22,6 @@ namespace WireBundle
 		TArray<UEdGraphPin*> Targets;
 		FVector2D Position = FVector2D::ZeroVector;
 	};
-
 	static UEdGraphPin* KnotPin(UEdGraphNode* Node, EEdGraphPinDirection Direction)
 	{
 		UEdGraphPin* Found = nullptr;
@@ -43,14 +42,12 @@ namespace WireBundle
 		}
 		return Found;
 	}
-
 	static bool DirectlyCompatible(UEdGraph* Graph, UEdGraphPin* Output, UEdGraphPin* Input)
 	{
 		const auto R = Graph->GetSchema()->CanCreateConnection(Output, Input).Response;
 		return R == CONNECT_RESPONSE_MAKE || R == CONNECT_RESPONSE_BREAK_OTHERS_A
 			|| R == CONNECT_RESPONSE_BREAK_OTHERS_B || R == CONNECT_RESPONSE_BREAK_OTHERS_AB;
 	}
-
 	static bool BuildCollapsePlan(const TSharedRef<SGraphPanel>& Panel, FCollapsePlan& Plan)
 	{
 		if (!CanEdit(Panel) || Panel->SelectionManager.GetSelectedNodes().Num() < 2)
@@ -177,7 +174,6 @@ namespace WireBundle
 		Plan.Position -= FVector2D(21, 12);
 		return !Plan.Position.ContainsNaN() && FMath::Abs(Plan.Position.X) < MAX_int32 - 1.0 && FMath::Abs(Plan.Position.Y) < MAX_int32 - 1.0;
 	}
-
 	bool CanCollapseReroutes(const TSharedRef<SGraphPanel>& Panel)
 	{
 		FCollapsePlan Plan;
