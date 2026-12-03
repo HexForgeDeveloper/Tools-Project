@@ -8,6 +8,7 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Blueprint.h"
 #include "Engine/Texture2D.h"
+#include "EditorValidatorSubsystem.h"
 #include "GameFramework/Actor.h"
 #include "HAL/FileManager.h"
 #include "Kismet2/KismetEditorUtilities.h"
@@ -46,7 +47,9 @@ namespace
 			return NewObject<T>(Package, *FPackageName::GetLongPackageAssetName(RelativePath), RF_Public | RF_Standalone);
 		}
 
-		/** @brief Saves a real package so the query exercises tags read by the Asset Registry. */
+		/** @brief Saves a real package so the query exercises tags read by the Asset Registry.
+		 * @note Scoped suppression isolates fixture saves from unrelated editor validators and restores validation immediately.
+		 */
 		bool Save(UObject* Asset)
 		{
 			UPackage* Package = Asset->GetOutermost();
@@ -54,6 +57,7 @@ namespace
 			Packages.Emplace(Package, File);
 			FSavePackageArgs Args;
 			Args.TopLevelFlags = RF_Public | RF_Standalone;
+			const FScopedDisableValidateOnSave DisableFixtureValidation;
 			return UPackage::SavePackage(Package, Asset, *File, Args);
 		}
 

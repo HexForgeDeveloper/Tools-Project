@@ -14,6 +14,7 @@ enum class EWireBundleMovementAxis : uint8
 };
 
 USTRUCT(BlueprintType)
+
 struct WIREBUNDLE_API FWireBundleMovementSettings
 {
 	GENERATED_BODY()
@@ -65,6 +66,7 @@ struct WIREBUNDLE_API FWireBundleMovementSettings
 };
 
 USTRUCT(BlueprintType)
+
 struct WIREBUNDLE_API FWireBundleGestureSettings
 {
 	GENERATED_BODY()
@@ -97,6 +99,7 @@ struct WIREBUNDLE_API FWireBundleGestureSettings
 };
 
 USTRUCT(BlueprintType)
+
 struct WIREBUNDLE_API FWireBundleAppearanceSettings
 {
 	GENERATED_BODY()
@@ -140,6 +143,7 @@ struct WIREBUNDLE_API FWireBundleAppearanceSettings
 
 /** Editor Preferences -> Plugins -> Wire Bundle. Settings are stored in editor config. */
 UCLASS(Config = EditorPerProjectUserSettings, meta = (DisplayName = "Wire Bundle"))
+
 class WIREBUNDLE_API UWireBundleEditorSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
@@ -154,8 +158,11 @@ public:
 	bool bEnableBlueprint = true;
 	UPROPERTY(EditAnywhere, Config, Category = "Editors")
 	bool bEnableMaterial = true;
+
 	virtual FName GetContainerName() const override { return TEXT("Editor"); }
+
 	virtual FName GetCategoryName() const override { return TEXT("Plugins"); }
+
 	virtual FName GetSectionName() const override { return TEXT("WireBundle"); }
 };
 

@@ -294,6 +294,7 @@ namespace WireBundle
 			Routes.Add({ Link, ToGraph(Wire->Points[0]), ToGraph(Wire->Points.Last()),
 				Link.Output.Get()->GetOwningNode()->NodeGuid, Link.Input.Get()->GetOwningNode()->NodeGuid, Wire->SourceEndpoint, Wire->TargetEndpoint });
 		}
+
 		// Repeated paint and release can reuse a plan only when all relevant
 		// geometry, settings and native spline parameters match exactly.
 		struct FRouteCache
@@ -305,6 +306,7 @@ namespace WireBundle
 			TArray<FRouteWireGeometry> Routes;
 			FBundleRoutePlan Plan;
 		};
+
 		static FRouteCache Cache;
 		const auto& M = Settings.Movement;
 		const auto* S = GetDefault<UGraphEditorSettings>();
@@ -350,12 +352,15 @@ namespace WireBundle
 	public:
 		SLATE_BEGIN_ARGS(SGesturePreview) {}
 		SLATE_END_ARGS()
+
 		void Construct(const FArguments&, TSharedRef<FGestureState> InState)
 		{
 			State = InState;
 			SetVisibility(EVisibility::HitTestInvisible);
 		}
+
 		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+
 		virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect&,
 			FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle&, bool) const override
 		{
@@ -527,6 +532,7 @@ namespace WireBundle
 
 	public:
 		virtual ~FInput() override { Cancel(); }
+
 		virtual void Tick(float, FSlateApplication& App, TSharedRef<ICursor>) override
 		{
 			if (State && (!App.IsActive() || !ActivePanel.IsValid() || !App.GetPressedMouseButtons().Contains(State->Config.Gesture.GestureButton)))
@@ -549,6 +555,7 @@ namespace WireBundle
 				}
 			}
 		}
+
 		virtual bool HandleKeyDownEvent(FSlateApplication& App, const FKeyEvent& Event) override
 		{
 			if (State)
@@ -594,6 +601,7 @@ namespace WireBundle
 			Bundle(Panel.ToSharedRef(), Panel->PanelCoordToGraphCoord(Panel->GetCachedGeometry().AbsoluteToLocal(App.GetCursorPos())));
 			return true;
 		}
+
 		virtual bool HandleMouseButtonDownEvent(FSlateApplication& App, const FPointerEvent& Event) override
 		{
 			if (State)
@@ -631,6 +639,7 @@ namespace WireBundle
 			Window->AddOverlaySlot(1000)[Preview.ToSharedRef()];
 			return true;
 		}
+
 		virtual bool HandleMouseMoveEvent(FSlateApplication&, const FPointerEvent& Event) override
 		{
 			if (!State)
@@ -644,6 +653,7 @@ namespace WireBundle
 			}
 			return true;
 		}
+
 		virtual bool HandleMouseButtonUpEvent(FSlateApplication& App, const FPointerEvent& Event) override
 		{
 			if (!State)
@@ -670,6 +680,7 @@ namespace WireBundle
 			}
 			return true;
 		}
+
 		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication&, const FPointerEvent& Event, const FPointerEvent*) override
 		{
 			if (!State)

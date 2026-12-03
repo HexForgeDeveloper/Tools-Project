@@ -17,6 +17,7 @@ class UK2Node_MacroInstance;
  *
  */
 UCLASS()
+
 class VALIDATORX_API UBPUtilsNodeFunctionLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()

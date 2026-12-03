@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API ULocalGlobalNameConflictValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

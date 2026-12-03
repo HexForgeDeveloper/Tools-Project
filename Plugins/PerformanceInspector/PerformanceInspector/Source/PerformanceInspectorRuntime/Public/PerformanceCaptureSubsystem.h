@@ -25,6 +25,7 @@ struct FRuntimePerformanceCaptureSample
 };
 
 UCLASS(BlueprintType)
+
 class PERFORMANCEINSPECTORRUNTIME_API UPerformanceCaptureSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
 {
 	GENERATED_BODY()

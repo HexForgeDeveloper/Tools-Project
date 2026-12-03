@@ -4,9 +4,22 @@ Content Browser Toolkit adds filters and read-only reports to the Unreal Editor 
 
 ![Content Browser Toolkit in Unreal Editor](Resources/ContentBrowserToolkitImage.jpg)
 
+## Compatibility
+
+Use the source from the branch matching your engine: **5.5** for UE 5.5, or
+**5.8** for UE 5.8. This copy belongs to the **5.8** branch. Build the host project's
+Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
+headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and engine versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
+
 ## Getting started
 
-This source plugin has been verified with **Unreal Engine 5.5**. It runs in the editor.
+This is a source plugin for the Unreal Editor Content Browser.
 
 1. Copy the `ContentBrowserToolkit` folder into your project's `Plugins` directory so the descriptor is at `Plugins/ContentBrowserToolkit/ContentBrowserToolkit.uplugin`.
 2. Build the project editor target, then open the project. Enable **Content Browser Toolkit** in **Edit > Plugins** if needed and restart the editor when prompted.
@@ -167,7 +180,7 @@ Select a report row to see its evidence, such as the package path, matching sett
 
 ## Project settings
 
-Open **Project Settings > Content Browser Toolkit**.
+Open **Project Settings > Editor > Content Browser Toolkit**.
 
 | Threshold | Default |
 | --- | --- |

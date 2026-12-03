@@ -17,11 +17,19 @@ passing UI result. A rendered evidence image is saved to
 
 ## Run all tests
 
-From the Tools-Project root on Windows with UE 5.5 installed:
+From the Tools-Project root on branch `5.8`, with UE 5.8 installed on Windows:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File DevOps/Test-TextureChannelPacker.ps1
+./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Test-TextureChannelPacker.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -SkipBuild
 ```
+
+The first command builds the editor with the verified UE 5.8 toolchain and runs
+the general headless selection; the second runs the full texture suite with rendering.
+These are instructions for a separate rendered run, not a claim that UE 5.8 UI
+tests passed in the headless CI run. For branch `5.5`, pass its UE 5.5 installation
+and omit the 5.8-specific compiler argument. Both scripts default to UE 5.5 when
+no engine is supplied through `-EngineRoot` or `UE_ROOT`.
 
 For a standalone installed plugin, run the editor directly instead of using the
 Tools-Project-specific script:
@@ -52,7 +60,9 @@ These tests cover the primary processing and UI paths; they do not establish 100
 branch coverage. Save rejection is injected before disk I/O, and rollback deletion
 failure uses a read-only test-owned file. Mid-write I/O faults, crash consistency,
 every settings combination, interactive Content Browser selection and platform
-behavior outside Windows/UE 5.5 still require additional coverage.
+behavior outside the verified Windows configurations still require additional coverage.
+The UE 5.8.4 CI run verified only the selected headless tests; rendered UE 5.8
+preview validation and packaged-plugin installation remain separate checks.
 
 Unpack rollback is best-effort: if a generated file cannot be deleted, the operation
 fails and reports the surviving output and its path. Previously existing assets are

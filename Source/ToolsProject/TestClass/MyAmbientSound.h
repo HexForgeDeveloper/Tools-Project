@@ -7,11 +7,11 @@
 #include "MyAmbientSound.generated.h"
 
 /**
- * 
+ *
  */
 UCLASS()
+
 class TOOLSPROJECT_API AMyAmbientSound : public AAmbientSound
 {
 	GENERATED_BODY()
-	
 };
