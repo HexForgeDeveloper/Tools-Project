@@ -4,7 +4,7 @@
 
 ![ToolsProjectImage](Images/ToolsProjectImage.jpg)
 
-ToolsProject is an Unreal Engine 5.5 editor tooling workspace built around standalone Slate-based plugins. The project focuses on everyday editor productivity: creating C++ classes faster, auditing Content Browser assets, managing Data Assets in bulk, inspecting runtime performance captures, packing texture channels, and running targeted content validation directly inside the Unreal Editor.
+ToolsProject is an Unreal Engine editor tooling workspace with separate `5.5` and `5.8` branches built around standalone Slate-based plugins. The project focuses on everyday editor productivity: creating C++ classes faster, auditing Content Browser assets, managing Data Assets in bulk, inspecting runtime performance captures, packing texture channels, and running targeted content validation directly inside the Unreal Editor.
 
 ## Overview
 
@@ -16,15 +16,35 @@ ToolsProject is an Unreal Engine 5.5 editor tooling workspace built around stand
 | Scene organization | `OutlinerToolkit` | Scene Outliner columns, filters, actor batch actions, and a world audit panel. |
 | Performance capture | `PerformanceInspector` | A live performance graph, runtime capture subsystem, Blueprint API, event markers, exported reports, and threshold checks for PIE or command-line runs. |
 | Texture processing | `TextureChannelPacker` | A focused texture channel packing window for pack, repack, unpack, and channel-copy workflows. |
-| Text editing | `UNotepad` | A dockable in-editor notepad for text, code, JSON, and CSV files. |
+| Text editing | `UNotepad` | A dockable in-editor notepad for text, code, JSON, CSV, and Verse files. |
 | Content validation | `ValidatorX` | A Data Validation dashboard with switchable Blueprint and Material validators. |
 | Graph organization | `WireBundle` | Native reroute bundles, selection-based shape editing, alignment and chain collapse in Blueprint and Material graphs. |
 
 ## Requirements
 
-- Unreal Engine `5.5`
-- Windows editor target: `ToolsProjectEditor`
-- Visual Studio toolchain compatible with Unreal Engine 5.5
+- Branch `5.8`: Unreal Engine 5.8, verified with UE 5.8.4 on Windows x64.
+- Branch `5.5`: Unreal Engine 5.5; use the corresponding source branch.
+- Windows Editor target: `ToolsProjectEditor`, built with the matching engine and compatible Visual Studio C++ toolchain / Windows SDK.
+
+This guide accompanies branch `5.8`. The verified CI run covers the editor build and
+selected headless tests; rendered UI and packaged-plugin installation need separate
+verification. See [Quick Start](../README.md#quick-start) for branch selection and setup.
+
+## Plugin documentation
+
+Each plugin's README contains its installation instructions and supported workflows:
+
+| Plugin | Documentation |
+| --- | --- |
+| CppTemplateGenerator | [README](../Plugins/CppTemplateGenerator/README.md) |
+| ContentBrowserToolkit | [README](../Plugins/ContentBrowserToolkit/README.md) |
+| DataAssetManager | [README](../Plugins/DataAssetManager/README.md) |
+| OutlinerToolkit | [README](../Plugins/OutlinerToolkit/README.md) |
+| PerformanceInspector | [README](../Plugins/PerformanceInspector/PerformanceInspector/README.md) |
+| TextureChannelPacker | [README](../Plugins/TextureChannelPacker/README.md) |
+| UNotepad | [README](../Plugins/UNotepad/README.md) |
+| ValidatorX | [README](../Plugins/ValidatorX/README.md) |
+| WireBundle | [README](../Plugins/WireBundle/README.md) |
 
 ## Project Modules
 
@@ -54,7 +74,7 @@ Create native Unreal classes from a configurable list of parent classes. The **N
 
 #### Requirements and installation
 
-Validated configuration: Unreal Engine 5.5, Windows x64, and a compatible Visual Studio C++ toolchain with Windows SDK. Other engine versions and platforms have not been verified. This is an editor-only plugin.
+This is an editor-only source plugin. Use the branch matching your engine; see the [CppTemplateGenerator compatibility notes](../Plugins/CppTemplateGenerator/README.md#compatibility) for the verified configuration and validation limits.
 
 Close Unreal Editor, copy the complete `CppTemplateGenerator` folder into `<YourProject>/Plugins/`, then reopen the project and enable **C++ Template Generator** under Edit > Plugins. Restart when prompted. Keep only one installed copy of the plugin across the project and engine directories.
 
@@ -100,7 +120,7 @@ MIT; see the included [LICENSE](../Plugins/CppTemplateGenerator/LICENSE).
 **Entry points**
 
 - Content Browser: `Filters -> Content Browser Toolkit`
-- Settings: `Project Settings -> Plugins -> Content Browser Toolkit`
+- Settings: `Project Settings -> Editor -> Content Browser Toolkit`
 - Integrates with: Content Browser front-end filters and `IAssetRegistry`
 
 See the [Content Browser Toolkit filter reference](../Plugins/ContentBrowserToolkit/README.md#content-browser-filters) for all filter names, match conditions, and settings.
@@ -608,39 +628,37 @@ Most established plugins have a dedicated automation test module:
 | Plugin | Test module |
 | --- | --- |
 | `CppTemplateGenerator` | `CppTemplateGeneratorTests` |
-| `ContentBrowserToolkit` | Not added yet |
+| `ContentBrowserToolkit` | `ContentBrowserToolkitTests` |
 | `DataAssetManager` | `DataAssetManagerTests` |
 | `OutlinerToolkit` | `OutlinerToolkitTests` |
 | `PerformanceInspector` | `PerformanceInspectorRuntime` |
-| `TextureChannelPacker` | Not added yet |
+| `TextureChannelPacker` | `TextureChannelPackerTests` |
 | `UNotepad` | `UNotepadTests` |
 | `ValidatorX` | `ValidatorXTests` |
 | `WireBundle` | `WireBundleTests` |
 
-Example commands:
+PerformanceInspector currently keeps its report tests inside the Runtime module
+under `WITH_DEV_AUTOMATION_TESTS`; the other eight plugins use separate test modules.
+
+Run from the Tools-Project root on branch `5.8`:
 
 ```powershell
-& "C:\Program Files\Epic Games\UE_5.5\Engine\Build\BatchFiles\Build.bat" ToolsProjectEditor Win64 Development -Project="C:\Users\admin\Documents\GitProjects\ToolsProject\ToolsProject.uproject" -WaitMutex -NoHotReloadFromIDE
+./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
 ```
 
-```powershell
-& "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Users\admin\Documents\GitProjects\ToolsProject\ToolsProject.uproject" -ExecCmds="Automation RunTests DataAssetManager; Quit" -unattended -nop4 -nosplash
-```
+For branch `5.5`, select its UE 5.5 installation explicitly and omit the 5.8-specific
+compiler argument. The runner defaults to UE 5.5 if neither `-EngineRoot` nor `UE_ROOT`
+is supplied. See [development scripts](../DevOps/README.md) for toolchain overrides.
 
-```powershell
-& "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Users\admin\Documents\GitProjects\ToolsProject\ToolsProject.uproject" -ExecCmds="Automation RunTests ValidatorX; Quit" -unattended -nop4 -nosplash
-```
+The runner verifies every discovered selection and writes build logs, source metadata
+and automation reports under `Saved/CI`. The [verified UE 5.8 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122)
+completed 245 cases: 211 succeeded and 34 succeeded with warnings.
 
-Other available plugin test filters:
-
-- `Automation RunTests CppTemplateGenerator`
-- `Automation RunTests DataAssetManager`
-- `Automation RunTests OutlinerToolkit`
-- `Automation RunTests PerformanceInspector`
-- `Automation RunTests UNotepad`
-- `Automation RunTests ValidatorX`
-- `Automation RunTests WireBundle`
-- `Automation RunTests WireBundle.UI` (Slate input scenarios; use a full editor with rendering)
+Headless CI excludes `.UI` tests and WireBundle Material scenarios. Use the
+[TextureChannelPacker test runner](../Plugins/TextureChannelPacker/Tests/README.md)
+and [WireBundle rendered test instructions](../Plugins/WireBundle/README.md) for
+those scenarios. A headless success does not confirm rendered interaction or
+packaged-plugin installation in another project.
 
 ## Repository Layout
 
@@ -665,9 +683,30 @@ ToolsProject/
 
 ## Status
 
-The project is in active development. The plugins are usable editor tools, but APIs, UI details, and validation rules may continue to change as the toolset grows.[^plugin-sync]
+The project is in active development. APIs, UI details, and validation rules may continue to change. DataAssetManager remains beta; passing automation does not change a plugin's release status.
 
-[^plugin-sync]: GitHub Actions is configured to synchronize all nine plugin directories to [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins) after each push to `main`. The [Sync plugins workflow](https://github.com/HexForgeDeveloper/Tools-Project/actions/workflows/sync-plugins.yml) can also be run manually. Synchronization is one-way and updates plugin sources; it does not build, test, or publish a release.
+## Distribution and synchronization
+
+The source chain is version-specific:
+
+```text
+Tools-Project/5.5 -> Tools-Plugins/5.5 -> standalone repositories/5.5
+Tools-Project/5.8 -> Tools-Plugins/5.8 -> standalone repositories/5.8
+```
+
+Pushes to the engine branches validate the triggering revision before export.
+Pushes to `main` do not export plugins. In the UE 5.8 manual workflow, **publish**
+must be enabled to export after validation; PR validation never publishes.
+See [workflow setup](../DevOps/README.md#ue-58-validation-and-synchronization).
+
+[Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins) contains all nine
+plugins. Separate repositories exist for
+[CppTemplateGenerator](https://github.com/HexForgeDeveloper/CppTemplateGenerator),
+[TextureChannelPacker](https://github.com/HexForgeDeveloper/TextureChannelPacker), and
+[DataAssetManager](https://github.com/HexForgeDeveloper/DataAssetManager).
+Select the branch matching your engine in every repository. Synchronization updates
+source payloads; it does not create a packaged plugin release. Standalone repository
+README files are maintained independently of the payload exporter.
 
 ## Contributing
 

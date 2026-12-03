@@ -49,48 +49,51 @@ void FCppTemplateGeneratorModule::RegisterMenus()
 		"CreateCppTemplate",
 		LOCTEXT("CreateCppTemplateLabel", "New C++ Template..."),
 		LOCTEXT("CreateCppTemplateTooltip", "Create a C++ class from your predefined template"),
-		FNewToolMenuDelegate::CreateLambda([this](UToolMenu* InMenu) {
-			FToolMenuOwnerScoped SubMenuOwnerScoped(this);
-			const UCppTemplateGeneratorSettings* const Settings = GetDefault<UCppTemplateGeneratorSettings>();
-			FToolMenuSection& SubSection = InMenu->AddSection("CppTemplateSection");
-
-			SubSection.AddMenuEntry(
-				"OpenCppTemplateGeneratorSettings",
-				LOCTEXT("OpenCppTemplateGeneratorSettingsLabel", "Template Settings..."),
-				LOCTEXT("OpenCppTemplateGeneratorSettingsTooltip", "Open the C++ Template Generator settings"),
-				FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Settings"),
-				FUIAction(FExecuteAction::CreateLambda([this]() {
-					OpenPluginSettings();
-				})));
-
-			SubSection.AddSeparator("CppTemplateGeneratorSettingsSeparator");
-
-			for (const TSubclassOf<UObject> TemplateClass : Settings->TemplateClasses)
+		FNewToolMenuDelegate::CreateLambda([this](UToolMenu* InMenu)
 			{
-				if (!IsValidTemplateClass(TemplateClass.Get()))
-				{
-					if (IsValid(TemplateClass))
-					{
-						UE_LOG(
-							LogCppTemplateGenerator,
-							Warning,
-							TEXT("Skipping invalid template class '%s'. Template classes must be native Actor or ActorComponent classes."),
-							*TemplateClass->GetPathName());
-					}
-
-					continue;
-				}
-
-				const FText Label = FText::FromString(TemplateClass->GetName());
+				FToolMenuOwnerScoped SubMenuOwnerScoped(this);
+				const UCppTemplateGeneratorSettings* const Settings = GetDefault<UCppTemplateGeneratorSettings>();
+				FToolMenuSection& SubSection = InMenu->AddSection("CppTemplateSection");
 
 				SubSection.AddMenuEntry(
-					*TemplateClass->GetName(),
-					TAttribute<FText>::CreateLambda([Label]() { return Label; }),
-					TAttribute<FText>::CreateLambda([]() { return LOCTEXT("CreateTemplateTooltip", "Creates a new C++ class from this template"); }),
-					FSlateIcon(FAppStyle::GetAppStyleSetName(), "MainFrame.AddCodeToProject"),
-					FUIAction(FExecuteAction::CreateLambda([this, TemplateClass]() { OpenCreateTemplateForClass(TemplateClass); })));
-			}
-		}),
+					"OpenCppTemplateGeneratorSettings",
+					LOCTEXT("OpenCppTemplateGeneratorSettingsLabel", "Template Settings..."),
+					LOCTEXT("OpenCppTemplateGeneratorSettingsTooltip", "Open the C++ Template Generator settings"),
+					FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Settings"),
+					FUIAction(FExecuteAction::CreateLambda([this]() {
+						OpenPluginSettings();
+					})));
+
+				SubSection.AddSeparator("CppTemplateGeneratorSettingsSeparator");
+
+				for (const TSubclassOf<UObject> TemplateClass : Settings->TemplateClasses)
+				{
+					if (!IsValidTemplateClass(TemplateClass.Get()))
+					{
+						if (IsValid(TemplateClass))
+						{
+							UE_LOG(
+								LogCppTemplateGenerator,
+								Warning,
+								TEXT("Skipping invalid template class '%s'. Template classes must be native Actor or ActorComponent classes."),
+								*TemplateClass->GetPathName());
+						}
+
+						continue;
+					}
+
+					const FText Label = FText::FromString(TemplateClass->GetName());
+
+					SubSection.AddMenuEntry(
+						*TemplateClass->GetName(),
+						TAttribute<FText>::CreateLambda([Label]() { return Label; }),
+						TAttribute<FText>::CreateLambda([]() { return LOCTEXT("CreateTemplateTooltip", "Creates a new C++ class from this template"); }),
+						FSlateIcon(FAppStyle::GetAppStyleSetName(), "MainFrame.AddCodeToProject"),
+						FUIAction(FExecuteAction::CreateLambda([this, TemplateClass]() 
+							{ 
+								OpenCreateTemplateForClass(TemplateClass); 
+							})));
+			} }),
 		false,
 		FSlateIcon(FAppStyle::GetAppStyleSetName(), "MainFrame.AddCodeToProject"));
 
