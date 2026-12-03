@@ -8,6 +8,7 @@
 class UPerformanceCaptureSubsystem;
 
 UCLASS()
+
 class PERFORMANCEINSPECTORRUNTIME_API UPerformanceCaptureBlueprintLibrary : public UBlueprintFunctionLibrary
 {
 	GENERATED_BODY()

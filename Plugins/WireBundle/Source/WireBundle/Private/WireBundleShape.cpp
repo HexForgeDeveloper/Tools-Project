@@ -20,6 +20,7 @@ namespace WireBundle
 		}
 		return Y / Row.Num();
 	}
+
 	static bool FinishShape(UEdGraph* Graph, const TArray<TArray<UEdGraphNode*>>& Rows,
 		const FWireBundleRecord* Record, FShapeSnapshot& Out)
 	{

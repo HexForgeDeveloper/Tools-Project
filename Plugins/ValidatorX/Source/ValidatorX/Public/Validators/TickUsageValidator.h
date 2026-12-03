@@ -7,6 +7,7 @@
 #include "TickUsageValidator.generated.h"
 
 UCLASS()
+
 class VALIDATORX_API UTickUsageValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

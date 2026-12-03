@@ -1,6 +1,15 @@
+<#
+.SYNOPSIS Builds the editor and verifies every selected headless automation case.
+.PARAMETER EngineRoot
+Engine installation matching the project's EngineAssociation.
+.PARAMETER CompilerVersion
+Optional MSVC version for reproducible builds on runners with multiple toolchains.
+#>
 [CmdletBinding()]
 param(
-    [string]$EngineRoot = $env:UE_ROOT
+    [string]$EngineRoot = $env:UE_ROOT,
+    [ValidatePattern('^\d+\.\d+\.\d+$')]
+    [string]$CompilerVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,7 +25,21 @@ foreach ($required in @($build, $editor, $project)) {
 # A unique report directory prevents old results from satisfying a new run.
 $reportRoot = Join-Path $projectRoot ('Saved\CI\' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
-& $build ToolsProjectEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE 2>&1 |
+if ($env:GITHUB_OUTPUT) {
+    "report-path=Saved/CI/$(Split-Path -Leaf $reportRoot)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+}
+$revision = & git -C $projectRoot rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source revision.' }
+$engineVersion = Get-Content (Join-Path $EngineRoot 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
+$association = (Get-Content -LiteralPath $project -Raw | ConvertFrom-Json).EngineAssociation
+if ($association -match '^\d+\.\d+$' -and $association -ne "$($engineVersion.MajorVersion).$($engineVersion.MinorVersion)") {
+    throw 'Project EngineAssociation does not match the selected engine.'
+}
+@{ Revision = $revision; Engine = $engineVersion; EngineRoot = $EngineRoot; CompilerVersion = $CompilerVersion } |
+    ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $reportRoot 'Source.json') -Encoding utf8
+$buildArguments = @('ToolsProjectEditor', 'Win64', 'Development', "-Project=$project", '-WaitMutex', '-NoHotReloadFromIDE', '-MaxParallelActions=4')
+if ($CompilerVersion) { $buildArguments += "-CompilerVersion=$CompilerVersion" }
+& $build @buildArguments 2>&1 |
     Tee-Object -FilePath (Join-Path $reportRoot 'Build.log')
 if ($LASTEXITCODE -ne 0) { throw "Editor build failed: $LASTEXITCODE" }
 

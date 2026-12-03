@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API UDeadBranchValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

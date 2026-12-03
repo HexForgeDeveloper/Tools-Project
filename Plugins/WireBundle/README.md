@@ -4,9 +4,22 @@ Organize connections in Blueprint and Material graphs with native Unreal reroute
 
 ![Four Wire Bundle screenshots in Unreal Editor](Resources/WireBundleCollage.jpg)
 
+## Compatibility
+
+Use the source from the branch matching your engine: **5.5** for UE 5.5, or
+**5.8** for UE 5.8. This source line uses UE 5.8 on **main** and the **5.8** export branch. Build the host project's
+Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
+headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and engine versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
+
 ## Getting started
 
-Copy the complete `WireBundle` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **Wire Bundle** and restart when prompted. The ToolsProject configuration targets Unreal Engine 5.5 on Windows.
+Copy the complete `WireBundle` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **Wire Bundle** and restart when prompted.
 
 In a Blueprint or root Material graph, hold **Ctrl+Alt** and drag across at least two wires. Use the mouse wheel to choose the number of reroute columns, then release to create the bundle. Select multiple reroutes to show the shape toolbar.
 

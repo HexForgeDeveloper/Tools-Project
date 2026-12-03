@@ -10,6 +10,7 @@
  *
  */
 UCLASS()
+
 class VALIDATORX_API UCircularDependencyValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

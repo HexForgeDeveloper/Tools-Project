@@ -12,6 +12,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleMaterialTest, "WireBundle.Material.BundleUndoRedo",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
 bool FWireBundleMaterialTest::RunTest(const FString&)
 {
 	// The movement assertion uses default settings, independently of saved editor preferences.
