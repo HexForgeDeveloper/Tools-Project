@@ -34,7 +34,7 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
 
 | Tool | Focus | Highlights |
 | --- | --- | --- |
-| [**CppTemplateGenerator**](Plugins/CppTemplateGenerator/README.md) | C++ workflow | Create native classes from a configurable set of approved parent templates. |
+| [**CppTemplateGenerator**](Plugins/CppTemplateGenerator/README.md) | C++ workflow | Create native subclasses from configured parents or plain C++ classes through Unreal's None template. |
 | [**ContentBrowserToolkit**](Plugins/ContentBrowserToolkit/README.md) | Content audit | Trace map usage, preview folder migration, and compare asset settings directly in the Content Browser. |
 | [**DataAssetManager**](Plugins/DataAssetManager/README.md) | Data Assets | Browse, filter, validate, compare, and maintain Data Assets in bulk. |
 | [**OutlinerToolkit**](Plugins/OutlinerToolkit/README.md) | Scene organization | Add useful Outliner columns, actor batch actions, filters, and world audits. |
