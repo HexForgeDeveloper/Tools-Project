@@ -10,7 +10,7 @@ ToolsProject is an Unreal Engine editor tooling workspace with separate `5.5` an
 
 | Area | Plugin | What it adds |
 | --- | --- | --- |
-| C++ workflow | `CppTemplateGenerator` | A configurable `Tools` menu for creating native C++ classes from approved parent templates. |
+| C++ workflow | `CppTemplateGenerator` | A configurable `Tools` menu for native subclasses and plain C++ classes through the None template. |
 | Content Browser audit | `ContentBrowserToolkit` | Content Browser filters for import metadata, naming, Blueprints, textures, static meshes, sound waves, and package relationships. |
 | Content management | `DataAssetManager` | A dedicated Data Asset browser with filtering, bulk operations, validation, diffing, reference inspection, and editor utilities. |
 | Scene organization | `OutlinerToolkit` | Scene Outliner columns, filters, actor batch actions, and a world audit panel. |
@@ -70,7 +70,7 @@ Each plugin's README contains its installation instructions and supported workfl
 
 ![C++ Template Generator demonstration](../Plugins/CppTemplateGenerator/Resources/CPPGenerator.gif)
 
-Create native Unreal classes from a configurable list of parent classes. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
+Create native Unreal subclasses from configured parents, or an ordinary C++ class through Unreal's None template. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
 
 #### Requirements and installation
 
@@ -94,13 +94,30 @@ Adding the first C++ class to a Blueprint-only project creates the project's sou
 4. Choose a class in **New C++ Template…**, then choose the new class name and module in Unreal's wizard.
 5. Complete the wizard and compile the generated class using the project's normal C++ workflow.
 
-The plugin selects a parent class; it does not supply arbitrary file templates or copy the selected class's implementation. A working C++ toolchain is required by Unreal's wizard. Unreal performs the final module/export and class-name checks.
+The plugin selects a parent class or Unreal's EmptyCpp template; it does not supply arbitrary file templates or copy the selected class's implementation. A working C++ toolchain is required by Unreal's wizard. Unreal performs the final module/export and class-name checks.
+
+#### Plain C++ class (None)
+
+The **New C++ Class...** entry inside **New C++ Template...** opens Unreal's
+standard wizard with **None** as its only featured template. Choose **None**, click
+**Next**, and select the class name, module and destination path. The engine creates
+an ordinary `.h` / `.cpp` class with a constructor and destructor, without `UCLASS`,
+`GENERATED_BODY` or a UObject parent. This entry is separate from the configured
+**Template Classes** list and does not require adding an empty settings slot.
+
+This is the plugin submenu entry, not the top-level **New C++ Class...** command.
+The wizard still performs its normal name, module and path checks; this shortcut
+does not skip the template-selection page or provide custom file generation.
 
 #### Verification
 
 Run the `CppTemplateGenerator` Automation group. It covers settings sanitization, empty slots during editing, unsupported classes and menu registration/cleanup/re-registration.
 
 To check the setup in your project, create an Actor and an Actor Component through the submenu and compile them. Restart the editor to confirm that changes to the parent class list persist.
+
+The existing automated settings and menu-lifecycle tests do not cover the new
+plain-class action or generated files. Author-reported manual verification is
+separate from automated coverage.
 
 #### Troubleshooting
 

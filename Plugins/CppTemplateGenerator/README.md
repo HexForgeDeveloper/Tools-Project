@@ -2,7 +2,7 @@
 
 [![C++ Template Generator Demo](https://img.youtube.com/vi/bXFA1NqigD4/maxresdefault.jpg)](https://www.youtube.com/watch?v=bXFA1NqigD4)
 
-Create native Unreal classes from a configurable list of parent classes. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
+Create native Unreal subclasses from configured parents, or an ordinary C++ class through Unreal's None template. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
 
 ## Compatibility
 
@@ -39,13 +39,30 @@ Adding the first C++ class to a Blueprint-only project creates the project's sou
 4. Choose a class in **New C++ Template…**, then choose the new class name and module in Unreal's wizard.
 5. Complete the wizard and compile the generated class using the project's normal C++ workflow.
 
-The plugin selects a parent class; it does not supply arbitrary file templates or copy the selected class's implementation. A working C++ toolchain is required by Unreal's wizard. Unreal performs the final module/export and class-name checks.
+The plugin selects a parent class or Unreal's EmptyCpp template; it does not supply arbitrary file templates or copy the selected class's implementation. A working C++ toolchain is required by Unreal's wizard. Unreal performs the final module/export and class-name checks.
+
+## Plain C++ class (None)
+
+The **New C++ Class...** entry inside **New C++ Template...** opens Unreal's
+standard wizard with **None** as its only featured template. Choose **None**, click
+**Next**, and select the class name, module and destination path. The engine creates
+an ordinary `.h` / `.cpp` class with a constructor and destructor, without `UCLASS`,
+`GENERATED_BODY` or a UObject parent. This entry is separate from the configured
+**Template Classes** list and does not require adding an empty settings slot.
+
+This is the plugin submenu entry, not the top-level **New C++ Class...** command.
+The wizard still performs its normal name, module and path checks; this shortcut
+does not skip the template-selection page or provide custom file generation.
 
 ## Verification
 
 Run the `CppTemplateGenerator` Automation group. It covers settings sanitization, empty slots during editing, unsupported classes and menu registration/cleanup/re-registration.
 
 To check the setup in your project, create an Actor and an Actor Component through the submenu and compile them. Restart the editor to confirm that changes to the parent class list persist.
+
+The existing automated settings and menu-lifecycle tests do not verify the new
+plain-class action or its generated files. Plain-class creation was manually
+reported working by the author; that is separate from automated coverage.
 
 ## Troubleshooting
 
