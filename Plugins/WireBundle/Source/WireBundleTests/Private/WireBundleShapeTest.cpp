@@ -13,7 +13,6 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleShapePlanTest, "WireBundle.Shape.Planning",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleShapePlanTest::RunTest(const FString&)
 {
 	WireBundle::FShapeSnapshot S;
@@ -47,7 +46,6 @@ bool FWireBundleShapePlanTest::RunTest(const FString&)
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleShapeCommitTest, "WireBundle.Shape.BlueprintUndoAndSafety",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleShapeCommitTest::RunTest(const FString&)
 {
 	UBlueprint* BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),
@@ -128,7 +126,6 @@ bool FWireBundleShapeCommitTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleSingleColumnTest, "WireBundle.Blueprint.SingleColumnLifecycle",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleSingleColumnTest::RunTest(const FString&)
 {
 	UBlueprint* BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),
@@ -192,7 +189,6 @@ bool FWireBundleSingleColumnTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleMultiColumnTest, "WireBundle.Shape.MultipleRowsAndColumns",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleMultiColumnTest::RunTest(const FString&)
 {
 	for (const int32 Count : { 3, 5, 8 })
@@ -251,7 +247,6 @@ bool FWireBundleMultiColumnTest::RunTest(const FString&)
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleMixedChainsTest, "WireBundle.Shape.MixedLegacyChainLengths",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleMixedChainsTest::RunTest(const FString&)
 {
 	UBlueprint* BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),
@@ -306,7 +301,6 @@ bool FWireBundleMixedChainsTest::RunTest(const FString&)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleNativeSelectionTest, "WireBundle.Shape.UnregisteredNativeSelection",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleNativeSelectionTest::RunTest(const FString&)
 {
 	UBlueprint* BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),

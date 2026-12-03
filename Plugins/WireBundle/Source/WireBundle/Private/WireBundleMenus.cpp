@@ -97,7 +97,6 @@ namespace WireBundle
 		FModuleManager::LoadModuleChecked<FGraphEditorModule>("GraphEditor").GetAllGraphEditorContextMenuExtender().Add(Delegate);
 		return Delegate.GetHandle();
 	}
-
 	void UnregisterMenus(FDelegateHandle Handle)
 	{
 		if (auto Module = FModuleManager::GetModulePtr<FGraphEditorModule>("GraphEditor"))

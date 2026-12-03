@@ -25,7 +25,6 @@ namespace WireBundle
 		const auto ABC = (AB + BC) * 0.5, BCD = (BC + CD) * 0.5, Mid = (ABC + BCD) * 0.5;
 		return CurveHits(A, AB, ABC, Mid, Box, Depth + 1) || CurveHits(Mid, BCD, CD, D, Box, Depth + 1);
 	}
-
 	static bool TryExtraBends(FBundleRoutePlan& Plan, const TArray<FRouteWireGeometry>& Wires,
 		const TArray<FRouteObstacle>& Obstacles, const FWireBundleResolvedSettings& Config,
 		TFunctionRef<FVector2D(const FVector2D&, const FVector2D&)> Tangent,
@@ -283,7 +282,6 @@ namespace WireBundle
 		Plan = MoveTemp(Candidate);
 		return true;
 	}
-
 	FBundleRoutePlan BuildObstacleRoutePlan(const TArray<FRouteWireGeometry>& Wires,
 		const TArray<FRouteObstacle>& Obstacles, const FVector2D& Center,
 		const FWireBundleResolvedSettings& Settings,

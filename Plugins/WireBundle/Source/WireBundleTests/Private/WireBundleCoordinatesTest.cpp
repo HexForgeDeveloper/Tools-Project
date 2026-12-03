@@ -4,7 +4,6 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleWindowCoordinatesTest, "WireBundle.Gesture.WindowCoordinates",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleWindowCoordinatesTest::RunTest(const FString&)
 {
 	const TArray<FVector2D> Origins = { FVector2D::ZeroVector, FVector2D(384, 120), FVector2D(-1920, 80) };

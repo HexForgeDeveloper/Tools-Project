@@ -9,7 +9,7 @@ public class ContentBrowserToolkitTests : ModuleRules
         PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "Core", "CoreUObject", "Engine", "AssetRegistry", "ContentBrowserToolkit", "ContentBrowserData", "DataValidation", "UnrealEd"
+            "Core", "CoreUObject", "Engine", "AssetRegistry", "ContentBrowserToolkit", "ContentBrowserData", "UnrealEd"
         });
     }
 }

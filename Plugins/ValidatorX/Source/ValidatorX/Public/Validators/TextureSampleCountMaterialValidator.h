@@ -7,7 +7,6 @@
 #include "TextureSampleCountMaterialValidator.generated.h"
 
 UCLASS()
-
 class VALIDATORX_API UTextureSampleCountMaterialValidator : public UMaterialValidatorBase
 {
 	GENERATED_BODY()

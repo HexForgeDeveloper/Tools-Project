@@ -4,22 +4,9 @@ Monitor frame timing in Unreal Editor, record sessions, and compare the results 
 
 ![Performance Inspector graph and capture controls](Resources/PIImage.jpg)
 
-## Compatibility
-
-Use the source from the branch matching your engine: **5.5** for UE 5.5, or
-**5.8** for UE 5.8. This copy belongs to the **5.8** branch. Build the host project's
-Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
-
-The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
-headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
-That run does not establish complete UI coverage or validate a packaged plugin in
-another project. Other platforms and engine versions require separate verification.
-Rebuild source plugins for the target engine; compiled binaries are engine-specific.
-
-
 ## Getting started
 
-Copy the plugin folder that contains `PerformanceInspector.uplugin` into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **Performance Inspector** and restart when prompted.
+Copy the plugin folder that contains `PerformanceInspector.uplugin` into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **Performance Inspector** and restart when prompted. The ToolsProject configuration targets Unreal Engine 5.5 on Windows.
 
 1. Open **Performance Inspector** from the Level Editor toolbar or press **Shift+Q**.
 2. Inspect frame, game thread, render thread, input latency, RHI, and GPU timing. Choose which series to show and set budgets for those metrics.

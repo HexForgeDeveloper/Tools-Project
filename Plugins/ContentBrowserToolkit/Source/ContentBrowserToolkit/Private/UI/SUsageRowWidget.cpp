@@ -1,5 +1,6 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
+
 #include "UI/SUsageRowWidget.h"
 #include "Misc/ContentBrowserUtils.h"
 #include "Widgets/Text/STextBlock.h"
@@ -11,6 +12,8 @@ namespace ContentBrowserToolkit
 	const FLinearColor ErrorColor = FLinearColor(1.f, 0.7f, 0.3f);
 
 } // namespace ContentBrowserToolkit
+
+
 
 void SUsageRowWidget::Construct(const FArguments& Args, const TSharedRef<STableViewBase>& Owner)
 {

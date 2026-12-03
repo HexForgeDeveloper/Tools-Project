@@ -14,7 +14,6 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleUnbundleTest, "WireBundle.Blueprint.UnbundleAndSafety",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleUnbundleTest::RunTest(const FString&)
 {
 	UBlueprint* BP = FKismetEditorUtilities::CreateBlueprint(UObject::StaticClass(), GetTransientPackage(),

@@ -7,7 +7,6 @@
 #include "TwoSidedMaterialValidator.generated.h"
 
 UCLASS()
-
 class VALIDATORX_API UTwoSidedMaterialValidator : public UMaterialValidatorBase
 {
 	GENERATED_BODY()

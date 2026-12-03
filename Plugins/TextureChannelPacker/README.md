@@ -5,23 +5,11 @@ It reads editor source pixels and creates uniquely named texture assets.
 
 ![Texture Channel Packer preview and channel mapping](Resources/TextureChannelPackerImage.jpg)
 
-## Compatibility
-
-Use the source from the branch matching your engine: **5.5** for UE 5.5, or
-**5.8** for UE 5.8. This copy belongs to the **5.8** branch. Build the host project's
-Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
-
-The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
-headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
-That run does not establish complete UI coverage or validate a packaged plugin in
-another project. Other platforms and engine versions require separate verification.
-Rebuild source plugins for the target engine; compiled binaries are engine-specific.
-
-
 ## Requirements and installation
 
-This is an editor-only source plugin. The descriptor enables Windows x64; use
-the branch and engine version listed above.
+Validated configuration: **Unreal Engine 5.5, Windows x64**. This is an editor-only
+plugin. Other engines and platforms have not been validated and are not enabled
+in the distribution descriptor.
 
 Close Unreal Editor and copy the complete `TextureChannelPacker` folder into
 `<YourProject>/Plugins/`. Reopen the project, enable **Texture Channel Packer** under

@@ -7,7 +7,6 @@
 #include "MaterialPositionOffsetValidator.generated.h"
 
 UCLASS()
-
 class VALIDATORX_API UMaterialPositionOffsetValidator : public UMaterialValidatorBase
 {
 	GENERATED_BODY()

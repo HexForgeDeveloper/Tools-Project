@@ -5,7 +5,6 @@
 
 /** @brief Reports redirectors under /Game and the saved packages that reference them. */
 UCLASS(meta = (DisplayName = "Audit Redirectors"))
-
 class TOOLSPROJECTEDITOR_API UAuditRedirectorsCommandlet : public UCommandlet
 {
 	GENERATED_BODY()

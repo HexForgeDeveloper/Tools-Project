@@ -7,7 +7,6 @@
 #include "DebugCallValidator.generated.h"
 
 UCLASS()
-
 class VALIDATORX_API UDebugCallValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()

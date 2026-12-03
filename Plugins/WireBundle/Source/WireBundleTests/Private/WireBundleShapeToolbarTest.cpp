@@ -3,7 +3,6 @@
 	#include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleShapeToolbarTest, "WireBundle.Shape.ToolbarLayoutAndHitTargets",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleShapeToolbarTest::RunTest(const FString&)
 {
 	for (const FVector2D Origin : { FVector2D::ZeroVector, FVector2D(380, 120), FVector2D(-1920, 80) })

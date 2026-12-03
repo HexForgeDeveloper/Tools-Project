@@ -4,7 +4,6 @@
 	#include "Misc/AutomationTest.h"
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FWireBundleRoutePlanTest, "WireBundle.Routing.ParallelPlan",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
-
 bool FWireBundleRoutePlanTest::RunTest(const FString&)
 {
 	FWireBundleResolvedSettings Settings;

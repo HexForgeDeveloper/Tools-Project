@@ -6,7 +6,6 @@
 #include "ContentBrowserToolkitFilterExtension.generated.h"
 
 UCLASS()
-
 class CONTENTBROWSERTOOLKIT_API UContentBrowserToolkitFilterExtension : public UContentBrowserFrontEndFilterExtension
 {
 	GENERATED_BODY()

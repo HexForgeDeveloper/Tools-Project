@@ -51,16 +51,11 @@ bool FContentBrowserThresholdTest::RunTest(const FString& Parameters)
 	const auto* Found = Filters.FindByPredicate([&Parameters](const TSharedRef<FFrontendFilter>& Filter) {
 		return Filter->GetName() == Parameters;
 	});
-	if (!Found)
-	{
-		AddError(TEXT("Stable threshold filter ID is missing."));
-		return false;
-	}
+	if (!Found) { AddError(TEXT("Stable threshold filter ID is missing.")); return false; }
 	const auto& Filter = *Found;
 	const bool bTiny = Parameters == TEXT("CBTK_TinyAssets");
 	const bool bTexture = Parameters == TEXT("CBTK_LargeTextures");
-	const int64 Threshold = bTexture ? 256 : bTiny ? 8 * 1024
-												   : 2 * 1024 * 1024;
+	const int64 Threshold = bTexture ? 256 : bTiny ? 8 * 1024 : 2 * 1024 * 1024;
 	TestTrue(TEXT("Name includes the inclusive comparison"), Filter->GetDisplayName().ToString().Contains(bTiny ? TEXT("<=") : TEXT(">=")));
 	TestTrue(TEXT("Tooltip explicitly documents equality"), Filter->GetToolTipText().ToString().Contains(TEXT("including equality")));
 	TStrongObjectPtr<UContentBrowserThresholdDataSource> Source(NewObject<UContentBrowserThresholdDataSource>());
@@ -69,10 +64,7 @@ bool FContentBrowserThresholdTest::RunTest(const FString& Parameters)
 	auto SetMetadata = [&Source](TOptional<int64> Value, bool bIsTexture = true) {
 		Source->DiskSize = Value;
 		FAssetDataTagMap Tags;
-		if (Value.IsSet())
-		{
-			Tags.Add(TEXT("MaxTextureSize"), LexToString(Value.GetValue()));
-		}
+		if (Value.IsSet()) { Tags.Add(TEXT("MaxTextureSize"), LexToString(Value.GetValue())); }
 		Source->Asset = FAssetData(TEXT("/Game/ThresholdFixture"), TEXT("/Game"), TEXT("ThresholdFixture"),
 			FTopLevelAssetPath(TEXT("/Script/Engine"), bIsTexture ? TEXT("Texture2D") : TEXT("Material")), MoveTemp(Tags));
 	};

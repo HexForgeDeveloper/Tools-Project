@@ -38,13 +38,11 @@ namespace WireBundle
 		return FBlueprintEditorUtils::FindBlueprintForGraph(Graph)
 			|| FMaterialEditorUtilities::GetIMaterialEditorForObject(Graph).IsValid();
 	}
-
 	bool CanAlignVertical(const TSharedRef<SGraphPanel>& Panel)
 	{
 		TArray<UEdGraphNode*> Nodes;
 		return AlignmentNodes(Panel, Nodes);
 	}
-
 	bool AlignVertical(const TSharedRef<SGraphPanel>& Panel)
 	{
 		TArray<UEdGraphNode*> Nodes;

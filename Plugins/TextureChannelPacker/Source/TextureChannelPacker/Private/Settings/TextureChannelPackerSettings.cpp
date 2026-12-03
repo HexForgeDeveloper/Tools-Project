@@ -92,9 +92,11 @@ FText UTextureChannelPackerSettings::GetSectionText() const
 
 const FTextureChannelPackerPreset* UTextureChannelPackerSettings::FindPreset(const FString& PresetName) const
 {
-	return Presets.FindByPredicate([&PresetName](const FTextureChannelPackerPreset& Preset) {
-		return Preset.Name.Equals(PresetName, ESearchCase::IgnoreCase);
-	});
+	return Presets.FindByPredicate([&PresetName](const FTextureChannelPackerPreset& Preset) 
+		{
+			return Preset.Name.Equals(PresetName, ESearchCase::IgnoreCase);
+		}
+	);
 }
 
 bool UTextureChannelPackerSettings::SavePreset(const FTextureChannelPackerPreset& Preset, const FString& SpecificFileLocation)
