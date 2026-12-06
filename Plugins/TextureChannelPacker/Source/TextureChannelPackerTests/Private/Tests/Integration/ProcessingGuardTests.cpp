@@ -3,6 +3,7 @@
 #include "Services/TextureChannelPackerTextureService.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+	#include "TexturePackerTestDirectory.h"
 	#include "Engine/Texture2D.h"
 	#include "HAL/FileManager.h"
 	#include "Misc/AutomationTest.h"
@@ -74,7 +75,8 @@ bool FTexturePackerWriteCancellationTest::RunTest(const FString&)
 		FProcessingGuard::ShouldCancelForTesting = nullptr;
 	};
 	FTextureChannelPackerRequest Request;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerCancel_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.OutputSettings.bUseFirstInputResolution = false;
 	Request.OutputSettings.Resolution = 128;
 	FTextureChannelPackerMapping Mapping;
@@ -110,7 +112,8 @@ bool FTexturePackerUnpackCancellationTest::RunTest(const FString&)
 	FTextureChannelPackerRequest Request;
 	Request.Operation = ETextureChannelPackerOperation::Unpack;
 	Request.UnpackSourceTexture = Source;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerCancel_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.UnpackOutputs = { { ETextureChannelPackerChannel::Red, TEXT("_R"), true }, { ETextureChannelPackerChannel::Green, TEXT("_G"), true } };
 	bool bSaved = false;
 	FString FirstPackage;
@@ -121,7 +124,6 @@ bool FTexturePackerUnpackCancellationTest::RunTest(const FString&)
 	TestTrue(TEXT("First save was reached"), bSaved);
 	TestEqual(TEXT("Unpack reports no surviving outputs"), Result.CreatedTextures.Num(), 0);
 	TestFalse(TEXT("First saved package rolled back"), FPackageName::DoesPackageExist(FirstPackage));
-	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(Request.OutputPackagePath));
 	return true;
 }
 #endif
