@@ -48,7 +48,7 @@ jobs:
         shell: pwsh
         env:
           ENGINE_ROOT: ${{ vars.UE_ROOT_5_8 || 'C:\Program Files\Epic Games\UE_5.8' }}
-          COMPILER_VERSION: ${{ vars.UE58_MSVC_VERSION || '14.52.37025' }}
+          COMPILER_VERSION: ${{ vars.UE58_MSVC_VERSION || '14.50.35717' }}
         run: ./DevOps/Test-Project.ps1 -EngineRoot $env:ENGINE_ROOT -CompilerVersion $env:COMPILER_VERSION
       - name: Upload validation reports
         if: always() && steps.validation.outputs.report-path != ''

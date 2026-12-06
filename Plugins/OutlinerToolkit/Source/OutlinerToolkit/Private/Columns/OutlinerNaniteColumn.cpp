@@ -44,14 +44,15 @@ namespace OutlinerNaniteColumn
 		return StaticMeshes;
 	}
 
+	/** @brief Updates the Nanite enabled flag while preserving other mesh settings. */
 	static void SetNaniteEnabled(UStaticMesh* StaticMesh, bool bEnabled)
 	{
-		if (!StaticMesh || StaticMesh->NaniteSettings.bEnabled == bEnabled)
+		if (!StaticMesh || StaticMesh->GetNaniteSettings().bEnabled == bEnabled)
 		{
 			return;
 		}
 
-		FMeshNaniteSettings NaniteSettings = StaticMesh->NaniteSettings;
+		FMeshNaniteSettings NaniteSettings = StaticMesh->GetNaniteSettings();
 		NaniteSettings.bEnabled = bEnabled;
 
 		if (GEditor)
@@ -64,7 +65,7 @@ namespace OutlinerNaniteColumn
 		}
 
 		StaticMesh->Modify();
-		StaticMesh->NaniteSettings = NaniteSettings;
+		StaticMesh->SetNaniteSettings(NaniteSettings);
 		StaticMesh->PostEditChange();
 		StaticMesh->MarkPackageDirty();
 	}
@@ -74,7 +75,7 @@ namespace OutlinerNaniteColumn
 		return OutlinerColumnUtils::GetComponentCheckState(
 			StaticMeshes,
 			[](const UStaticMesh* StaticMesh) {
-				return StaticMesh->NaniteSettings.bEnabled;
+				return StaticMesh->GetNaniteSettings().bEnabled;
 			});
 	}
 } // namespace OutlinerNaniteColumn

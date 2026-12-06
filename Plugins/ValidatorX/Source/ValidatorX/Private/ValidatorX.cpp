@@ -13,9 +13,10 @@ DEFINE_LOG_CATEGORY_STATIC(LogValidatorX, All, All);
 
 const FName FValidatorXModule::ValidatorXTabName = "ValidatorX";
 
+/** @brief Registers editor integrations and subscribes to engine initialization. */
 void FValidatorXModule::StartupModule()
 {
-	PostEngineInitHandle = FCoreDelegates::OnPostEngineInit.AddRaw(this, &FValidatorXModule::HandlePostEngineInit);
+	PostEngineInitHandle = FCoreDelegates::GetOnPostEngineInit().AddRaw(this, &FValidatorXModule::HandlePostEngineInit);
 
 	// add the File->DataValidation menu subsection
 	UToolMenus::Get()->RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FValidatorXModule::RegisterMenus));
@@ -38,11 +39,12 @@ void FValidatorXModule::RegisterMenus()
 	}
 }
 
+/** @brief Removes editor registrations and the engine initialization callback. */
 void FValidatorXModule::ShutdownModule()
 {
 	if (PostEngineInitHandle.IsValid())
 	{
-		FCoreDelegates::OnPostEngineInit.Remove(PostEngineInitHandle);
+		FCoreDelegates::GetOnPostEngineInit().Remove(PostEngineInitHandle);
 		PostEngineInitHandle.Reset();
 	}
 
