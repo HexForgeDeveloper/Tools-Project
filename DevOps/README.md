@@ -83,12 +83,12 @@ one job at a time. The listener must be online. A manually started listener does
 restart automatically after reboot.
 
 Repository variables `UE_ROOT_5_8` and `UE58_MSVC_VERSION` override the defaults
-`C:\Program Files\Epic Games\UE_5.8` and `14.52.37025`. These defaults match the verified
+`C:\Program Files\Epic Games\UE_5.8` and `14.50.35717`. These defaults match the verified
 local installation. The compiler is explicit because a fresh CI checkout has no local
 Saved/UnrealBuildTool configuration. Select a toolchain installed on the runner.
 
 ```powershell
-./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.50.35717'
 ```
 
 Missing or failed tests fail validation. The step exposes its unique report directory

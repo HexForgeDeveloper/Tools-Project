@@ -34,6 +34,7 @@ namespace OutlinerNaniteKeepTrianglePercentColumn
 		return StaticMeshes;
 	}
 
+	/** @brief Applies a triangle percentage clamped to the supported 0-100 range. */
 	static void SetKeepTrianglePercent(UStaticMesh* StaticMesh, float KeepTrianglePercent)
 	{
 		if (!StaticMesh)
@@ -43,12 +44,12 @@ namespace OutlinerNaniteKeepTrianglePercentColumn
 
 		const float ClampedPercent = FMath::Clamp(KeepTrianglePercent, 0.0f, 100.0f);
 		const float NewKeepPercentTriangles = ClampedPercent * 0.01f;
-		if (FMath::IsNearlyEqual(StaticMesh->NaniteSettings.KeepPercentTriangles, NewKeepPercentTriangles))
+		if (FMath::IsNearlyEqual(StaticMesh->GetNaniteSettings().KeepPercentTriangles, NewKeepPercentTriangles))
 		{
 			return;
 		}
 
-		FMeshNaniteSettings NaniteSettings = StaticMesh->NaniteSettings;
+		FMeshNaniteSettings NaniteSettings = StaticMesh->GetNaniteSettings();
 		NaniteSettings.KeepPercentTriangles = NewKeepPercentTriangles;
 
 		if (GEditor)
@@ -61,7 +62,7 @@ namespace OutlinerNaniteKeepTrianglePercentColumn
 		}
 
 		StaticMesh->Modify();
-		StaticMesh->NaniteSettings = NaniteSettings;
+		StaticMesh->SetNaniteSettings(NaniteSettings);
 		StaticMesh->PostEditChange();
 		StaticMesh->MarkPackageDirty();
 	}
@@ -123,10 +124,10 @@ TOptional<float> FOutlinerNaniteKeepTrianglePercentColumn::GetKeepTrianglePercen
 		return TOptional<float>();
 	}
 
-	const float FirstValue = StaticMeshes[0]->NaniteSettings.KeepPercentTriangles * 100.0f;
+	const float FirstValue = StaticMeshes[0]->GetNaniteSettings().KeepPercentTriangles * 100.0f;
 	for (int32 Index = 1; Index < StaticMeshes.Num(); ++Index)
 	{
-		const float CurrentValue = StaticMeshes[Index]->NaniteSettings.KeepPercentTriangles * 100.0f;
+		const float CurrentValue = StaticMeshes[Index]->GetNaniteSettings().KeepPercentTriangles * 100.0f;
 		if (!FMath::IsNearlyEqual(CurrentValue, FirstValue))
 		{
 			return TOptional<float>();
