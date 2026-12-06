@@ -1,6 +1,7 @@
 #include "Services/TextureChannelPackerTextureService.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+#include "TexturePackerTestDirectory.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -18,7 +19,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerOutputDirectoryTest,
 bool FTexturePackerOutputDirectoryTest::RunTest(const FString&)
 {
 	FTextureChannelPackerRequest Request;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerBlocked_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath() / TEXT("Blocked");
 	Request.OutputBaseName = TEXT("T_Test");
 	Request.OutputSettings.bUseFirstInputResolution = false;
 	Request.OutputSettings.Resolution = 1;
@@ -27,6 +29,11 @@ bool FTexturePackerOutputDirectoryTest::RunTest(const FString&)
 	Mapping.Source.ConstantValue = 64;
 	Request.Mappings.Add(Mapping);
 	const FString Blocker = FPackageName::LongPackageNameToFilename(Request.OutputPackagePath);
+	const FString Directory = FPackageName::LongPackageNameToFilename(TestDirectory.GetPackagePath());
+	if (!TestTrue(TEXT("Test directory created"), IFileManager::Get().MakeDirectory(*Directory, true)))
+	{
+		return false;
+	}
 	const FString Marker = TEXT("Test-owned directory blocker");
 	if (!TestTrue(TEXT("Test-owned blocker file created"), FFileHelper::SaveStringToFile(Marker, *Blocker)))
 	{

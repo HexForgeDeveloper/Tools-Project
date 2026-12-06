@@ -2,6 +2,7 @@
 #include "Services/TextureChannelPackerTextureService.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+	#include "TexturePackerTestDirectory.h"
 	#include "AssetRegistry/AssetRegistryModule.h"
 	#include "Engine/Texture2D.h"
 	#include "HAL/FileManager.h"
@@ -29,7 +30,8 @@ bool FTexturePackerSaveFailureTest::RunTest(const FString& Parameter)
 {
 	using TextureChannelPackerTexture::FTextureAssetWriter;
 	FTextureChannelPackerRequest Request;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerFailure_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.OutputBaseName = TEXT("T_Test");
 	Request.OutputSettings.bUseFirstInputResolution = false;
 	Request.OutputSettings.Resolution = 1;
@@ -67,7 +69,6 @@ bool FTexturePackerSaveFailureTest::RunTest(const FString& Parameter)
 		{
 			TestTrue(TEXT("Control asset cleaned after test"), FTextureAssetWriter::DiscardTexture(Texture.Get(), true, CleanupError));
 		}
-		IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(Request.OutputPackagePath));
 	};
 	if (Parameter != TEXT("PackCleanup"))
 	{
@@ -87,7 +88,10 @@ bool FTexturePackerSaveFailureTest::RunTest(const FString& Parameter)
 		if (AttemptedPackages.Num() == 2 && bDeleteFailure)
 		{
 			const FString FirstFile = FPackageName::LongPackageNameToFilename(AttemptedPackages[0], FPackageName::GetAssetPackageExtension());
-			TestTrue(TEXT("Test-owned first output is made read-only"), FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*FirstFile, true));
+			if (TestTrue(TEXT("Test-owned first output is made read-only"), FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*FirstFile, true)))
+			{
+				AddExpectedMessage(TEXT("Error deleting file: .*T_Test_R1\\.uasset \\(Error Code 5\\)"), ELogVerbosity::Warning);
+			}
 		}
 		return AttemptedPackages.Num() == 2;
 	};

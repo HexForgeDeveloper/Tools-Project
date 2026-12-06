@@ -72,8 +72,11 @@ private:
 	/** Builds a texture picker widget. */
 	TSharedRef<SWidget> BuildTexturePicker(TWeakObjectPtr<UTexture>& TextureSlot);
 
-	/** Builds the texture picker for a specific channel row. */
-	TSharedRef<SWidget> BuildChannelRowTexturePicker(int32 RowIndex);
+	/** @brief Builds an inline button that clears the given source slot. */
+	TSharedRef<SWidget> BuildClearSourceTextureButton(TWeakObjectPtr<UTexture>& TextureSlot);
+
+	/** @brief Updates one source slot and invalidates the preview. Pass nullptr to clear it. */
+	void SetSourceTexture(TWeakObjectPtr<UTexture>& TextureSlot, UTexture* Texture);
 
 	/** Builds the source channel selection widget for a mapping row. */
 	TSharedRef<SWidget> BuildChannelCombo(int32 RowIndex);
@@ -119,6 +122,12 @@ private:
 
 	/** Returns the currently selected preset name. */
 	FText GetPresetText() const;
+
+	/** @brief Updates the active operation and refreshes its controls. */
+	void OnOperationSelectionChanged(TSharedPtr<FString> NewSelection, ESelectInfo::Type SelectInfo);
+
+	/** @brief Applies the preset associated with the selected option. */
+	void OnPresetSelectionChanged(TSharedPtr<FString> NewSelection, ESelectInfo::Type SelectInfo);
 
 	/** Returns the current preview status text. */
 	FText GetPreviewStatusText() const;
@@ -194,6 +203,7 @@ private:
 
 	/** Wrapped status content, independently scrollable so long errors cannot hide the preview controls. */
 	TSharedPtr<STextBlock> PreviewStatusLabel;
+
 	/** Bounded viewport that keeps lengthy diagnostics accessible without scrolling the action buttons away. */
 	TSharedPtr<SScrollBox> PreviewStatusScroll;
 

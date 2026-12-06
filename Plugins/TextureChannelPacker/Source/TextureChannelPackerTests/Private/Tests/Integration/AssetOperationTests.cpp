@@ -1,9 +1,9 @@
+#include "Processing/TextureChannelPackerTextureAssetWriter.h"
 #include "Services/TextureChannelPackerTextureService.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
-	#include "AssetRegistry/AssetRegistryModule.h"
+	#include "TexturePackerTestDirectory.h"
 	#include "Engine/Texture2D.h"
-	#include "HAL/FileManager.h"
 	#include "Misc/AutomationTest.h"
 	#include "Misc/PackageName.h"
 	#include "UObject/Package.h"
@@ -20,13 +20,9 @@ namespace TexturePackerAssetTests
 			{
 				continue;
 			}
-			UPackage* Package = Texture->GetOutermost();
-			const FString Filename = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
-			FAssetRegistryModule::AssetDeleted(Texture);
-			Texture->ClearFlags(RF_Public | RF_Standalone);
-			Texture->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
-			Package->SetDirtyFlag(false);
-			Test.TestTrue(TEXT("Test asset file removed"), IFileManager::Get().Delete(*Filename));
+			FText CleanupError;
+			const bool bRemoved = TextureChannelPackerTexture::FTextureAssetWriter::DiscardTexture(Texture, true, CleanupError);
+			Test.TestTrue(FString::Printf(TEXT("Test package removed: %s"), *CleanupError.ToString()), bRemoved);
 		}
 	}
 } // namespace TexturePackerAssetTests
@@ -54,7 +50,8 @@ bool FTexturePackerAssetOperationTest::RunTest(const FString& Parameter)
 	Request.Operation = Parameter == TEXT("Pack") ? ETextureChannelPackerOperation::Pack
 		: Parameter == TEXT("Repack")			  ? ETextureChannelPackerOperation::Repack
 												  : ETextureChannelPackerOperation::Copy;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.OutputBaseName = TEXT("T_Mapped");
 	Request.OutputSettings.SourceFormat = ETextureChannelPackerOutputFormat::BGRA8;
 	const ETextureChannelPackerChannel SourceChannels[] = { ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Alpha };
@@ -105,7 +102,6 @@ bool FTexturePackerAssetOperationTest::RunTest(const FString& Parameter)
 	}
 	Source->Source.UnlockMip(0);
 	TexturePackerAssetTests::Cleanup(Created, *this);
-	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(Request.OutputPackagePath));
 	return true;
 }
 
@@ -121,7 +117,8 @@ bool FTexturePackerUnpackAssetsTest::RunTest(const FString&)
 	FTextureChannelPackerRequest Request;
 	Request.Operation = ETextureChannelPackerOperation::Unpack;
 	Request.UnpackSourceTexture = Source;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.UnpackOutputs = { { ETextureChannelPackerChannel::Red, TEXT("_R"), true },
 		{ ETextureChannelPackerChannel::Green, TEXT("_G"), false }, { ETextureChannelPackerChannel::Alpha, TEXT("_A"), true } };
 	const auto Result = FTextureChannelPackerTextureService::Execute(Request);
@@ -142,7 +139,6 @@ bool FTexturePackerUnpackAssetsTest::RunTest(const FString&)
 		}
 	}
 	TexturePackerAssetTests::Cleanup(Result.CreatedTextures, *this);
-	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(Request.OutputPackagePath));
 	return true;
 }
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FTexturePackerOutputFormatsTest, "TextureChannelPacker.Assets.OutputFormats",
@@ -165,7 +161,8 @@ bool FTexturePackerOutputFormatsTest::RunTest(const FString& Parameter)
 	const int32 FormatIndex = FCString::Atoi(*Parameter);
 	const ETextureSourceFormat Formats[] = { TSF_G8, TSF_G16, TSF_R16F, TSF_R32F, TSF_BGRA8, TSF_RGBA16, TSF_RGBA16F, TSF_RGBA32F };
 	FTextureChannelPackerRequest Request;
-	Request.OutputPackagePath = TEXT("/Game/TexturePackerTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTexturePackerTestDirectory TestDirectory(*this);
+	Request.OutputPackagePath = TestDirectory.GetPackagePath();
 	Request.OutputSettings.bUseFirstInputResolution = false;
 	Request.OutputSettings.Resolution = 1;
 	Request.OutputSettings.SourceFormat = static_cast<ETextureChannelPackerOutputFormat>(FormatIndex + 1);
@@ -207,7 +204,6 @@ bool FTexturePackerOutputFormatsTest::RunTest(const FString& Parameter)
 		}
 	}
 	TexturePackerAssetTests::Cleanup(Result.CreatedTextures, *this);
-	IFileManager::Get().DeleteDirectory(*FPackageName::LongPackageNameToFilename(Request.OutputPackagePath));
 	return true;
 }
 #endif

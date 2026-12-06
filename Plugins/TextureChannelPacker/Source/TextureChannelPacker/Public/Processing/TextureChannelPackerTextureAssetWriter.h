@@ -15,7 +15,7 @@ namespace TextureChannelPackerTexture
 		static TFunction<bool(const FString&)> ShouldFailSaveForTesting;
 #endif
 		/**
-		 * @brief Removes an output owned by the current operation, deleting its file before unregistering it.
+		 * @brief Deletes an owned output file, then removes its package from the asset registry.
 		 * @param Texture Newly created output; never pass a pre-existing user asset.
 		 * @param bRegistered Whether AssetCreated has been sent for this object.
 		 * @param OutError Receives the retained file path if disk cleanup fails.

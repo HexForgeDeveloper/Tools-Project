@@ -32,6 +32,17 @@
 
 #define LOCTEXT_NAMESPACE "STextureChannelPackerWidget"
 
+/**
+ * @brief Builds the text widget for a string combo box option.
+ * @param Item Option to display, or null for an empty label.
+ * @return The option label widget.
+ */
+static TSharedRef<SWidget> BuildStringOptionWidget(TSharedPtr<FString> Item)
+{
+	return SNew(STextBlock)
+	.Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
+}
+
 void STextureChannelPackerWidget::Construct(const FArguments& InArgs)
 {
 	OutputSettings = UTextureChannelPackerSettings::Get()->Presets.Num() > 0
@@ -64,132 +75,132 @@ void STextureChannelPackerWidget::Construct(const FArguments& InArgs)
 
 	/* clang-format off */
 	ChildSlot
+	[
+		SNew(SBorder)
+		.BorderImage(FAppStyle::GetBrush("Brushes.Panel"))
+		.Padding(8.0f)
 		[
-			SNew(SBorder)
-				.BorderImage(FAppStyle::GetBrush("Brushes.Panel"))
-				.Padding(8.0f)
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot()
+			.AutoHeight()
+			.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+			[
+				SNew(SBorder)
+				.BorderImage(FAppStyle::GetBrush("Brushes.Header"))
+				.Padding(FMargin(8.0f, 5.0f))
 				[
-					SNew(SVerticalBox)
-						+ SVerticalBox::Slot()
-						.AutoHeight()
-						.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-						[
-							SNew(SBorder)
-								.BorderImage(FAppStyle::GetBrush("Brushes.Header"))
-								.Padding(FMargin(8.0f, 5.0f))
-								[
-									SNew(SHorizontalBox)
-										+ SHorizontalBox::Slot()
-										.FillWidth(1.0f)
-										.VAlign(VAlign_Center)
-										[
-											SNew(STextBlock)
-												.Text(LOCTEXT("WindowHeader", "Texture Packer"))
-												.Font(FAppStyle::GetFontStyle("DetailsView.CategoryFontStyle"))
-										]
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("WindowHeader", "Texture Packer"))
+						.Font(FAppStyle::GetFontStyle("DetailsView.CategoryFontStyle"))
+					]
 
-										+ SHorizontalBox::Slot()
-										.AutoWidth()
-										.VAlign(VAlign_Center)
-										[
-											BuildToolbar()
-										]
-								]
-						]
-
-						+ SVerticalBox::Slot()
-						.FillHeight(1.0f)
-						[
-							SNew(SHorizontalBox)
-								+ SHorizontalBox::Slot()
-								.AutoWidth()
-								.Padding(0.0f, 0.0f, 10.0f, 0.0f)
-								[
-									SNew(SBox)
-										.WidthOverride(330.0f)
-										[
-											SNew(SBorder)
-												.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
-												.Padding(10.0f)
-												[
-													SNew(SVerticalBox)
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														[
-															BuildActionPanel()
-														]
-
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														.Padding(0.0f, 10.0f)
-														[
-															SNew(SSeparator)
-														]
-
-														+ SVerticalBox::Slot()
-														.FillHeight(1.0f)
-														[
-															BuildPreviewPanel()
-														]
-												]
-										]
-								]
-
-								+ SHorizontalBox::Slot()
-								.FillWidth(1.0f)
-								[
-									SNew(SBorder)
-										.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
-										.Padding(10.0f)
-										[
-											SNew(SScrollBox)
-												+ SScrollBox::Slot()
-												[
-													SNew(SVerticalBox)
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														.Padding(0.0f, 0.0f, 0.0f, 8.0f)
-														[
-															SNew(STextBlock)
-																.Text(LOCTEXT("OperationsHeader", "Operations"))
-																.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-														]
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														[
-															SAssignNew(PackMappingsPanel, SBox)
-																[
-																	BuildPackMappings()
-																]
-														]
-
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														[
-															SAssignNew(UnpackSettingsPanel, SBox)
-																[
-																	BuildUnpackSettings()
-																]
-														]
-														
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														.Padding(0.0f, 12.0f)
-														[
-															SNew(SSeparator)
-														]
-
-														+ SVerticalBox::Slot()
-														.AutoHeight()
-														[
-															BuildOutputSettings()
-														]
-												]
-										]
-								]
-						]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						BuildToolbar()
+					]
 				]
-		];
+			]
+
+			+ SVerticalBox::Slot()
+			.FillHeight(1.0f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot()
+				.AutoWidth()
+				.Padding(0.0f, 0.0f, 10.0f, 0.0f)
+				[
+					SNew(SBox)
+					.WidthOverride(330.0f)
+					[
+						SNew(SBorder)
+						.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
+						.Padding(10.0f)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							[
+								BuildActionPanel()
+							]
+
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							.Padding(0.0f, 10.0f)
+							[
+								SNew(SSeparator)
+							]
+
+							+ SVerticalBox::Slot()
+							.FillHeight(1.0f)
+							[
+								BuildPreviewPanel()
+							]
+						]
+					]
+				]
+
+				+ SHorizontalBox::Slot()
+				.FillWidth(1.0f)
+				[
+					SNew(SBorder)
+					.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
+					.Padding(10.0f)
+					[
+						SNew(SScrollBox)
+						+ SScrollBox::Slot()
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+							[
+								SNew(STextBlock)
+								.Text(LOCTEXT("OperationsHeader", "Operations"))
+								.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+							]
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							[
+								SAssignNew(PackMappingsPanel, SBox)
+								[
+									BuildPackMappings()
+								]
+							]
+
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							[
+								SAssignNew(UnpackSettingsPanel, SBox)
+								[
+									BuildUnpackSettings()
+								]
+							]
+
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							.Padding(0.0f, 12.0f)
+							[
+								SNew(SSeparator)
+							]
+
+							+ SVerticalBox::Slot()
+							.AutoHeight()
+							[
+								BuildOutputSettings()
+							]
+						]
+					]
+				]
+			]
+		]
+	];
 	/* clang-format on */
 }
 
@@ -260,167 +271,168 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildToolbar()
 {
 	/* clang-format off */
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		.Padding(0.0f, 0.0f, 6.0f, 0.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("OperationLabel", "Mode"))
-		]
-
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		.Padding(0.0f, 0.0f, 14.0f, 0.0f)
-		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&OperationOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-					{
-						return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
-					})
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentOperationOption = NewSelection;
-							Operation = FTextureChannelPackerUIConversions::StringToOperation(*NewSelection);
-							RefreshDynamicPanels();
-						}
-					})
-				[
-					SNew(STextBlock).Text(this, &STextureChannelPackerWidget::GetOperationText)
-				]
-		]
 	+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-		.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+	.AutoWidth()
+	.VAlign(VAlign_Center)
+	.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("OperationLabel", "Mode"))
+	]
+
+	+ SHorizontalBox::Slot()
+	.AutoWidth()
+	.VAlign(VAlign_Center)
+	.Padding(0.0f, 0.0f, 14.0f, 0.0f)
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&OperationOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged(this, &STextureChannelPackerWidget::OnOperationSelectionChanged)
 		[
 			SNew(STextBlock)
-				.Text(LOCTEXT("PresetLabel", "Preset"))
+			.Text(this, &STextureChannelPackerWidget::GetOperationText)
 		]
+	]
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
+	+ SHorizontalBox::Slot()
+	.AutoWidth()
+	.VAlign(VAlign_Center)
+	.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("PresetLabel", "Preset"))
+	]
+
+	+ SHorizontalBox::Slot()
+	.AutoWidth()
+	.VAlign(VAlign_Center)
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&PresetOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged(this, &STextureChannelPackerWidget::OnPresetSelectionChanged)
 		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&PresetOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-					{
-						return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
-					})
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentPresetOption = NewSelection;
-							if (const FTextureChannelPackerPreset* Preset = UTextureChannelPackerSettings::Get()->FindPreset(*NewSelection))
-							{
-								ApplyPreset(*Preset);
-							}
-						}
-					})
-				[
-					SNew(STextBlock).Text(this, &STextureChannelPackerWidget::GetPresetText)
-				]
-		];
-	/* clang-format off */
+			SNew(STextBlock)
+			.Text(this, &STextureChannelPackerWidget::GetPresetText)
+		]
+	];
+	/* clang-format on */
+}
+
+void STextureChannelPackerWidget::OnOperationSelectionChanged(TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+{
+	InvalidatePreview();
+	if (NewSelection.IsValid())
+	{
+		CurrentOperationOption = NewSelection;
+		Operation = FTextureChannelPackerUIConversions::StringToOperation(*NewSelection);
+		RefreshDynamicPanels();
+	}
+}
+
+void STextureChannelPackerWidget::OnPresetSelectionChanged(TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+{
+	InvalidatePreview();
+	if (NewSelection.IsValid())
+	{
+		CurrentPresetOption = NewSelection;
+		if (const FTextureChannelPackerPreset* Preset = UTextureChannelPackerSettings::Get()->FindPreset(*NewSelection))
+		{
+			ApplyPreset(*Preset);
+		}
+	}
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 {
 	/* clang-format off */
 	const auto BuildSidebarButton = [](const FText& Label, const FName IconName, const FOnClicked& OnClicked, const FSlateColor& ButtonColor)
-		{
-			return SNew(SButton)
-				.HAlign(HAlign_Fill)
-				.ContentPadding(FMargin(10.0f, 7.0f))
-				.ButtonColorAndOpacity(ButtonColor)
-				.OnClicked(OnClicked)
-				[
-					SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot()
-						.AutoWidth()
-						.VAlign(VAlign_Center)
-						.Padding(0.0f, 0.0f, 7.0f, 0.0f)
-						[
-							SNew(SImage)
-								.Image(FAppStyle::GetBrush(IconName))
-								.ColorAndOpacity(FSlateColor::UseForeground())
-						]
+	{
+		return SNew(SButton)
+		.HAlign(HAlign_Fill)
+		.ContentPadding(FMargin(10.0f, 7.0f))
+		.ButtonColorAndOpacity(ButtonColor)
+		.OnClicked(OnClicked)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			.Padding(0.0f, 0.0f, 7.0f, 0.0f)
+			[
+				SNew(SImage)
+				.Image(FAppStyle::GetBrush(IconName))
+				.ColorAndOpacity(FSlateColor::UseForeground())
+			]
 
-						+ SHorizontalBox::Slot()
-						.FillWidth(1.0f)
-						.VAlign(VAlign_Center)
-						[
-							SNew(STextBlock)
-								.Text(Label)
-								.Justification(ETextJustify::Center)
-						]
-				];
-		};
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(Label)
+				.Justification(ETextJustify::Center)
+			]
+		];
+	};
 
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("ActionsHeader", "Actions"))
-				.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-		]
-
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			BuildSidebarButton(
-				LOCTEXT("GenerateButton", "Generate"),
-				TEXT("Icons.Check"),
-				FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnGenerateClicked),
-				FSlateColor(FLinearColor(0.18f, 0.32f, 0.22f, 1.0f)))
-		]
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("ActionsHeader", "Actions"))
+		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+	]
 
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			BuildSidebarButton(
-				LOCTEXT("PreviewButton", "Preview"),
-				TEXT("Icons.Visibility"),
-				FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewClicked),
-				FSlateColor(FLinearColor(0.18f, 0.26f, 0.40f, 1.0f)))
-		]
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		BuildSidebarButton(
+			LOCTEXT("GenerateButton", "Generate"),
+			TEXT("Icons.Check"),
+			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnGenerateClicked),
+			FSlateColor(FLinearColor(0.18f, 0.32f, 0.22f, 1.0f)))
+	]
 
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			BuildSidebarButton(
-				LOCTEXT("UseSelectedButton", "Use Selected"),
-				TEXT("Icons.Search"),
-				FOnClicked::CreateLambda([this]()
-					{
-						ApplySelectedContentBrowserTextures();
-						return FReply::Handled();
-					}),
-				FSlateColor(FLinearColor(0.20f, 0.20f, 0.20f, 1.0f)))
-		]
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		BuildSidebarButton(
+			LOCTEXT("PreviewButton", "Preview"),
+			TEXT("Icons.Visibility"),
+			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewClicked),
+			FSlateColor(FLinearColor(0.18f, 0.26f, 0.40f, 1.0f)))
+	]
 
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		[
-			BuildSidebarButton(
-				LOCTEXT("SavePresetButton", "Save Preset"),
-				TEXT("Icons.Save"),
-				FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnSavePresetClicked),
-				FSlateColor(FLinearColor(0.20f, 0.20f, 0.20f, 1.0f)))
-		];
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		BuildSidebarButton(
+			LOCTEXT("UseSelectedButton", "Use Selected"),
+			TEXT("Icons.Search"),
+			FOnClicked::CreateLambda([this]()
+			{
+				ApplySelectedContentBrowserTextures();
+				return FReply::Handled();
+			}),
+			FSlateColor(FLinearColor(0.20f, 0.20f, 0.20f, 1.0f)))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	[
+		BuildSidebarButton(
+			LOCTEXT("SavePresetButton", "Save Preset"),
+			TEXT("Icons.Save"),
+			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnSavePresetClicked),
+			FSlateColor(FLinearColor(0.20f, 0.20f, 0.20f, 1.0f)))
+	];
 	/* clang-format on */
 }
 
@@ -428,273 +440,305 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildOutputSettings()
 {
 	/* clang-format off */
 	TSharedRef<SComboButton> PathPickerComboButton = SNew(SComboButton)
-		.ContentPadding(FMargin(2.0f))
-		.ButtonContent()
-		[
-			SNew(SImage).Image(FAppStyle::GetBrush("Icons.FolderClosed"))
-		];
+	.ContentPadding(FMargin(2.0f))
+	.ButtonContent()
+	[
+		SNew(SImage)
+		.Image(FAppStyle::GetBrush("Icons.FolderClosed"))
+	];
 
 	TWeakPtr<SComboButton> WeakComboButton = PathPickerComboButton;
 	PathPickerComboButton->SetOnGetMenuContent(FOnGetContent::CreateLambda([this, WeakComboButton]()
+	{
+		FContentBrowserModule& ContentBrowserModule = FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser");
+		FPathPickerConfig PathPickerConfig;
+		PathPickerConfig.DefaultPath = OutputPackagePath;
+		PathPickerConfig.OnPathSelected = FOnPathSelected::CreateLambda([this, WeakComboButton](const FString& NewPath)
 		{
-			FContentBrowserModule& ContentBrowserModule = FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser");
-			FPathPickerConfig PathPickerConfig;
-			PathPickerConfig.DefaultPath = OutputPackagePath;
-			PathPickerConfig.OnPathSelected = FOnPathSelected::CreateLambda([this, WeakComboButton](const FString& NewPath)
-				{
-					OutputPackagePath = NewPath;
-					if (TSharedPtr<SComboButton> ComboButton = WeakComboButton.Pin())
-					{
-						ComboButton->SetIsOpen(false);
-					}
-				});
+			OutputPackagePath = NewPath;
+			if (TSharedPtr<SComboButton> ComboButton = WeakComboButton.Pin())
+			{
+				ComboButton->SetIsOpen(false);
+			}
+		});
 
-			return ContentBrowserModule.Get().CreatePathPicker(PathPickerConfig);
-		}));
+		return ContentBrowserModule.Get().CreatePathPicker(PathPickerConfig);
+	}));
 
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("OutputSettingsHeader", "Output"))
-				.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("OutputPathShortLabel", "Path"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 5.0f)
-		[
-			SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.Padding(0.0f, 0.0f, 5.0f, 0.0f)
-				[
-					SNew(SEditableTextBox)
-						.Text_Lambda([this]() { return FText::FromString(OutputPackagePath); })
-						.OnTextCommitted_Lambda([this](const FText& NewText, ETextCommit::Type)
-							{
-								// Preserve invalid input so generation reports it rather than silently changing the destination.
-								const FString EnteredPath = NewText.ToString();
-								const FString NormalizedPath = FTextureChannelPackerPathService::NormalizeOutputPath(EnteredPath);
-								OutputPackagePath = NormalizedPath.IsEmpty() ? EnteredPath : NormalizedPath;
-							})
-				]
-			+ SHorizontalBox::Slot()
-				.AutoWidth()
-				[
-					PathPickerComboButton
-				]
-		]
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("AssetNameShortLabel", "Asset Name"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("OutputSettingsHeader", "Output"))
+		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("OutputPathShortLabel", "Path"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 5.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(0.0f, 0.0f, 5.0f, 0.0f)
 		[
 			SNew(SEditableTextBox)
-				.Text_Lambda([this]() { return FText::FromString(OutputBaseName); })
-				.OnTextCommitted_Lambda([this](const FText& NewText, ETextCommit::Type CommitType)
-					{
-						OutputBaseName = FTextureChannelPackerPathService::SanitizeAssetName(NewText.ToString());
-						if (CommitType == ETextCommit::OnEnter || CommitType == ETextCommit::OnUserMovedFocus)
-						{
-							bOutputNameManuallyEdited = true;
-						}
-					})
+			.Text_Lambda([this]() { return FText::FromString(OutputPackagePath); })
+			.OnTextCommitted_Lambda([this](const FText& NewText, ETextCommit::Type)
+			{
+				// Preserve invalid input so generation reports it rather than silently changing the destination.
+				const FString EnteredPath = NewText.ToString();
+				const FString NormalizedPath = FTextureChannelPackerPathService::NormalizeOutputPath(EnteredPath);
+				OutputPackagePath = NormalizedPath.IsEmpty() ? EnteredPath : NormalizedPath;
+			})
 		]
-	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 5.0f)
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
 		[
-			SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				[
-					SNew(SCheckBox)
-						.IsChecked_Lambda([this]() { return OutputSettings.bUseFirstInputResolution ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-						.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
-							{
-								InvalidatePreview();
-								OutputSettings.bUseFirstInputResolution = NewState == ECheckBoxState::Checked;
-							})
-						[
-							SNew(STextBlock).Text(LOCTEXT("UseFirstInputSize", "Use input size"))
-						]
-				]
+			PathPickerComboButton
 		]
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("AssetNameShortLabel", "Asset Name"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SEditableTextBox)
+		.Text_Lambda([this]() { return FText::FromString(OutputBaseName); })
+		.OnTextCommitted_Lambda([this](const FText& NewText, ETextCommit::Type CommitType)
+		{
+			OutputBaseName = FTextureChannelPackerPathService::SanitizeAssetName(NewText.ToString());
+			if (CommitType == ETextCommit::OnEnter || CommitType == ETextCommit::OnUserMovedFocus)
+			{
+				bOutputNameManuallyEdited = true;
+			}
+		})
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 5.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		[
+			SNew(SCheckBox)
+			.IsChecked_Lambda([this]() { return OutputSettings.bUseFirstInputResolution ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+			{
+				InvalidatePreview();
+				OutputSettings.bUseFirstInputResolution = NewState == ECheckBoxState::Checked;
+			})
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("UseFirstInputSize", "Use input size"))
+			]
+		]
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("ResolutionShortLabel", "Resolution"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SNumericEntryBox<int32>)
+		.Value_Lambda([this]() { return OutputSettings.Resolution; })
+		.IsEnabled_Lambda([this]() { return !OutputSettings.bUseFirstInputResolution; })
+		.MinValue(1)
+		.MaxValue(16384)
+		.OnValueChanged_Lambda([this](const int32 NewValue)
+		{
+			InvalidatePreview();
+			OutputSettings.Resolution = NewValue;
+		})
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("CompressionLabel", "Compression"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&CompressionOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+		{
+			InvalidatePreview();
+			if (NewSelection.IsValid())
+			{
+				CurrentCompressionOption = NewSelection;
+				OutputSettings.CompressionSettings = FTextureChannelPackerUIConversions::StringToCompression(*NewSelection);
+			}
+		})
 		[
 			SNew(STextBlock)
-				.Text(LOCTEXT("ResolutionShortLabel", "Resolution"))
+			.Text_Lambda([this]() { return CurrentCompressionOption.IsValid() ? FText::FromString(*CurrentCompressionOption) : FText::GetEmpty(); })
 		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SNumericEntryBox<int32>)
-				.Value_Lambda([this]() { return OutputSettings.Resolution; })
-				.IsEnabled_Lambda([this]() { return !OutputSettings.bUseFirstInputResolution; })
-				.MinValue(1)
-				.MaxValue(16384)
-				.OnValueChanged_Lambda([this](const int32 NewValue)
-					{
-						InvalidatePreview();
-						OutputSettings.Resolution = NewValue;
-					})
-		]
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.Padding(0.0f, 0.0f, 12.0f, 0.0f)
 		[
-			SNew(STextBlock).Text(LOCTEXT("CompressionLabel", "Compression"))
+			SNew(SCheckBox)
+			.IsChecked_Lambda([this]() { return OutputSettings.bSRGB ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+			{
+				InvalidatePreview();
+				OutputSettings.bSRGB = NewState == ECheckBoxState::Checked;
+			})
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("SRGBLabel", "sRGB"))
+			]
 		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
 		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&CompressionOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty()); })
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentCompressionOption = NewSelection;
-							OutputSettings.CompressionSettings = FTextureChannelPackerUIConversions::StringToCompression(*NewSelection);
-						}
-					})
-				[
-					SNew(STextBlock).Text_Lambda([this]() { return CurrentCompressionOption.IsValid() ? FText::FromString(*CurrentCompressionOption) : FText::GetEmpty(); })
-				]
+			SNew(SCheckBox)
+			.IsChecked_Lambda([this]() { return OutputSettings.bVirtualTextureStreaming ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+			{
+				InvalidatePreview();
+				OutputSettings.bVirtualTextureStreaming = NewState == ECheckBoxState::Checked;
+			})
+			[
+				SNew(STextBlock)
+				.Text(LOCTEXT("VirtualTextureLabel", "Virtual Texture"))
+			]
 		]
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.Padding(0.0f, 0.0f, 12.0f, 0.0f)
-				[
-					SNew(SCheckBox)
-						.IsChecked_Lambda([this]() { return OutputSettings.bSRGB ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-						.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
-							{
-								InvalidatePreview();
-								OutputSettings.bSRGB = NewState == ECheckBoxState::Checked;
-							})
-						[
-							SNew(STextBlock).Text(LOCTEXT("SRGBLabel", "sRGB"))
-						]
-				]
-			+ SHorizontalBox::Slot()
-				.AutoWidth()
-				[
-					SNew(SCheckBox)
-						.IsChecked_Lambda([this]() { return OutputSettings.bVirtualTextureStreaming ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-						.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
-							{
-								InvalidatePreview();
-								OutputSettings.bVirtualTextureStreaming = NewState == ECheckBoxState::Checked;
-							})
-						[
-							SNew(STextBlock).Text(LOCTEXT("VirtualTextureLabel", "Virtual Texture"))
-						]
-				]
-		]
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("MipLabel", "Mip Maps"))
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&MipOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+		{
+			InvalidatePreview();
+			if (NewSelection.IsValid())
+			{
+				CurrentMipOption = NewSelection;
+				OutputSettings.MipGenSettings = FTextureChannelPackerUIConversions::StringToMip(*NewSelection);
+			}
+		})
 		[
-			SNew(STextBlock).Text(LOCTEXT("MipLabel", "Mip Maps"))
+			SNew(STextBlock)
+			.Text_Lambda([this]() { return CurrentMipOption.IsValid() ? FText::FromString(*CurrentMipOption) : FText::GetEmpty(); })
 		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&MipOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty()); })
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentMipOption = NewSelection;
-							OutputSettings.MipGenSettings = FTextureChannelPackerUIConversions::StringToMip(*NewSelection);
-						}
-					})
-				[
-					SNew(STextBlock).Text_Lambda([this]() { return CurrentMipOption.IsValid() ? FText::FromString(*CurrentMipOption) : FText::GetEmpty(); })
-				]
-		]
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
-		[
-			SNew(STextBlock).Text(LOCTEXT("FilterLabel", "Filter"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&FilterOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty()); })
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentFilterOption = NewSelection;
-							OutputSettings.Filter = FTextureChannelPackerUIConversions::StringToFilter(*NewSelection);
-						}
-					})
-				[
-					SNew(STextBlock).Text_Lambda([this]() { return CurrentFilterOption.IsValid() ? FText::FromString(*CurrentFilterOption) : FText::GetEmpty(); })
-				]
-		]
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("FilterLabel", "Filter"))
+	]
+
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&FilterOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+		{
+			InvalidatePreview();
+			if (NewSelection.IsValid())
+			{
+				CurrentFilterOption = NewSelection;
+				OutputSettings.Filter = FTextureChannelPackerUIConversions::StringToFilter(*NewSelection);
+			}
+		})
 		[
-			SNew(STextBlock).Text(LOCTEXT("LODGroupLabel", "LOD Group"))
+			SNew(STextBlock)
+			.Text_Lambda([this]() { return CurrentFilterOption.IsValid() ? FText::FromString(*CurrentFilterOption) : FText::GetEmpty(); })
 		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("LODGroupLabel", "LOD Group"))
+	]
+
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	[
+		SNew(SComboBox<TSharedPtr<FString>>)
+		.OptionsSource(&LODGroupOptions)
+		.OnGenerateWidget_Static(&BuildStringOptionWidget)
+		.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+		{
+			InvalidatePreview();
+			if (NewSelection.IsValid())
+			{
+				CurrentLODGroupOption = NewSelection;
+				OutputSettings.LODGroup = FTextureChannelPackerUIConversions::StringToLODGroup(*NewSelection);
+			}
+		})
 		[
-			SNew(SComboBox<TSharedPtr<FString>>)
-				.OptionsSource(&LODGroupOptions)
-				.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item) { return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty()); })
-				.OnSelectionChanged_Lambda([this](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-					{
-						InvalidatePreview();
-						if (NewSelection.IsValid())
-						{
-							CurrentLODGroupOption = NewSelection;
-							OutputSettings.LODGroup = FTextureChannelPackerUIConversions::StringToLODGroup(*NewSelection);
-						}
-					})
-				[
-					SNew(STextBlock).Text_Lambda([this]() { return CurrentLODGroupOption.IsValid() ? FText::FromString(*CurrentLODGroupOption) : FText::GetEmpty(); })
-				]
-		];
+			SNew(STextBlock)
+			.Text_Lambda([this]()
+				{
+					return CurrentLODGroupOption.IsValid() ? FText::FromString(*CurrentLODGroupOption) : FText::GetEmpty();
+				})
+		]
+	];
 	/* clang-format on */
 }
 
@@ -702,116 +746,119 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewPanel()
 {
 	/* clang-format off */
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("PreviewHeader", "Preview"))
-				.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-		]
-		+ SVerticalBox::Slot()
-		.FillHeight(1.0f)
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SBox)
-				.MinDesiredHeight(64.0f)
-				[
-					SNew(SBorder)
-						.BorderImage(FAppStyle::GetBrush("Brushes.Recessed"))
-						.Padding(4.0f)
-						[
-							SNew(SOverlay)
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Fill)
-								.VAlign(VAlign_Fill)
-								[
-									SAssignNew(PreviewScaleBox, SScaleBox)
-										.Stretch(EStretch::ScaleToFit)
-										.StretchDirection(EStretchDirection::Both)
-										.Visibility(this, &STextureChannelPackerWidget::GetPreviewImageVisibility)
-										[
-											SAssignNew(PreviewImage, SImage)
-												.Image(&PreviewBrush)
-										]
-								]
-							+ SOverlay::Slot()
-								.HAlign(HAlign_Center)
-								.VAlign(VAlign_Center)
-								[
-									SNew(STextBlock)
-										.Text(LOCTEXT("NoPreviewPlaceholder", "No Preview"))
-										.ColorAndOpacity(FSlateColor::UseSubduedForeground())
-										.Visibility(this, &STextureChannelPackerWidget::GetPreviewPlaceholderVisibility)
-								]
-						]
-				]
-		]
 	+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 6.0f)
-		[
-			SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.Padding(0.0f, 0.0f, 3.0f, 0.0f)
-				[
-					BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Composite, LOCTEXT("PreviewComposite", "RGB"))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.Padding(0.0f, 0.0f, 3.0f, 0.0f)
-				[
-					BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Red, LOCTEXT("PreviewRed", "R"))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.Padding(0.0f, 0.0f, 3.0f, 0.0f)
-				[
-					BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Green, LOCTEXT("PreviewGreen", "G"))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				.Padding(0.0f, 0.0f, 3.0f, 0.0f)
-				[
-					BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Blue, LOCTEXT("PreviewBlue", "B"))
-				]
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				[
-					BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Alpha, LOCTEXT("PreviewAlpha", "A"))
-				]
-		]
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("PreviewHeader", "Preview"))
+		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+	]
 	+ SVerticalBox::Slot()
-		.AutoHeight()
+	.FillHeight(1.0f)
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SBox)
+		.MinDesiredHeight(64.0f)
 		[
-			SNew(SBox)
-				.MaxDesiredHeight(96.0f)
+			SNew(SBorder)
+			.BorderImage(FAppStyle::GetBrush("Brushes.Recessed"))
+			.Padding(4.0f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				.HAlign(HAlign_Fill)
+				.VAlign(VAlign_Fill)
 				[
-					SAssignNew(PreviewStatusScroll, SScrollBox)
-					+ SScrollBox::Slot()
+					SAssignNew(PreviewScaleBox, SScaleBox)
+					.Stretch(EStretch::ScaleToFit)
+					.StretchDirection(EStretchDirection::Both)
+					.Visibility(this, &STextureChannelPackerWidget::GetPreviewImageVisibility)
 					[
-						SAssignNew(PreviewStatusLabel, STextBlock)
-							.Text(this, &STextureChannelPackerWidget::GetPreviewStatusText)
-							.ToolTipText(this, &STextureChannelPackerWidget::GetPreviewStatusText)
-							.ColorAndOpacity(FSlateColor::UseSubduedForeground())
-							.WrapTextAt(286.0f)
+						SAssignNew(PreviewImage, SImage)
+						.Image(&PreviewBrush)
 					]
 				]
-		];
-
+				+ SOverlay::Slot()
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("NoPreviewPlaceholder", "No Preview"))
+					.ColorAndOpacity(FSlateColor::UseSubduedForeground())
+					.Visibility(this, &STextureChannelPackerWidget::GetPreviewPlaceholderVisibility)
+				]
+			]
+		]
+	]
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(0.0f, 0.0f, 3.0f, 0.0f)
+		[
+			BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Composite, LOCTEXT("PreviewComposite", "RGB"))
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(0.0f, 0.0f, 3.0f, 0.0f)
+		[
+			BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Red, LOCTEXT("PreviewRed", "R"))
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(0.0f, 0.0f, 3.0f, 0.0f)
+		[
+			BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Green, LOCTEXT("PreviewGreen", "G"))
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.Padding(0.0f, 0.0f, 3.0f, 0.0f)
+		[
+			BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Blue, LOCTEXT("PreviewBlue", "B"))
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		[
+			BuildPreviewModeButton(ETextureChannelPackerPreviewMode::Alpha, LOCTEXT("PreviewAlpha", "A"))
+		]
+	]
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	[
+		SNew(SBox)
+		.MaxDesiredHeight(96.0f)
+		[
+			SAssignNew(PreviewStatusScroll, SScrollBox)
+			+ SScrollBox::Slot()
+			[
+				SAssignNew(PreviewStatusLabel, STextBlock)
+				.Text(this, &STextureChannelPackerWidget::GetPreviewStatusText)
+				.ToolTipText(this, &STextureChannelPackerWidget::GetPreviewStatusText)
+				.ColorAndOpacity(FSlateColor::UseSubduedForeground())
+				.WrapTextAt(286.0f)
+			]
+		]
+	];
+	/* clang-format on */
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewModeButton(const ETextureChannelPackerPreviewMode Mode, const FText& Label)
 {
+	/* clang-format off */
 	return SNew(SButton)
-		.HAlign(HAlign_Center)
-		.ContentPadding(FMargin(7.0f, 3.0f))
-		.ButtonColorAndOpacity(this, &STextureChannelPackerWidget::GetPreviewModeButtonColor, Mode)
-		.OnClicked(FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewModeClicked, Mode))
-		[
-			SNew(STextBlock).Text(Label)
-		];
+	.HAlign(HAlign_Center)
+	.ContentPadding(FMargin(7.0f, 3.0f))
+	.ButtonColorAndOpacity(this, &STextureChannelPackerWidget::GetPreviewModeButtonColor, Mode)
+	.OnClicked(FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewModeClicked, Mode))
+	[
+		SNew(STextBlock)
+		.Text(Label)
+	];
+	/* clang-format on */
 }
 
 FReply STextureChannelPackerWidget::OnPreviewModeClicked(const ETextureChannelPackerPreviewMode Mode)
@@ -826,96 +873,107 @@ FReply STextureChannelPackerWidget::OnPreviewModeClicked(const ETextureChannelPa
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 {
+	/* clang-format off */
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
-		.Visibility(this, &STextureChannelPackerWidget::GetPackVisibility)
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("ChannelMappingsHeader", "Mappings"))
-				.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-		];
+	.Visibility(this, &STextureChannelPackerWidget::GetPackVisibility)
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("ChannelMappingsHeader", "Mappings"))
+		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+	];
 
 	for (int32 Index = 0; Index < ChannelRows.Num(); ++Index)
 	{
 		const int32 RowIndex = Index;
 		Box->AddSlot()
-			.AutoHeight()
-			.Padding(0.0f, 2.0f)
+		.AutoHeight()
+		.Padding(0.0f, 2.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			.Padding(0.0f, 0.0f, 6.0f, 0.0f)
 			[
-				SNew(SHorizontalBox)
+				SNew(STextBlock)
+				.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetOutputChannelText, RowIndex)))
+			]
+
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.Padding(0.0f, 0.0f, 5.0f, 0.0f)
+			[
+				BuildTexturePicker(ChannelRows[RowIndex].Texture)
+			]
+
+			+ SHorizontalBox::Slot()
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(0.0f, 5.0f)
+				[
+					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
-					.VAlign(VAlign_Center)
-					.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+					.Padding(0.0f, 0.0f, 5.0f, 0.0f)
 					[
-						SNew(STextBlock)
-							.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetOutputChannelText, RowIndex)))
+						BuildChannelCombo(RowIndex)
+					]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.Padding(0.0f, 0.0f, 5.0f, 0.0f)
+					[
+						SNew(SCheckBox)
+						.IsChecked(TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetUseConstantState, RowIndex)))
+						.OnCheckStateChanged(FOnCheckStateChanged::CreateSP(this, &STextureChannelPackerWidget::OnUseConstantChanged, RowIndex))
+						[
+							SNew(STextBlock)
+							.Text(LOCTEXT("ConstantLabel", "Const"))
+						]
 					]
 
 					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					[
+						SNew(SBox)
+						.HeightOverride(8.0f)
+						[
+							SNew(SSpinBox<int32>)
+							.MinValue(0)
+							.MaxValue(255)
+							.Value_Lambda([this, RowIndex]()
+							{
+								return ChannelRows.IsValidIndex(RowIndex) ? ChannelRows[RowIndex].ConstantValue : 0;
+							})
+							.OnValueChanged_Lambda([this, RowIndex](const int32 NewValue)
+							{
+								InvalidatePreview();
+								if (ChannelRows.IsValidIndex(RowIndex))
+								{
+									ChannelRows[RowIndex].ConstantValue = NewValue;
+								}
+							})
+						]
+					]
+					+ SHorizontalBox::Slot()
 					.FillWidth(1.0f)
-					.Padding(0.0f, 0.0f, 5.0f, 0.0f)
+					.HAlign(HAlign_Right)
+					.VAlign(VAlign_Center)
+					.Padding(5.0f, 0.0f, 0.0f, 0.0f)
 					[
-						BuildChannelRowTexturePicker(RowIndex)
+						BuildClearSourceTextureButton(ChannelRows[RowIndex].Texture)
 					]
-
-					+SHorizontalBox::Slot()
-					[
-						SNew(SVerticalBox)
-							+SVerticalBox::Slot	()
-							.AutoHeight()
-							.Padding(0.0f, 5.0f)
-							[
-								SNew(SHorizontalBox)
-									+ SHorizontalBox::Slot()
-									.AutoWidth()
-									.Padding(0.0f, 0.0f, 5.0f, 0.0f)
-									[
-										BuildChannelCombo(RowIndex)
-									]
-									+ SHorizontalBox::Slot()
-									.AutoWidth()
-									.Padding(0.0f, 0.0f, 5.0f, 0.0f)
-									[
-										SNew(SCheckBox)
-											.IsChecked(TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetUseConstantState, RowIndex)))
-											.OnCheckStateChanged(FOnCheckStateChanged::CreateSP(this, & STextureChannelPackerWidget::OnUseConstantChanged, RowIndex))
-											[
-												SNew(STextBlock).Text(LOCTEXT("ConstantLabel", "Const"))
-											]
-									]
-
-									+ SHorizontalBox::Slot()
-									.AutoWidth()
-									[
-										SNew(SBox)
-											.HeightOverride(8.0f)
-											[
-												SNew(SSpinBox<int32>)
-													.MinValue(0)
-													.MaxValue(255)
-													.Value_Lambda([this, RowIndex]()
-														{
-															return ChannelRows.IsValidIndex(RowIndex) ? ChannelRows[RowIndex].ConstantValue : 0;
-														})
-													.OnValueChanged_Lambda([this, RowIndex](const int32 NewValue)
-														{
-															InvalidatePreview();
-															if (ChannelRows.IsValidIndex(RowIndex))
-															{
-																ChannelRows[RowIndex].ConstantValue = NewValue;
-															}
-														})
-											]
-									]
-							]
-					]
-			];
+				]
+			]
+		];
 	}
 
 	return Box;
+	/* clang-format on */
 }
 
 FText STextureChannelPackerWidget::GetOutputChannelText(int32 RowIndex) const
@@ -943,81 +1001,96 @@ ECheckBoxState STextureChannelPackerWidget::GetUseConstantState(int32 RowIndex) 
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildUnpackSettings()
 {
+	/* clang-format off */
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
-		.Visibility(this, &STextureChannelPackerWidget::GetUnpackVisibility)
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 8.0f)
-		[
-			SNew(STextBlock)
-				.Text(LOCTEXT("UnpackHeader", "Unpack Source"))
-				.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+	.Visibility(this, &STextureChannelPackerWidget::GetUnpackVisibility)
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("UnpackHeader", "Unpack Source"))
+		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+	]
+	+ SVerticalBox::Slot()
+	.AutoHeight()
+	.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
 		[
 			BuildTexturePicker(UnpackSourceTexture)
-		];
+		]
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Top)
+		.Padding(5.0f, 0.0f, 0.0f, 0.0f)
+		[
+			BuildClearSourceTextureButton(UnpackSourceTexture)
+		]
+	];
 
 	for (int32 Index = 0; Index < UnpackOutputs.Num(); ++Index)
 	{
 		const int32 OutputIndex = Index;
 		Box->AddSlot()
-			.AutoHeight()
-			.Padding(0.0f, 3.0f)
+		.AutoHeight()
+		.Padding(0.0f, 3.0f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.Padding(0.0f, 0.0f, 12.0f, 0.0f)
 			[
-				SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.Padding(0.0f, 0.0f, 12.0f, 0.0f)
-					[
-						SNew(SCheckBox)
-							.IsChecked_Lambda([this, OutputIndex]()
-								{
-									return UnpackOutputs.IsValidIndex(OutputIndex) && UnpackOutputs[OutputIndex].bEnabled
-										? ECheckBoxState::Checked
-										: ECheckBoxState::Unchecked;
-								})
-							.OnCheckStateChanged_Lambda([this, OutputIndex](const ECheckBoxState NewState)
-								{
-									InvalidatePreview();
-									if (UnpackOutputs.IsValidIndex(OutputIndex))
-									{
-										UnpackOutputs[OutputIndex].bEnabled = NewState == ECheckBoxState::Checked;
-									}
-								})
-							[
-								SNew(STextBlock).Text_Lambda([this, OutputIndex]()
-									{
-										return UnpackOutputs.IsValidIndex(OutputIndex)
-											? FText::Format(LOCTEXT("UnpackChannelLabel", "Extract {0}"), FText::FromString(FTextureChannelPackerUIConversions::ChannelToString(UnpackOutputs[OutputIndex].SourceChannel)))
-											: FText::GetEmpty();
-									})
-							]
-					]
-				+ SHorizontalBox::Slot()
-					.FillWidth(1.0f)
-					[
-						SNew(SEditableTextBox)
-							.Text_Lambda([this, OutputIndex]()
-								{
-									return UnpackOutputs.IsValidIndex(OutputIndex)
-										? FText::FromString(UnpackOutputs[OutputIndex].OutputSuffix)
-										: FText::GetEmpty();
-								})
-							.OnTextCommitted_Lambda([this, OutputIndex](const FText& NewText, ETextCommit::Type)
-								{
-									if (UnpackOutputs.IsValidIndex(OutputIndex))
-									{
-										UnpackOutputs[OutputIndex].OutputSuffix = NewText.ToString();
-									}
-								})
-					]
-			];
+				SNew(SCheckBox)
+				.IsChecked_Lambda([this, OutputIndex]()
+				{
+					return UnpackOutputs.IsValidIndex(OutputIndex) && UnpackOutputs[OutputIndex].bEnabled
+						? ECheckBoxState::Checked
+						: ECheckBoxState::Unchecked;
+				})
+				.OnCheckStateChanged_Lambda([this, OutputIndex](const ECheckBoxState NewState)
+				{
+					InvalidatePreview();
+					if (UnpackOutputs.IsValidIndex(OutputIndex))
+					{
+						UnpackOutputs[OutputIndex].bEnabled = NewState == ECheckBoxState::Checked;
+					}
+				})
+				[
+					SNew(STextBlock)
+					.Text_Lambda([this, OutputIndex]()
+					{
+						return UnpackOutputs.IsValidIndex(OutputIndex)
+							? FText::Format(LOCTEXT("UnpackChannelLabel", "Extract {0}"), FText::FromString(FTextureChannelPackerUIConversions::ChannelToString(UnpackOutputs[OutputIndex].SourceChannel)))
+							: FText::GetEmpty();
+					})
+				]
+			]
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			[
+				SNew(SEditableTextBox)
+				.Text_Lambda([this, OutputIndex]()
+				{
+					return UnpackOutputs.IsValidIndex(OutputIndex)
+						? FText::FromString(UnpackOutputs[OutputIndex].OutputSuffix)
+						: FText::GetEmpty();
+				})
+				.OnTextCommitted_Lambda([this, OutputIndex](const FText& NewText, ETextCommit::Type)
+				{
+					if (UnpackOutputs.IsValidIndex(OutputIndex))
+					{
+						UnpackOutputs[OutputIndex].OutputSuffix = NewText.ToString();
+					}
+				})
+			]
+		];
 	}
 
 	return Box;
+	/* clang-format on */
 }
 
 void STextureChannelPackerWidget::InvalidatePreview()
@@ -1052,97 +1125,101 @@ void STextureChannelPackerWidget::RefreshDynamicPanels()
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildTexturePicker(TWeakObjectPtr<UTexture>& TextureSlot)
 {
+	/* clang-format off */
 	TWeakObjectPtr<UTexture>* TextureSlotPtr = &TextureSlot;
 	return SNew(SObjectPropertyEntryBox)
-		.AllowedClass(UTexture::StaticClass())
-		.ObjectPath_Lambda([TextureSlotPtr]()
-			{
-				return TextureSlotPtr->IsValid() ? TextureSlotPtr->Get()->GetPathName() : FString();
-			})
-		.OnObjectChanged_Lambda([this, TextureSlotPtr](const FAssetData& AssetData)
-			{
-				InvalidatePreview();
-				*TextureSlotPtr = Cast<UTexture>(AssetData.GetAsset());
-				AutoGenerateOutputName();
-			})
-		.AllowClear(true)
-		.DisplayThumbnail(true)
-		.ThumbnailPool(UThumbnailManager::Get().GetSharedThumbnailPool());
+	.AllowedClass(UTexture::StaticClass())
+	.ObjectPath_Lambda([TextureSlotPtr]()
+	{
+		return TextureSlotPtr->IsValid() ? TextureSlotPtr->Get()->GetPathName() : FString();
+	})
+	.OnObjectChanged_Lambda([this, TextureSlotPtr](const FAssetData& AssetData)
+	{
+		SetSourceTexture(*TextureSlotPtr, Cast<UTexture>(AssetData.GetAsset()));
+	})
+	.AllowClear(true)
+	.DisplayThumbnail(true)
+	.ThumbnailPool(UThumbnailManager::Get().GetSharedThumbnailPool());
+	/* clang-format on */
 }
 
-TSharedRef<SWidget> STextureChannelPackerWidget::BuildChannelRowTexturePicker(const int32 RowIndex)
+TSharedRef<SWidget> STextureChannelPackerWidget::BuildClearSourceTextureButton(TWeakObjectPtr<UTexture>& TextureSlot)
 {
-	return SNew(SObjectPropertyEntryBox)
-		.AllowedClass(UTexture::StaticClass())
-		.ObjectPath_Lambda([this, RowIndex]()
-			{
-				if (!ChannelRows.IsValidIndex(RowIndex))
-				{
-					return FString();
-				}
+	/* clang-format off */
+	TWeakObjectPtr<UTexture>* TextureSlotPtr = &TextureSlot;
+	return SNew(SButton)
+	.IsFocusable(false)
+	.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+	.ContentPadding(0.0f)
+	.ToolTipText(LOCTEXT("ClearSourceTexture", "Clear Source Texture"))
+	.Visibility_Lambda([TextureSlotPtr]()
+	{
+		return TextureSlotPtr->IsValid() ? EVisibility::Visible : EVisibility::Collapsed;
+	})
+	.OnClicked_Lambda([this, TextureSlotPtr]()
+	{
+		SetSourceTexture(*TextureSlotPtr, nullptr);
+		return FReply::Handled();
+	})
+	[
+		SNew(SImage)
+		.Image(FAppStyle::GetBrush("PropertyWindow.DiffersFromDefault"))
+		.ColorAndOpacity(FSlateColor::UseForeground())
+	];
+	/* clang-format on */
+}
 
-				const TWeakObjectPtr<UTexture>& Texture = ChannelRows[RowIndex].Texture;
-				return Texture.IsValid() ? Texture.Get()->GetPathName() : FString();
-			})
-		.OnObjectChanged_Lambda([this, RowIndex](const FAssetData& AssetData)
-			{
-				InvalidatePreview();
-				if (ChannelRows.IsValidIndex(RowIndex))
-				{
-					ChannelRows[RowIndex].Texture = Cast<UTexture>(AssetData.GetAsset());
-					AutoGenerateOutputName();
-				}
-			})
-		.AllowClear(true)
-		.DisplayThumbnail(true)
-		.ThumbnailPool(UThumbnailManager::Get().GetSharedThumbnailPool());
+void STextureChannelPackerWidget::SetSourceTexture(TWeakObjectPtr<UTexture>& TextureSlot, UTexture* Texture)
+{
+	InvalidatePreview();
+	TextureSlot = Texture;
+	AutoGenerateOutputName();
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildChannelCombo(const int32 RowIndex)
 {
+	/* clang-format off */
 	return SNew(SComboBox<TSharedPtr<FString>>)
-		.OptionsSource(&ChannelOptions)
-		.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-			{
-				return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
-			})
-		.OnSelectionChanged_Lambda([this, RowIndex](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-			{
-				InvalidatePreview();
-				if (NewSelection.IsValid() && ChannelRows.IsValidIndex(RowIndex))
-				{
-					ChannelRows[RowIndex].SourceChannel = FTextureChannelPackerUIConversions::StringToChannel(*NewSelection);
-				}
-			})
-		[
-			SNew(STextBlock).Text_Lambda([this, RowIndex]()
-				{
-					return ChannelRows.IsValidIndex(RowIndex)
-						? FText::FromString(FTextureChannelPackerUIConversions::ChannelToString(ChannelRows[RowIndex].SourceChannel))
-						: FText::GetEmpty();
-				})
-		];
+	.OptionsSource(&ChannelOptions)
+	.OnGenerateWidget_Static(&BuildStringOptionWidget)
+	.OnSelectionChanged_Lambda([this, RowIndex](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+	{
+		InvalidatePreview();
+		if (NewSelection.IsValid() && ChannelRows.IsValidIndex(RowIndex))
+		{
+			ChannelRows[RowIndex].SourceChannel = FTextureChannelPackerUIConversions::StringToChannel(*NewSelection);
+		}
+	})
+	[
+		SNew(STextBlock)
+		.Text_Lambda([this, RowIndex]()
+		{
+			return ChannelRows.IsValidIndex(RowIndex)
+				? FText::FromString(FTextureChannelPackerUIConversions::ChannelToString(ChannelRows[RowIndex].SourceChannel))
+				: FText::GetEmpty();
+		})
+	];
+	/* clang-format on */
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildStringCombo(TArray<TSharedPtr<FString>>& Options, TSharedPtr<FString>& CurrentOption)
 {
+	/* clang-format off */
 	TSharedPtr<FString>* CurrentOptionPtr = &CurrentOption;
 	return SNew(SComboBox<TSharedPtr<FString>>)
-		.OptionsSource(&Options)
-		.OnGenerateWidget_Lambda([](TSharedPtr<FString> Item)
-			{
-				return SNew(STextBlock).Text(Item.IsValid() ? FText::FromString(*Item) : FText::GetEmpty());
-			})
-		.OnSelectionChanged_Lambda([CurrentOptionPtr](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
-			{
-				if (NewSelection.IsValid())
-				{
-					*CurrentOptionPtr = NewSelection;
-				}
-			})
-		[
-			SNew(STextBlock).Text_Lambda([CurrentOptionPtr]() { return CurrentOptionPtr->IsValid() ? FText::FromString(**CurrentOptionPtr) : FText::GetEmpty(); })
-		];
+	.OptionsSource(&Options)
+	.OnGenerateWidget_Static(&BuildStringOptionWidget)
+	.OnSelectionChanged_Lambda([CurrentOptionPtr](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
+	{
+		if (NewSelection.IsValid())
+		{
+			*CurrentOptionPtr = NewSelection;
+		}
+	})
+	[
+		SNew(STextBlock)
+		.Text_Lambda([CurrentOptionPtr]() { return CurrentOptionPtr->IsValid() ? FText::FromString(**CurrentOptionPtr) : FText::GetEmpty(); })
+	];
 	/* clang-format on */
 }
 
