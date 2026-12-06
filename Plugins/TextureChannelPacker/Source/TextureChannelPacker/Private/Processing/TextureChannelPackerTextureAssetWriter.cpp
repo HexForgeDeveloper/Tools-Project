@@ -35,7 +35,8 @@ namespace TextureChannelPackerTexture
 		}
 		if (bRegistered)
 		{
-			FAssetRegistryModule::AssetDeleted(Texture);
+			// This generated package has been removed from disk, including its only asset.
+			FAssetRegistryModule::PackageDeleted(Package);
 		}
 		Texture->ClearFlags(RF_Public | RF_Standalone | RF_Transactional);
 		Texture->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
