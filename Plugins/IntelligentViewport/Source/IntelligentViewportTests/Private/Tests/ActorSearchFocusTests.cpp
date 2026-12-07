@@ -7,10 +7,20 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(
 	FActorSearchFocusLifecycleTest,
 	"IntelligentViewport.Search.FocusThrottleLifecycle",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** @brief Enumerates independent cleanup and invalid-input regressions. */
+void FActorSearchFocusLifecycleTest::GetTests(TArray<FString>& Names, TArray<FString>& Commands) const
+{
+	for (const TCHAR* Case : { TEXT("NullItem"), TEXT("EmptyActor"), TEXT("Cancellation"), TEXT("Destruction"), TEXT("IndependentOwners"), TEXT("IdempotentCleanup") })
+	{
+		Names.Add(Case);
+		Commands.Add(Case);
+	}
+}
 
 /** @brief Verifies cancellation, destruction and independently owned throttle exemptions. */
 bool FActorSearchFocusLifecycleTest::RunTest(const FString& Parameters)
@@ -29,27 +39,60 @@ bool FActorSearchFocusLifecycleTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("The simulated open menu throttles viewport updates"), bBaseline);
 
 	TSharedPtr<SActorSearchPanel> First = SNew(SActorSearchPanel);
-	TSharedPtr<SActorSearchPanel> Second = SNew(SActorSearchPanel);
-	First->FocusActor(nullptr);
-	TestFalse(TEXT("An invalid actor and missing viewport acquire no exemption"), First->bFocusThrottleDisabled);
+	if (Parameters == TEXT("NullItem") || Parameters == TEXT("EmptyActor"))
+	{
+		TSharedPtr<FActorSearchResult> Item;
+		if (Parameters == TEXT("EmptyActor"))
+		{
+			Item = MakeShared<FActorSearchResult>();
+		}
+		First->FocusActor(Item);
+		TestFalse(TEXT("Invalid input acquires no exemption"), First->bFocusThrottleDisabled);
+		TestFalse(TEXT("Invalid input creates no active timer"), First->FocusTimer.IsValid());
+		TestEqual(TEXT("Invalid input preserves throttling"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
+		return true;
+	}
 
-	// Model two concurrent transitions; each panel must release only its own exemption.
 	Throttle.DisableThrottle(true);
 	First->bFocusThrottleDisabled = true;
-	Throttle.DisableThrottle(true);
-	Second->bFocusThrottleDisabled = true;
-	TestTrue(TEXT("Active focus transitions allow engine updates"), Throttle.IsAllowingExpensiveTasks());
+	TestTrue(TEXT("A focus exemption allows engine updates"), Throttle.IsAllowingExpensiveTasks());
 
-	TestTrue(TEXT("Losing the source viewport stops the focus timer"),
-		First->UpdateFocusTransition(0.0, 0.0f) == EActiveTimerReturnType::Stop);
-	TestFalse(TEXT("Cancellation releases the first panel's exemption"), First->bFocusThrottleDisabled);
-	First->ReleaseFocusThrottle();
-	TestTrue(TEXT("Repeated cleanup preserves the second panel's exemption"), Throttle.IsAllowingExpensiveTasks());
+	if (Parameters == TEXT("Cancellation"))
+	{
+		TestTrue(TEXT("Missing viewport stops the timer"), First->UpdateFocusTransition(0.0, 0.0f) == EActiveTimerReturnType::Stop);
+		TestFalse(TEXT("Cancellation releases the exemption"), First->bFocusThrottleDisabled);
+	}
+	else if (Parameters == TEXT("IdempotentCleanup"))
+	{
+		First->ReleaseFocusThrottle();
+		First->ReleaseFocusThrottle();
+		TestFalse(TEXT("Repeated release leaves ownership clear"), First->bFocusThrottleDisabled);
+		First.Reset();
+	}
+	else if (Parameters == TEXT("Destruction"))
+	{
+		First.Reset();
+	}
+	else if (Parameters == TEXT("IndependentOwners"))
+	{
+		TSharedPtr<SActorSearchPanel> Second = SNew(SActorSearchPanel);
+		Throttle.DisableThrottle(true);
+		Second->bFocusThrottleDisabled = true;
+		First->ReleaseFocusThrottle();
+		First->ReleaseFocusThrottle();
+		First.Reset();
+		TestTrue(TEXT("First owner cleanup preserves the second exemption"), Throttle.IsAllowingExpensiveTasks());
+		Second.Reset();
+	}
+	else
+	{
+		AddError(FString::Printf(TEXT("Unknown case: %s"), *Parameters));
+		return false;
+	}
 
-	Second.Reset();
-	TestEqual(TEXT("Destroying a panel restores the open menu's throttling"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
+	TestEqual(TEXT("Cleanup restores open-menu throttling"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
 	First.Reset();
-	TestEqual(TEXT("Destruction after cancellation does not release twice"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
+	TestEqual(TEXT("Destruction after cleanup does not release twice"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
 	return true;
 }
 
