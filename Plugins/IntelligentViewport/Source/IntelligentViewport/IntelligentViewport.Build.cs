@@ -10,7 +10,7 @@ public class IntelligentViewport : ModuleRules
 		PublicDependencyModuleNames.Add("Core");
 		PrivateDependencyModuleNames.AddRange(new[]
 		{
-			"CoreUObject", "Slate", "SlateCore", "ToolMenus"
+			"CoreUObject", "Engine", "UnrealEd", "LevelEditor", "Slate", "SlateCore", "ToolMenus"
 		});
 	}
 }
