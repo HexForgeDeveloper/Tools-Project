@@ -466,6 +466,11 @@ void SActorSearchPanel::FocusActor(FResultItem Item)
 	GEditor->SelectNone(false, true);
 	GEditor->SelectActor(Actor, true, true);
 	GEditor->MoveViewportCamerasToActor(*Actor, true);
+	if (const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin())
+	{
+		Viewport->Invalidate();
+	}
+
 }
 
 #undef LOCTEXT_NAMESPACE
