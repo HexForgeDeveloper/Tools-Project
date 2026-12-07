@@ -456,28 +456,16 @@ FReply SActorSearchPanel::ApplySelection(
 
 void SActorSearchPanel::FocusActor(FResultItem Item)
 {
-	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
 	AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
 
-	if (!Viewport.IsValid() || !IsValid(Actor) || !GEditor || GEditor->PlayWorld)
+	if (!GEditor || GEditor->PlayWorld || !IsValid(Actor))
 	{
 		return;
 	}
 
-	FLevelEditorViewportClient& Client = Viewport->GetLevelViewportClient();
-	if (Actor->GetWorld() != Client.GetWorld() || Client.IsAnyActorLocked())
-	{
-		return;
-	}
-
-	FBox Bounds = Actor->GetComponentsBoundingBox(true, true);
-	if (!Bounds.IsValid || Bounds.GetExtent().IsNearlyZero())
-	{
-		Bounds = FBox::BuildAABB( Actor->GetActorLocation(), FVector(50.0));
-	}
-
-	Client.FocusViewportOnBox(Bounds);
-	Client.Invalidate();
+	GEditor->SelectNone(false, true);
+	GEditor->SelectActor(Actor, true, true);
+	GEditor->MoveViewportCamerasToActor(*Actor, true);
 }
 
 #undef LOCTEXT_NAMESPACE
