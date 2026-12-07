@@ -4,7 +4,7 @@
 
 ![ToolsProjectImage](Images/ToolsProjectImage.jpg)
 
-ToolsProject is an Unreal Engine editor tooling workspace with separate `5.5` and `5.8` branches built around standalone Slate-based plugins. The project focuses on everyday editor productivity: creating C++ classes faster, auditing Content Browser assets, managing Data Assets in bulk, inspecting runtime performance captures, packing texture channels, and running targeted content validation directly inside the Unreal Editor.
+ToolsProject is an Unreal Engine editor tooling workspace with primary UE 5.8 development on `main` and separate `5.5` / `5.8` export branches built around standalone Slate-based plugins. The project focuses on everyday editor productivity: creating C++ classes faster, auditing Content Browser assets, managing Data Assets in bulk, inspecting runtime performance captures, packing texture channels, and running targeted content validation directly inside the Unreal Editor.
 
 ## Overview
 
@@ -22,11 +22,11 @@ ToolsProject is an Unreal Engine editor tooling workspace with separate `5.5` an
 
 ## Requirements
 
-- Branch `5.8`: Unreal Engine 5.8, verified with UE 5.8.4 on Windows x64.
+- Branches `main` and `5.8`: Unreal Engine 5.8; the source line was verified with UE 5.8.4 on Windows x64.
 - Branch `5.5`: Unreal Engine 5.5; use the corresponding source branch.
 - Windows Editor target: `ToolsProjectEditor`, built with the matching engine and compatible Visual Studio C++ toolchain / Windows SDK.
 
-This guide accompanies branch `5.8`. The verified CI run covers the editor build and
+This guide accompanies the UE 5.8 source line (`main` and `5.8`). The verified CI run covers the editor build and
 selected headless tests; rendered UI and packaged-plugin installation need separate
 verification. See [Quick Start](../README.md#quick-start) for branch selection and setup.
 
@@ -657,7 +657,7 @@ Most established plugins have a dedicated automation test module:
 PerformanceInspector currently keeps its report tests inside the Runtime module
 under `WITH_DEV_AUTOMATION_TESTS`; the other eight plugins use separate test modules.
 
-Run from the Tools-Project root on branch `5.8`:
+Run from the Tools-Project root on branch `main` or `5.8`:
 
 ```powershell
 ./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
@@ -712,8 +712,10 @@ Tools-Project/5.8 -> Tools-Plugins/5.8 -> standalone repositories/5.8
 ```
 
 Pushes to the engine branches validate the triggering revision before export.
-Pushes to `main` do not export plugins. In the UE 5.8 manual workflow, **publish**
-must be enabled to export after validation; PR validation never publishes.
+Pushes and trusted PRs targeting `main` are validated with UE 5.8 but never export
+plugins. In the UE 5.8 manual workflow, **publish**
+must be enabled on branch `5.8` to export after validation. On `main` the input
+does not enable publication; PR validation never publishes.
 See [workflow setup](../DevOps/README.md#ue-58-validation-and-synchronization).
 
 [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins) contains all nine

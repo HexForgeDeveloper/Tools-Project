@@ -7,7 +7,7 @@ Edit source and data files in a dockable Unreal Editor tab. Open multiple docume
 ## Compatibility
 
 Use the source from the branch matching your engine: **5.5** for UE 5.5, or
-**5.8** for UE 5.8. This copy belongs to the **5.8** branch. Build the host project's
+**5.8** for UE 5.8. This source line uses UE 5.8 on **main** and the **5.8** export branch. Build the host project's
 Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
 
 The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected

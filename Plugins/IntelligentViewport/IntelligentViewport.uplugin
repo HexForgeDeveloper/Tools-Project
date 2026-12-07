@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Intelligent Viewport",
+	"Description": "Experimental Level Viewport toolbar extension prototype.",
+	"Category": "Editor",
+	"CreatedBy": "HexForge",
+	"CanContainContent": false,
+	"EnabledByDefault": false,
+	"IsExperimentalVersion": true,
+	"Modules": [
+		{
+			"Name": "IntelligentViewport",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "IntelligentViewportTests",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit"
+		}
+	]
+}

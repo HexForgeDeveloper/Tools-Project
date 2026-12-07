@@ -76,6 +76,7 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
 | Branch | Engine | Verification |
 | --- | --- | --- |
 | [`5.5`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.5) | UE 5.5 | Existing development line; see that branch's CI history for the tested revision. |
+| [`main`](https://github.com/HexForgeDeveloper/Tools-Project/tree/main) | UE 5.8 | Primary development branch; validated on UE 5.8 before merging changes. |
 | [`5.8`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.8) | UE 5.8 | Editor build and 245 selected headless automation cases passed on UE 5.8.4 / Windows x64 at `e86e01e`. |
 
 Use Windows x64, the matching Unreal Engine installation, a compatible Visual Studio
@@ -85,11 +86,11 @@ MSVC `14.52.37025`; see [development scripts](DevOps/README.md) for overrides.
 ### Open the workspace
 
 ```powershell
-git clone --branch 5.8 https://github.com/HexForgeDeveloper/Tools-Project.git
+git clone --branch main https://github.com/HexForgeDeveloper/Tools-Project.git
 cd Tools-Project
 ```
 
-For UE 5.5, clone with `--branch 5.5` instead. Close the editor before switching
+For the UE 5.8 export branch, use `--branch 5.8`. For UE 5.5, use `--branch 5.5` instead. Close the editor before switching
 engine branches. Regenerate project files and rebuild with the selected engine;
 previously generated binaries and project files may need cleaning after a switch.
 
@@ -128,14 +129,15 @@ For WireBundle's rendered graph scenarios, see its [README](Plugins/WireBundle/R
 
 ### GitHub Actions
 
-Pushes to `5.8` run **Validate and sync UE 5.8**; pushes to `5.5` run **Sync plugins**.
-Successful push validation exports that exact revision to the matching Tools-Plugins
-branch. The collection then exports changed CppTemplateGenerator, TextureChannelPacker
+Pushes and trusted pull requests to `main` or `5.8` run **Validate and sync UE 5.8**; pushes to `5.5` run **Sync plugins**.
+Only version-branch pushes export the successfully validated revision to the matching
+Tools-Plugins branch; `main` is validated without publication. The collection then exports changed CppTemplateGenerator, TextureChannelPacker
 and DataAssetManager payloads to their matching standalone branches.
 
 To run UE 5.8 manually, open **Actions > Validate and sync UE 5.8 > Run workflow**,
 select **5.8**, and leave **publish** off for validation only. Enable it to synchronize
-after successful validation. Pull requests do not publish; pushes to `main` do not
+after successful validation on `5.8`. Selecting `main` always validates only, even
+if **publish** is enabled. Pull requests do not publish; pushes to `main` do not
 start plugin synchronization. A matching self-hosted Windows runner must be online.
 See [CI setup and commands](DevOps/README.md#ue-58-validation-and-synchronization).
 

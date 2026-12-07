@@ -71,7 +71,7 @@ to prevent the BAT wrapper from pausing after completion.
 ## UE 5.8 validation and synchronization
 
 `.github/workflows/validate-ue58.yml` validates pushes and trusted same-repository
-pull requests targeting `5.8`, and supports manual dispatch on `5.8`. Fork PRs and
+pull requests targeting `main` or `5.8`, and supports manual dispatch on either branch. Fork PRs and
 PR authors without OWNER/MEMBER/COLLABORATOR association are skipped on the persistent
 self-hosted runner. A maintainer must review those contributions before running them.
 The checkout is pinned to the event SHA (the merge revision for pull requests),
@@ -99,7 +99,9 @@ source metadata. The validation job has read-only repository permissions. The ex
 
 After successful validation, pushes to `5.8` publish the same source SHA to
 `Tools-Plugins/5.8` using the existing `TOOLS_PLUGINS_DEPLOY_KEY`. Pull requests
-never publish. Manual dispatch validates only unless **publish** is explicitly enabled.
+never publish. The `main` branch is the primary UE 5.8 development line: push, PR
+and manual runs validate without export, even when **publish** is enabled.
+On `5.8`, manual dispatch publishes only when **publish** is explicitly enabled.
 Only the nine managed plugin directories are staged; generated/local files are excluded.
 The downstream collection workflow exports changed payloads to the three standalone
 `5.8` branches. A `5.8` run never pushes to `5.5` or `main`; no-op exports create no commits.

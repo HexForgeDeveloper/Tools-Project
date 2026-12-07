@@ -77,6 +77,13 @@
 		{
 			"Name": "WireBundle",
 			"Enabled": true
+		},
+		{
+			"Name": "IntelligentViewport",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
 		}
 	]
 }

@@ -17,7 +17,7 @@ passing UI result. A rendered evidence image is saved to
 
 ## Run all tests
 
-From the Tools-Project root on branch `5.8`, with UE 5.8 installed on Windows:
+From the Tools-Project root on branch `main` or `5.8`, with UE 5.8 installed on Windows:
 
 ```powershell
 ./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'

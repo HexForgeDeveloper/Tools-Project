@@ -2,13 +2,13 @@ name: Validate and sync UE 5.8
 
 on:
   push:
-    branches: ['5.8']
+    branches: ['5.8', 'main']
   pull_request:
-    branches: ['5.8']
+    branches: ['5.8', 'main']
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish validated plugins to Tools-Plugins/5.8
+        description: Publish validated plugins to Tools-Plugins/5.8 (ignored on main)
         type: boolean
         default: false
 
@@ -23,7 +23,8 @@ jobs:
   validate:
     # Only trusted, same-repository PRs may execute on the persistent local runner.
     if: >-
-      (github.event_name != 'pull_request' && github.ref == 'refs/heads/5.8') ||
+      (github.event_name != 'pull_request' &&
+       (github.ref == 'refs/heads/5.8' || github.ref == 'refs/heads/main')) ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
