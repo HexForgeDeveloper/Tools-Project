@@ -8,7 +8,6 @@ class AActor;
 class UMaterialInterface;
 class UMeshComponent;
 
-
 enum class EActorSearchField : uint8
 {
 	All,

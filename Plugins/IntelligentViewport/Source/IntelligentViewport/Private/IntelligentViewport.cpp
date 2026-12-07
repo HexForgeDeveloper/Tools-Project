@@ -5,6 +5,9 @@
 #include "ToolMenu.h"
 #include "ToolMenus.h"
 #include "Widgets/Notifications/SNotificationList.h"
+#include "LevelEditorMenuContext.h"
+#include "SLevelViewport.h"
+#include "UI/SActorSearchPanel.h"
 
 #define LOCTEXT_NAMESPACE "IntelligentViewport"
 
@@ -12,8 +15,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogIntelligentViewport, Log, All);
 
 void FIntelligentViewportModule::StartupModule()
 {
-	UToolMenus::RegisterStartupCallback(
-		FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FIntelligentViewportModule::RegisterToolbar));
+	UToolMenus::RegisterStartupCallback( FSimpleMulticastDelegate::FDelegate::CreateRaw(this, &FIntelligentViewportModule::RegisterToolbar));
 }
 
 void FIntelligentViewportModule::ShutdownModule()
@@ -28,23 +30,45 @@ void FIntelligentViewportModule::ShutdownModule()
 void FIntelligentViewportModule::RegisterToolbar()
 {
 	FToolMenuOwnerScoped Owner(this);
-	UToolMenu* Toolbar = UToolMenus::Get()->ExtendMenu(TEXT("LevelEditor.ViewportToolbar"));
-	FToolMenuEntry Entry = FToolMenuEntry::InitToolBarButton(
-		TEXT("IntelligentViewportPrototype"),
-		FUIAction(FExecuteAction::CreateStatic(&FIntelligentViewportModule::ShowPrototypeNotification)),
-		LOCTEXT("PrototypeLabel", "Intelligent Viewport"),
-		LOCTEXT("PrototypeTooltip", "Test the Intelligent Viewport toolbar extension. Shows a notification without changing the scene."),
-		FSlateIcon(FAppStyle::GetAppStyleSetName(), TEXT("Icons.Info")));
-	Entry.InsertPosition = FToolMenuInsert(TEXT("Transform"), EToolMenuInsertType::After);
-	Toolbar->FindOrAddSection(TEXT("Left")).AddEntry(Entry);
-}
 
-void FIntelligentViewportModule::ShowPrototypeNotification()
-{
-	FNotificationInfo Info(LOCTEXT("PrototypeClicked", "Intelligent Viewport: toolbar button works."));
-	Info.ExpireDuration = 3.0f;
-	FSlateNotificationManager::Get().AddNotification(Info);
-	UE_LOG(LogIntelligentViewport, Display, TEXT("Intelligent Viewport prototype button clicked."));
+	UToolMenu* Toolbar = UToolMenus::Get()->ExtendMenu(TEXT("LevelEditor.ViewportToolbar"));
+
+	Toolbar->FindOrAddSection(TEXT("Left"))
+		.AddDynamicEntry(TEXT("IntelligentViewportSearch"),
+			FNewToolMenuSectionDelegate::CreateLambda([](FToolMenuSection& Section)
+				{
+				const TSharedPtr<SLevelViewport> Viewport = ULevelViewportContext::GetLevelViewport(Section);
+
+				if (!Viewport.IsValid())
+				{
+					return;
+				}
+
+				const TWeakPtr<SLevelViewport> WeakViewport = Viewport;
+
+				FToolMenuEntry Entry = FToolMenuEntry::InitComboButton(
+					TEXT("IntelligentViewportSearchButton"),
+					FUIAction(),
+					FNewToolMenuChoice(
+						FOnGetContent::CreateLambda(
+							[WeakViewport]() -> TSharedRef<SWidget>
+							{
+								return SNew(SActorSearchPanel)
+									.Viewport(WeakViewport);
+							})),
+					LOCTEXT("SearchLabel", "Search Actors"),
+					LOCTEXT(
+						"SearchToolbarTooltip",
+						"Find loaded actors by name, tag, component or material."),
+					FSlateIcon(
+						FAppStyle::GetAppStyleSetName(),
+						TEXT("Icons.Search")));
+
+				Entry.InsertPosition = FToolMenuInsert(
+					TEXT("Transform"),
+					EToolMenuInsertType::After);
+
+				Section.AddEntry(Entry); }));
 }
 
 IMPLEMENT_MODULE(FIntelligentViewportModule, IntelligentViewport)

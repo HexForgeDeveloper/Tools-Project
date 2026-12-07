@@ -3,10 +3,481 @@
 
 #include "UI/SActorSearchPanel.h"
 
-SActorSearchPanel::SActorSearchPanel()
+#include "Search/ActorSearchService.h"
+
+#include "Editor.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "LevelEditorViewport.h"
+#include "ScopedTransaction.h"
+#include "Selection.h"
+#include "SLevelViewport.h"
+#include "Styling/AppStyle.h"
+
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SComboBox.h"
+#include "Widgets/Input/SSearchBox.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
+
+#define LOCTEXT_NAMESPACE "IntelligentViewportSearch"
+
+void SActorSearchPanel::Construct(const FArguments& InArgs)
 {
+	SourceViewport = InArgs._Viewport;
+
+	for (const EActorSearchField Field :
+		{
+			EActorSearchField::All,
+			EActorSearchField::ActorName,
+			EActorSearchField::ActorTag,
+			EActorSearchField::ComponentName,
+			EActorSearchField::Material })
+	{
+		FieldOptions.Add(MakeShared<EActorSearchField>(Field));
+	}
+
+	MatchOptions.Add(
+		MakeShared<EActorSearchMatch>(EActorSearchMatch::Contains));
+
+	MatchOptions.Add(
+		MakeShared<EActorSearchMatch>(EActorSearchMatch::Exact));
+
+	// clang-format off
+	ChildSlot
+	[
+		SNew(SBox)
+		.WidthOverride(480.0f)
+		[
+			SNew(SBorder)
+			.BorderImage(FAppStyle::GetBrush("ToolPanel.GroupBorder"))
+			.Padding(8.0f)
+			[
+				SNew(SVerticalBox)
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				[
+					SNew(SHorizontalBox)
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.Padding(0.0f, 0.0f, 8.0f, 0.0f)
+					[
+						SNew(SBox)
+						.WidthOverride(145.0f)
+						[
+							SNew(SComboBox<TSharedPtr<EActorSearchField>>)
+							.OptionsSource(&FieldOptions)
+							.InitiallySelectedItem(FieldOptions[0])
+							.ToolTipText(LOCTEXT(
+								"FieldTooltip",
+								"Choose which actor data to search."))
+							.OnGenerateWidget_Lambda(
+								[](TSharedPtr<EActorSearchField> Item)
+								{
+									return SNew(STextBlock)
+										.Text(GetFieldLabel(*Item));
+								})
+							.OnSelectionChanged_Lambda(
+								[this](
+									TSharedPtr<EActorSearchField> Item,
+									ESelectInfo::Type)
+								{
+									if (Item.IsValid())
+									{
+										Query.Field = *Item;
+										RefreshResults();
+									}
+								})
+							[
+								SNew(STextBlock)
+								.Text_Lambda([this]()
+								{
+									return GetFieldLabel(Query.Field);
+								})
+							]
+						]
+					]
+
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					[
+						SNew(SSearchBox)
+						.HintText(LOCTEXT("SearchHint", "Search actors..."))
+						.ToolTipText(LOCTEXT(
+							"SearchTooltip",
+							"Search loaded actors. Matching ignores letter case."))
+						.DelayChangeNotificationsWhileTyping(true)
+						.DelayChangeNotificationsWhileTypingSeconds(0.25f)
+						.OnTextChanged_Lambda([this](const FText& Text)
+						{
+							Query.Text = Text.ToString();
+							RefreshResults();
+						})
+						.OnTextCommitted_Lambda(
+							[this](const FText& Text, ETextCommit::Type)
+							{
+								Query.Text = Text.ToString();
+								RefreshResults();
+							})
+					]
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(0.0f, 8.0f)
+				[
+					SNew(SHorizontalBox)
+
+					+ SHorizontalBox::Slot()
+					.FillWidth(1.0f)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(LOCTEXT("Scope", "Scope: Loaded world"))
+						.ToolTipText(LOCTEXT(
+							"ScopeTooltip",
+							"Searches actors currently loaded in this viewport's world."))
+					]
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					[
+						SNew(SBox)
+						.WidthOverride(120.0f)
+						[
+							SNew(SComboBox<TSharedPtr<EActorSearchMatch>>)
+							.OptionsSource(&MatchOptions)
+							.InitiallySelectedItem(MatchOptions[0])
+							.ToolTipText(LOCTEXT(
+								"MatchTooltip",
+								"Choose substring or exact matching."))
+							.OnGenerateWidget_Lambda([](TSharedPtr<EActorSearchMatch> Item)
+								{
+									return SNew(STextBlock)
+										.Text(*Item == EActorSearchMatch::Contains
+											? LOCTEXT("Contains", "Contains")
+											: LOCTEXT("Exact", "Exact"));
+								})
+							.OnSelectionChanged_Lambda( [this]( TSharedPtr<EActorSearchMatch> Item, ESelectInfo::Type)
+								{
+									if (Item.IsValid())
+									{
+										Query.Match = *Item;
+										RefreshResults();
+									}
+								})
+							[
+								SNew(STextBlock)
+								.Text_Lambda([this]()
+								{
+									return Query.Match == EActorSearchMatch::Contains
+										? LOCTEXT("Contains", "Contains")
+										: LOCTEXT("Exact", "Exact");
+								})
+							]
+						]
+					]
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(0.0f, 0.0f, 0.0f, 6.0f)
+				[
+					SNew(STextBlock)
+					.Text_Lambda([this]()
+					{
+						if (Query.Text.TrimStartAndEnd().IsEmpty())
+						{
+							return LOCTEXT("EnterQuery", "Enter text to search.");
+						}
+
+						return FText::Format(
+							LOCTEXT("ResultCount", "{0} matching actors"),
+							FText::AsNumber(Results.Num()));
+					})
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				[
+					SNew(SBox)
+					.HeightOverride(240.0f)
+					[
+						SAssignNew(ResultList, SListView<FResultItem>)
+						.ListItemsSource(&Results)
+						.SelectionMode(ESelectionMode::Single)
+						.OnGenerateRow(this, &SActorSearchPanel::GenerateRow)
+						.OnMouseButtonDoubleClick(this, &SActorSearchPanel::FocusActor)
+					]
+				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.HAlign(HAlign_Right)
+				.Padding(0.0f, 8.0f, 0.0f, 0.0f)
+				[
+					SNew(SHorizontalBox)
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					[
+						SNew(SButton)
+						.Text(LOCTEXT("Select", "Select"))
+						.ToolTipText(LOCTEXT(
+							"SelectTooltip",
+							"Replace actor selection with all search results."))
+						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.OnClicked(
+							this,
+							&SActorSearchPanel::ApplySelection,
+							ESelectionOperation::Replace)
+					]
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.Padding(6.0f, 0.0f)
+					[
+						SNew(SButton)
+						.Text(LOCTEXT("Add", "Add"))
+						.ToolTipText(LOCTEXT(
+							"AddTooltip",
+							"Add all search results to actor selection."))
+						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.OnClicked(
+							this,
+							&SActorSearchPanel::ApplySelection,
+							ESelectionOperation::Add)
+					]
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					[
+						SNew(SButton)
+						.Text(LOCTEXT("Remove", "Remove"))
+						.ToolTipText(LOCTEXT(
+							"RemoveTooltip",
+							"Remove all search results from actor selection."))
+						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.OnClicked(
+							this,
+							&SActorSearchPanel::ApplySelection,
+							ESelectionOperation::Remove)
+					]
+				]
+			]
+		]
+	];
+	// clang-format on
 }
 
-SActorSearchPanel::~SActorSearchPanel()
+FText SActorSearchPanel::GetFieldLabel(const EActorSearchField Field)
 {
+	switch (Field)
+	{
+		case EActorSearchField::All:
+			return LOCTEXT("AllFields", "All fields");
+
+		case EActorSearchField::ActorName:
+			return LOCTEXT("ActorName", "Actor name");
+
+		case EActorSearchField::ActorTag:
+			return LOCTEXT("ActorTag", "Actor tag");
+
+		case EActorSearchField::ComponentName:
+			return LOCTEXT("ComponentName", "Component name");
+
+		case EActorSearchField::Material:
+			return LOCTEXT("Material", "Material");
+
+		default:
+			return FText::GetEmpty();
+	}
 }
+
+void SActorSearchPanel::RefreshResults()
+{
+	Results.Reset();
+
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+
+	if (Viewport.IsValid())
+	{
+		UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+
+		for (FActorSearchResult& Result :
+			ActorSearchService::Find(World, Query))
+		{
+			Results.Add(
+				MakeShared<FActorSearchResult>(MoveTemp(Result)));
+		}
+	}
+
+	if (ResultList.IsValid())
+	{
+		ResultList->RequestListRefresh();
+	}
+}
+
+FText SActorSearchPanel::GetEvidenceText(
+	const FActorSearchResult& Result) const
+{
+	TArray<FString> Lines;
+
+	for (const FActorSearchHit& Hit : Result.Hits)
+	{
+		FText Line = FText::Format(
+			LOCTEXT("Evidence", "{0}: {1}"),
+			GetFieldLabel(Hit.Field),
+			FText::FromString(Hit.Value));
+
+		if (Hit.Field == EActorSearchField::Material
+			&& !Hit.ComponentName.IsEmpty())
+		{
+			Line = FText::Format(
+				LOCTEXT("MaterialEvidence", "{0} — {1}"),
+				Line,
+				FText::FromString(Hit.ComponentName));
+		}
+
+		Lines.Add(Line.ToString());
+	}
+
+	return FText::FromString(FString::Join(Lines, TEXT("\n")));
+}
+
+TSharedRef<ITableRow> SActorSearchPanel::GenerateRow( FResultItem Item, const TSharedRef<STableViewBase>& OwnerTable)
+{
+	// clang-format off
+	return SNew(STableRow<FResultItem>, OwnerTable)
+	.Padding(6.0f)
+	[
+		SNew(SVerticalBox)
+
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SNew(STextBlock)
+			.Text_Lambda([Item]()
+			{
+				const AActor* Actor = Item->Actor.Get();
+
+				return Actor
+					? FText::FromString(Actor->GetActorLabel())
+					: LOCTEXT("Unavailable", "Actor unavailable");
+			})
+		]
+
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SNew(STextBlock)
+			.Text(GetEvidenceText(*Item))
+			.ColorAndOpacity(FSlateColor::UseSubduedForeground())
+			.AutoWrapText(true)
+		]
+	];
+	// clang-format on
+}
+
+bool SActorSearchPanel::CanApplySelection() const
+{
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+
+	if (!GEditor || GEditor->PlayWorld || !Viewport.IsValid())
+	{
+		return false;
+	}
+
+	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+
+	if (!IsValid(World) || World->WorldType != EWorldType::Editor)
+	{
+		return false;
+	}
+
+	return Results.ContainsByPredicate(
+		[World](const FResultItem& Item)
+		{
+			const AActor* Actor = Item->Actor.Get();
+			return Actor && Actor->GetWorld() == World;
+		});
+}
+
+FReply SActorSearchPanel::ApplySelection(
+	const ESelectionOperation Operation)
+{
+	if (!CanApplySelection())
+	{
+		return FReply::Handled();
+	}
+
+	USelection* Selection = GEditor->GetSelectedActors();
+
+	if (!Selection)
+	{
+		return FReply::Handled();
+	}
+
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+
+	const FScopedTransaction Transaction(
+		LOCTEXT("SelectionTransaction", "Select Actor Search Results"));
+
+	Selection->Modify();
+	Selection->BeginBatchSelectOperation();
+
+	if (Operation == ESelectionOperation::Replace)
+	{
+		GEditor->SelectNone(false, true);
+	}
+
+	const bool bSelect = Operation != ESelectionOperation::Remove;
+
+	for (const FResultItem& Item : Results)
+	{
+		AActor* Actor = Item->Actor.Get();
+
+		if (Actor && Actor->GetWorld() == World)
+		{
+			GEditor->SelectActor(Actor, bSelect, false);
+		}
+	}
+
+	Selection->EndBatchSelectOperation(false);
+	GEditor->NoteSelectionChange();
+
+	return FReply::Handled();
+}
+
+void SActorSearchPanel::FocusActor(FResultItem Item)
+{
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+	AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
+
+	if (!Viewport.IsValid() || !IsValid(Actor) || !GEditor || GEditor->PlayWorld)
+	{
+		return;
+	}
+
+	FLevelEditorViewportClient& Client = Viewport->GetLevelViewportClient();
+	if (Actor->GetWorld() != Client.GetWorld() || Client.IsAnyActorLocked())
+	{
+		return;
+	}
+
+	FBox Bounds = Actor->GetComponentsBoundingBox(true, true);
+	if (!Bounds.IsValid || Bounds.GetExtent().IsNearlyZero())
+	{
+		Bounds = FBox::BuildAABB( Actor->GetActorLocation(), FVector(50.0));
+	}
+
+	Client.FocusViewportOnBox(Bounds);
+	Client.Invalidate();
+}
+
+#undef LOCTEXT_NAMESPACE
