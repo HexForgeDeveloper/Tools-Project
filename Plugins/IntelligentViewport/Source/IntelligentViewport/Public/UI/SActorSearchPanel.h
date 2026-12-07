@@ -11,7 +11,7 @@
 class SLevelViewport;
 
 /** @brief Searches loaded actors in the viewport's world without modifying them. */
-class SActorSearchPanel : public SCompoundWidget
+class INTELLIGENTVIEWPORT_API SActorSearchPanel : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SActorSearchPanel)
@@ -22,6 +22,9 @@ public:
 
 	/** @brief Creates the search controls and result list. */
 	void Construct(const FArguments& InArgs);
+
+	/** @brief Restores Slate throttling if the panel is destroyed during a camera transition. */
+	virtual ~SActorSearchPanel() override;
 
 private:
 	using FResultItem = TSharedPtr<FActorSearchResult>;
@@ -51,8 +54,19 @@ private:
 	/** @brief Applies one undoable operation to all live search results. */
 	FReply ApplySelection(ESelectionOperation Operation);
 	
-	/** @brief Focuses the source viewport on the actor without changing selection */
+	/** @brief Selects the actor and runs standard camera alignment in the source viewport. */
 	void FocusActor(FResultItem Item);
+
+	/** @brief Keeps camera transitions ticking while the search popup is open. */
+	EActiveTimerReturnType UpdateFocusTransition(double CurrentTime, float DeltaTime);
+
+	/** @brief Releases only this panel's temporary Slate throttling exemption. */
+	void ReleaseFocusThrottle();
+
+	friend class FActorSearchFocusLifecycleTest;
+	TWeakPtr<FActiveTimerHandle> FocusTimer;
+	bool bFocusThrottleDisabled = false;
+	bool bFocusSettled = false;
 
 
 	TWeakPtr<SLevelViewport> SourceViewport;

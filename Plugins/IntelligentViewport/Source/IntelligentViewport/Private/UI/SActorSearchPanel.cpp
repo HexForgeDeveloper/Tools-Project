@@ -1,9 +1,9 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "UI/SActorSearchPanel.h"
 
 #include "Search/ActorSearchService.h"
+#include "Application/ThrottleManager.h"
 
 #include "Editor.h"
 #include "Engine/World.h"
@@ -349,7 +349,7 @@ FText SActorSearchPanel::GetEvidenceText(
 	return FText::FromString(FString::Join(Lines, TEXT("\n")));
 }
 
-TSharedRef<ITableRow> SActorSearchPanel::GenerateRow( FResultItem Item, const TSharedRef<STableViewBase>& OwnerTable)
+TSharedRef<ITableRow> SActorSearchPanel::GenerateRow(FResultItem Item, const TSharedRef<STableViewBase>& OwnerTable)
 {
 	// clang-format off
 	return SNew(STableRow<FResultItem>, OwnerTable)
@@ -454,23 +454,88 @@ FReply SActorSearchPanel::ApplySelection(
 	return FReply::Handled();
 }
 
+SActorSearchPanel::~SActorSearchPanel()
+{
+	if (const TSharedPtr<FActiveTimerHandle> Timer = FocusTimer.Pin())
+	{
+		UnRegisterActiveTimer(Timer.ToSharedRef());
+	}
+	ReleaseFocusThrottle();
+}
+
+void SActorSearchPanel::ReleaseFocusThrottle()
+{
+	if (bFocusThrottleDisabled)
+	{
+		FSlateThrottleManager::Get().DisableThrottle(false);
+		bFocusThrottleDisabled = false;
+	}
+}
+
+EActiveTimerReturnType SActorSearchPanel::UpdateFocusTransition(double CurrentTime, float DeltaTime)
+{
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+	if (Viewport.IsValid() && GEditor && !GEditor->PlayWorld)
+	{
+		FLevelEditorViewportClient& Client = Viewport->GetLevelViewportClient();
+		const bool bAnimating = Client.GetViewTransform().IsPlaying();
+		if (bAnimating || !bFocusSettled)
+		{
+			// Allow the final engine tick after the Slate animation reaches its end.
+			bFocusSettled = !bAnimating;
+			Client.bNeedsRedraw = true;
+			Client.Invalidate();
+			return EActiveTimerReturnType::Continue;
+		}
+	}
+
+	ReleaseFocusThrottle();
+	FocusTimer.Reset();
+	return EActiveTimerReturnType::Stop;
+}
+
 void SActorSearchPanel::FocusActor(FResultItem Item)
 {
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
 	AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
 
-	if (!GEditor || GEditor->PlayWorld || !IsValid(Actor))
+	if (!Viewport.IsValid() || !GEditor || GEditor->PlayWorld || !IsValid(Actor))
 	{
 		return;
 	}
 
-	GEditor->SelectNone(false, true);
-	GEditor->SelectActor(Actor, true, true);
-	GEditor->MoveViewportCamerasToActor(*Actor, true);
-	if (const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin())
+	FLevelEditorViewportClient& Client = Viewport->GetLevelViewportClient();
+	if (Actor->GetWorld() != Client.GetWorld() || Client.IsAnyActorLocked()
+		|| !GEditor->CanSelectActor(Actor, true))
 	{
-		Viewport->Invalidate();
+		return;
 	}
 
+	// An open Slate menu otherwise suspends the ticks needed by smooth camera alignment.
+	if (!bFocusThrottleDisabled)
+	{
+		FSlateThrottleManager::Get().DisableThrottle(true);
+		bFocusThrottleDisabled = true;
+	}
+	bFocusSettled = false;
+	if (!FocusTimer.IsValid())
+	{
+		FocusTimer = RegisterActiveTimer(0.0f,
+			FWidgetActiveTimerDelegate::CreateSP(this, &SActorSearchPanel::UpdateFocusTransition));
+	}
+	Client.SetCurrentViewport();
+
+	GEditor->SelectNone(false, true);
+	GEditor->SelectActor(Actor, true, false);
+
+	GEditor->MoveViewportCamerasToActor(*Actor, true);
+
+	GEditor->NoteSelectionChange();
+
+	Client.bNeedsRedraw = true;
+	Client.Invalidate();
+
+	Viewport->Invalidate();
 }
 
 #undef LOCTEXT_NAMESPACE
