@@ -63,6 +63,15 @@ private:
 	/** @brief Releases only this panel's temporary Slate throttling exemption. */
 	void ReleaseFocusThrottle();
 
+	/** @brief Allows actions only when selected rows contain Live actors. */
+	bool CanApplySelectedRows() const;
+
+	/** @brief Replaces actor selection with every search result */
+	FReply SelectAllResults();
+
+	/** @brief Applies a selection operation to the supplied rows */
+	FReply ApplySelectionToItems(ESelectionOperation Operation, const TArray<FResultItem>& Items);
+
 	friend class FActorSearchFocusLifecycleTest;
 	TWeakPtr<FActiveTimerHandle> FocusTimer;
 	bool bFocusThrottleDisabled = false;
