@@ -9,6 +9,7 @@
 
 
 class SLevelViewport;
+class SSearchBox;
 
 /** @brief Searches loaded actors in the viewport's world without modifying them. */
 class INTELLIGENTVIEWPORT_API SActorSearchPanel : public SCompoundWidget
@@ -21,10 +22,18 @@ public:
 	/** @brief Creates the search controls and result list. */
 	void Construct(const FArguments& InArgs);
 
+	/** @brief Refreshes saved search results when the existing panel is reopened. */
+	void RefreshSearch();
+
 	/** @brief Restores Slate throttling if the panel is destroyed during a camera transition. */
 	virtual ~SActorSearchPanel() override;
 
 private:
+	/** @brief Clears the query and results without changing filters or scene selection. */
+	FReply ClearSearch();
+
+	/** @brief Search input retained with the panel between popup openings. */
+	TSharedPtr<SSearchBox> SearchBox;
 	using FResultItem = TSharedPtr<FActorSearchResult>;
 
 	enum class ESelectionOperation : uint8
@@ -72,6 +81,8 @@ private:
 
 	/** @brief Allows regression tests to verify private focus and throttle cleanup. */
 	friend class FActorSearchFocusLifecycleTest;
+	/** @brief Allows regression coverage of retained query and clear behavior. */
+	friend class FActorSearchStateTest;
 
 	/** @brief Weak handle to the active timer that updates the camera transition. */
 	TWeakPtr<FActiveTimerHandle> FocusTimer;

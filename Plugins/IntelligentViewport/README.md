@@ -47,7 +47,8 @@ The toolbar button may appear as an icon depending on toolbar label settings.
   queries are not implemented.
 - Search itself does not change actor properties. Selection actions and focus
   change editor selection and the camera.
-- Results are a snapshot. Repeat the search after editing or deleting actors.
+- Closing and reopening Search Actors preserves its query and filters for that viewport during the current session. Results refresh on reopening.
+- **Clear Search** clears the text, results and selected rows without changing filters or scene selection. The search-box clear icon also clears the query.
 - Editor selection restrictions still apply; matched and selected counts can differ.
 - Workspaces, scene inspection and relationship visualization are not implemented.
 
