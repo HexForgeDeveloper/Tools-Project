@@ -733,6 +733,8 @@ README files are maintained independently of the payload exporter.
 
 ### IntelligentViewport (Experimental)
 
+![Intelligent Viewport actor search panel](../Plugins/IntelligentViewport/Resources/ActorSearch.png)
+
 [Intelligent Viewport documentation](../Plugins/IntelligentViewport/README.md)
 
 Available on `main` and `5.8`. Open **Search Actors** in the Level Viewport toolbar.

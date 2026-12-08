@@ -1,5 +1,7 @@
 # Intelligent Viewport
 
+![Search Actors panel in the Unreal Editor Level Viewport](Resources/ActorSearch.png)
+
 **Experimental — UE 5.8 editor plugin, version 0.1.0.**
 
 Search actors through their names, tags, components and assigned materials from
