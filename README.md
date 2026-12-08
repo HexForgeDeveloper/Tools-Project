@@ -9,26 +9,26 @@
 </p>
 
 <p align="center">
-  Nine standalone plugins for content management, editor productivity, validation, performance analysis, and graph organization.
+  Nine established plugins and one experimental plugin for content management, editor productivity, validation, performance analysis, and graph organization.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Unreal%20Engine-5.5%20%7C%205.8-303846" alt="Unreal Engine 5.5 and 5.8 branches">
   <img src="https://img.shields.io/badge/Platform-Windows-0078D4" alt="Windows">
-  <img src="https://img.shields.io/badge/Plugins-9-6D5BD0" alt="Nine plugins">
+  <img src="https://img.shields.io/badge/Plugins-10-6D5BD0" alt="Ten plugins, including one experimental plugin">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2E9E5B" alt="MIT License"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> •
-  <a href="#one-workspace-nine-focused-tools">The Toolkit</a> •
+  <a href="#one-workspace-ten-focused-tools">The Toolkit</a> •
   <a href="Docs/Plugins.md">Full Documentation</a> •
   <a href="#testing">Testing</a>
 </p>
 
 ---
 
-## One workspace. Nine focused tools.
+## One workspace. Ten focused tools.
 
 ToolsProject brings everyday Unreal Editor improvements into one coherent workspace. Use the complete project or take individual plugins into your own toolchain.
 
@@ -43,10 +43,13 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
 | [**UNotepad**](Plugins/UNotepad/README.md) | Editing | Edit text, source code, JSON, CSV, and Verse without leaving Unreal Editor. |
 | [**ValidatorX**](Plugins/ValidatorX/README.md) | Validation | Manage project validators from a searchable Data Validation dashboard. |
 | [**WireBundle**](Plugins/WireBundle/README.md) | Graphs | Organize Blueprint and Material wires with native reroute bundles. |
+| [**IntelligentViewport — Experimental**](Plugins/IntelligentViewport/README.md) | Viewport search | Find loaded actors by name, tag, component name or material; inspect matches, select results and focus actors. |
 
 <p align="center">
   <a href="Docs/Plugins.md"><strong>Explore the complete plugin guide</strong></a>
 </p>
+
+**Experimental:** Intelligent Viewport is available on main and 5.8. Its APIs and behavior may change; it is not included in the existing nine-plugin export pipeline.
 
 ## A closer look
 

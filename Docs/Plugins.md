@@ -20,6 +20,8 @@ ToolsProject is an Unreal Engine editor tooling workspace with primary UE 5.8 de
 | Content validation | `ValidatorX` | A Data Validation dashboard with switchable Blueprint and Material validators. |
 | Graph organization | `WireBundle` | Native reroute bundles, selection-based shape editing, alignment and chain collapse in Blueprint and Material graphs. |
 
+| Viewport search | [IntelligentViewport — Experimental](../Plugins/IntelligentViewport/README.md) | Search loaded actors by actor name, tag, component name or material, manage selection, and focus results from the Level Viewport toolbar. |
+
 ## Requirements
 
 - Branches `main` and `5.8`: Unreal Engine 5.8; the source line was verified with UE 5.8.4 on Windows x64.
@@ -72,7 +74,9 @@ Each plugin's README contains its installation instructions and supported workfl
 
 Create native Unreal subclasses from configured parents, or an ordinary C++ class through Unreal's None template. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.
 
-#### Requirements and installation
+##| Viewport search | [IntelligentViewport — Experimental](../Plugins/IntelligentViewport/README.md) | Search loaded actors by actor name, tag, component name or material, manage selection, and focus results from the Level Viewport toolbar. |
+
+## Requirements and installation
 
 This is an editor-only source plugin. Use the branch matching your engine; see the [CppTemplateGenerator compatibility notes](../Plugins/CppTemplateGenerator/README.md#compatibility) for the verified configuration and validation limits.
 
@@ -726,6 +730,22 @@ plugins. Separate repositories exist for
 Select the branch matching your engine in every repository. Synchronization updates
 source payloads; it does not create a packaged plugin release. Standalone repository
 README files are maintained independently of the payload exporter.
+
+### IntelligentViewport (Experimental)
+
+![Intelligent Viewport actor search panel](../Plugins/IntelligentViewport/Resources/ActorSearch.png)
+
+[Intelligent Viewport documentation](../Plugins/IntelligentViewport/README.md)
+
+Available on `main` and `5.8`. Open **Search Actors** in the Level Viewport toolbar.
+Choose a field or **All fields**, then use case-insensitive **Contains** or **Exact**
+matching. Each result includes the actor label and the matching evidence.
+**Select**, **Add**, and **Remove** operate on all search results; double-click a
+result to select its actor and focus the source viewport without closing the panel.
+
+This experimental editor-only plugin searches loaded actors, not unloaded World
+Partition actors or all Content Browser assets. It is not part of the existing
+nine-plugin synchronization pipeline. See its README for verification limits.
 
 ## Contributing
 
