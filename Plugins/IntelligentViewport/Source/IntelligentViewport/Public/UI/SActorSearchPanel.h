@@ -14,9 +14,7 @@ class SLevelViewport;
 class INTELLIGENTVIEWPORT_API SActorSearchPanel : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SActorSearchPanel)
-	{
-	}
+	SLATE_BEGIN_ARGS(SActorSearchPanel){}
 	SLATE_ARGUMENT(TWeakPtr<SLevelViewport>, Viewport)
 	SLATE_END_ARGS()
 
@@ -72,18 +70,33 @@ private:
 	/** @brief Applies a selection operation to the supplied rows */
 	FReply ApplySelectionToItems(ESelectionOperation Operation, const TArray<FResultItem>& Items);
 
+	/** @brief Allows regression tests to verify private focus and throttle cleanup. */
 	friend class FActorSearchFocusLifecycleTest;
+
+	/** @brief Weak handle to the active timer that updates the camera transition. */
 	TWeakPtr<FActiveTimerHandle> FocusTimer;
+
+	/** @brief Tracks whether this panel owns a temporary Slate throttling exemption. */
 	bool bFocusThrottleDisabled = false;
+
+	/** @brief Tracks the final update requested after the camera animation stops. */
 	bool bFocusSettled = false;
 
-
+	/** @brief Viewport that opened this panel and supplies its search world. */
 	TWeakPtr<SLevelViewport> SourceViewport;
+
+	/** @brief Current search text, field and matching mode. */
 	FActorSearchQuery Query;
 
+	/** @brief Search field options owned by the panel for the field selector. */
 	TArray<TSharedPtr<EActorSearchField>> FieldOptions;
+
+	/** @brief Matching mode options owned by the panel for the mode selector. */
 	TArray<TSharedPtr<EActorSearchMatch>> MatchOptions;
 
+	/** @brief Current search results used as the list view's item source. */
 	TArray<FResultItem> Results;
+
+	/** @brief Displays matching actors and tracks selected result rows. */
 	TSharedPtr<SListView<FResultItem>> ResultList;
 };
