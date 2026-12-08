@@ -192,7 +192,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 					[
 						SAssignNew(ResultList, SListView<FResultItem>)
 						.ListItemsSource(&Results)
-						.SelectionMode(ESelectionMode::Single)
+						.SelectionMode(ESelectionMode::Multi)
 						.OnGenerateRow(this, &SActorSearchPanel::GenerateRow)
 						.OnMouseButtonDoubleClick(this, &SActorSearchPanel::FocusActor)
 					]
@@ -207,11 +207,22 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
+					.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+					[
+						SNew(SButton)
+						.Text(LOCTEXT("SelectAllResults", "Select All Results"))
+						.ToolTipText(LOCTEXT("SelectAllResultsTooltip", "Replace scene selection with all matching actors."))
+						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.OnClicked(this, &SActorSearchPanel::SelectAllResults)
+					]
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
 					[
 						SNew(SButton)
 						.Text(LOCTEXT("Select", "Select"))
 						.ToolTipText(LOCTEXT( "SelectTooltip", "Replace actor selection with all search results."))
-						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.IsEnabled(this, &SActorSearchPanel::CanApplySelectedRows)
 						.OnClicked(this, &SActorSearchPanel::ApplySelection, ESelectionOperation::Replace)
 					]
 
@@ -221,8 +232,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 					[
 						SNew(SButton)
 						.Text(LOCTEXT("Add", "Add"))
-						.ToolTipText(LOCTEXT( "AddTooltip", "Add all search results to actor selection."))
-						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.ToolTipText(LOCTEXT("AddTooltip", "Add the selected result rows to scene selection."))						.IsEnabled(this, &SActorSearchPanel::CanApplySelectedRows)
 						.OnClicked(this, &SActorSearchPanel::ApplySelection, ESelectionOperation::Add)
 					]
 
@@ -231,8 +241,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 					[
 						SNew(SButton)
 						.Text(LOCTEXT("Remove", "Remove"))
-						.ToolTipText(LOCTEXT("RemoveTooltip", "Remove all search results from actor selection."))
-						.IsEnabled(this, &SActorSearchPanel::CanApplySelection)
+						.ToolTipText(LOCTEXT("RemoveTooltip", "Remove the selected result rows from scene selection. Does not delete actors."))						.IsEnabled(this, &SActorSearchPanel::CanApplySelectedRows)
 						.OnClicked(this, &SActorSearchPanel::ApplySelection, ESelectionOperation::Remove)
 					]
 				]
@@ -280,8 +289,12 @@ FText SActorSearchPanel::GetFieldLabel(const EActorSearchField Field)
 
 void SActorSearchPanel::RefreshResults()
 {
-	Results.Reset();
+	if (ResultList.IsValid())
+	{
+		ResultList->ClearSelection();
+	}
 
+	Results.Reset();
 	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
 	if (Viewport.IsValid())
 	{
@@ -373,43 +386,15 @@ bool SActorSearchPanel::CanApplySelection() const
 
 FReply SActorSearchPanel::ApplySelection(const ESelectionOperation Operation)
 {
-	if (!CanApplySelection())
+	if (!ResultList.IsValid())
 	{
 		return FReply::Handled();
 	}
 
-	USelection* Selection = GEditor->GetSelectedActors();
-	if (!Selection)
-	{
-		return FReply::Handled();
-	}
+	// Copy the selection because editor notifications may refresh UI state.
+	const TArray<FResultItem> SelectedRows = ResultList->GetSelectedItems();
 
-	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
-	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
-
-	const FScopedTransaction Transaction(LOCTEXT("SelectionTransaction", "Select Actor Search Results"));
-
-	Selection->Modify();
-	Selection->BeginBatchSelectOperation();
-	if (Operation == ESelectionOperation::Replace)
-	{
-		GEditor->SelectNone(false, true);
-	}
-
-	const bool bSelect = Operation != ESelectionOperation::Remove;
-	for (const FResultItem& Item : Results)
-	{
-		AActor* Actor = Item->Actor.Get();
-		if (Actor && Actor->GetWorld() == World)
-		{
-			GEditor->SelectActor(Actor, bSelect, false);
-		}
-	}
-
-	Selection->EndBatchSelectOperation(false);
-	GEditor->NoteSelectionChange();
-
-	return FReply::Handled();
+	return ApplySelectionToItems(Operation, SelectedRows);
 }
 
 SActorSearchPanel::~SActorSearchPanel()
@@ -429,6 +414,103 @@ void SActorSearchPanel::ReleaseFocusThrottle()
 		FSlateThrottleManager::Get().DisableThrottle(false);
 		bFocusThrottleDisabled = false;
 	}
+}
+
+bool SActorSearchPanel::CanApplySelectedRows() const
+{
+	if (!CanApplySelection() || !ResultList.IsValid())
+	{
+		return false;
+	}
+
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+	if (!Viewport.IsValid())
+	{
+		return false;
+	}
+	
+	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+	
+	return ResultList->GetSelectedItems().ContainsByPredicate([World](const FResultItem& Item)
+		{
+			const AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
+			return IsValid(Actor) && Actor->GetWorld() == World;
+		});
+}
+
+FReply SActorSearchPanel::SelectAllResults()
+{
+	const TArray<FResultItem> AllResults = Results;
+
+	return ApplySelectionToItems(ESelectionOperation::Replace, AllResults);
+}
+
+FReply SActorSearchPanel::ApplySelectionToItems(ESelectionOperation Operation, const TArray<FResultItem>& Items)
+{
+	if (!CanApplySelection())
+	{
+		return FReply::Handled();
+	}
+
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+
+	if (!Viewport.IsValid())
+	{
+		return FReply::Handled();
+	}
+
+	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+	USelection* Selection = GEditor->GetSelectedActors();
+
+	if (!Selection)
+	{
+		return FReply::Handled();
+	}
+
+	// Validate before clearing the existing scene selection.
+	TArray<TWeakObjectPtr<AActor>> Actors;
+
+	for (const FResultItem& Item : Items)
+	{
+		AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
+
+		if (IsValid(Actor) && Actor->GetWorld() == World)
+		{
+			Actors.AddUnique(TWeakObjectPtr<AActor>(Actor));
+		}
+	}
+
+	if (Actors.IsEmpty())
+	{
+		return FReply::Handled();
+	}
+
+	const FScopedTransaction Transaction(
+		LOCTEXT("SelectionTransaction", "Select Actor Search Results"));
+
+	Selection->Modify();
+	Selection->BeginBatchSelectOperation();
+
+	if (Operation == ESelectionOperation::Replace)
+	{
+		GEditor->SelectNone(false, true);
+	}
+
+	const bool bSelect =
+		Operation != ESelectionOperation::Remove;
+
+	for (const TWeakObjectPtr<AActor>& WeakActor : Actors)
+	{
+		if (AActor* Actor = WeakActor.Get())
+		{
+			GEditor->SelectActor(Actor, bSelect, false);
+		}
+	}
+
+	Selection->EndBatchSelectOperation(false);
+	GEditor->NoteSelectionChange();
+
+	return FReply::Handled();
 }
 
 EActiveTimerReturnType SActorSearchPanel::UpdateFocusTransition(double CurrentTime, float DeltaTime)
