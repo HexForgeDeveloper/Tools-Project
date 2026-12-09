@@ -45,16 +45,18 @@ void FIntelligentViewportModule::RegisterToolbar()
 				}
 
 				const TWeakPtr<SLevelViewport> WeakViewport = Viewport;
+				const TSharedRef<SActorSearchPanel> SearchPanel = SNew(SActorSearchPanel)
+					.Viewport(WeakViewport);
 
 				FToolMenuEntry Entry = FToolMenuEntry::InitComboButton(
 					TEXT("IntelligentViewportSearchButton"),
 					FUIAction(),
 					FNewToolMenuChoice(
 						FOnGetContent::CreateLambda(
-							[WeakViewport]() -> TSharedRef<SWidget>
+							[SearchPanel]() -> TSharedRef<SWidget>
 							{
-								return SNew(SActorSearchPanel)
-									.Viewport(WeakViewport);
+								SearchPanel->RefreshSearch();
+								return SearchPanel;
 							})),
 					LOCTEXT("SearchLabel", "Search Actors"),
 					LOCTEXT(

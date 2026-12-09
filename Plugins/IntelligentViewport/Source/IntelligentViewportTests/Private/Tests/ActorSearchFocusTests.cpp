@@ -4,6 +4,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
+#include "Widgets/Input/SSearchBox.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -93,6 +94,43 @@ bool FActorSearchFocusLifecycleTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Cleanup restores open-menu throttling"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
 	First.Reset();
 	TestEqual(TEXT("Destruction after cleanup does not release twice"), Throttle.IsAllowingExpensiveTasks(), bBaseline);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FActorSearchStateTest,
+	"IntelligentViewport.Search.RetainedStateAndClear",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** @brief Checks reopen refresh, delayed input, clear, and independent panel state. */
+bool FActorSearchStateTest::RunTest(const FString& Parameters)
+{
+	const TSharedRef<SActorSearchPanel> Panel = SNew(SActorSearchPanel);
+	const TSharedRef<SActorSearchPanel> Other = SNew(SActorSearchPanel);
+	Panel->Query.Field = EActorSearchField::ComponentName;
+	Panel->Query.Match = EActorSearchMatch::Exact;
+	Panel->SearchBox->SetText(FText::FromString(TEXT("Camera")));
+	Panel->RefreshSearch();
+	TestEqual(TEXT("Reopen reads the current input even before delayed notification"), Panel->Query.Text, FString(TEXT("Camera")));
+	TestTrue(TEXT("Reopen preserves the field"), Panel->Query.Field == EActorSearchField::ComponentName);
+	TestTrue(TEXT("Reopen preserves matching mode"), Panel->Query.Match == EActorSearchMatch::Exact);
+	Panel->RefreshSearch();
+	TestEqual(TEXT("Repeated reopen preserves the query"), Panel->Query.Text, FString(TEXT("Camera")));
+	TestTrue(TEXT("Other panels keep independent queries"), Other->Query.Text.IsEmpty());
+	TestTrue(TEXT("Other panels keep independent fields"), Other->Query.Field == EActorSearchField::All);
+	Panel->Results.Add(MakeShared<FActorSearchResult>());
+	Panel->ResultList->SetSelection(Panel->Results[0]);
+	Panel->ClearSearch();
+	TestTrue(TEXT("Clear empties visible input"), Panel->SearchBox->GetText().IsEmpty());
+	TestTrue(TEXT("Clear empties the query"), Panel->Query.Text.IsEmpty());
+	TestTrue(TEXT("Clear empties results"), Panel->Results.IsEmpty());
+	TestEqual(TEXT("Clear removes selected rows"), Panel->ResultList->GetNumItemsSelected(), 0);
+	TestTrue(TEXT("Clear preserves the field"), Panel->Query.Field == EActorSearchField::ComponentName);
+	TestTrue(TEXT("Clear preserves matching mode"), Panel->Query.Match == EActorSearchMatch::Exact);
+	Panel->RefreshSearch();
+	TestTrue(TEXT("Reopen after clear does not restore the old query"), Panel->Query.Text.IsEmpty());
+	Panel->ClearSearch();
+	TestTrue(TEXT("Repeated clear is safe"), Panel->Results.IsEmpty());
 	return true;
 }
 

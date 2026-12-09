@@ -97,7 +97,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 					+ SHorizontalBox::Slot()
 					.FillWidth(1.0f)
 					[
-						SNew(SSearchBox)
+						SAssignNew(SearchBox, SSearchBox)
 						.HintText(LOCTEXT("SearchHint", "Search actors..."))
 						.ToolTipText(LOCTEXT("SearchTooltip", "Search loaded actors. Matching ignores letter case."))
 						.DelayChangeNotificationsWhileTyping(true)
@@ -128,6 +128,16 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 						SNew(STextBlock)
 						.Text(LOCTEXT("Scope", "Scope: Loaded world"))
 						.ToolTipText(LOCTEXT("ScopeTooltip", "Searches actors currently loaded in this viewport's world."))
+					]
+
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.Padding(0.0f, 0.0f, 6.0f, 0.0f)
+					[
+						SNew(SButton)
+						.Text(LOCTEXT("ClearSearch", "Clear Search"))
+						.ToolTipText(LOCTEXT("ClearSearchTooltip", "Clear the search text and results without changing filters or scene selection."))
+						.OnClicked(this, &SActorSearchPanel::ClearSearch)
 					]
 
 					+ SHorizontalBox::Slot()
@@ -285,6 +295,27 @@ FText SActorSearchPanel::GetFieldLabel(const EActorSearchField Field)
 			return FText::GetEmpty();
 		}
 	}
+}
+
+void SActorSearchPanel::RefreshSearch()
+{
+	// Read the input directly: its delayed notification may not have fired before closing.
+	if (SearchBox.IsValid())
+	{
+		Query.Text = SearchBox->GetText().ToString();
+	}
+	RefreshResults();
+}
+
+FReply SActorSearchPanel::ClearSearch()
+{
+	if (SearchBox.IsValid())
+	{
+		SearchBox->SetText(FText::GetEmpty());
+	}
+	Query.Text.Reset();
+	RefreshResults();
+	return FReply::Handled();
 }
 
 void SActorSearchPanel::RefreshResults()
