@@ -6,13 +6,18 @@
 #include "Application/ThrottleManager.h"
 
 #include "Editor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Blueprint.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "GameFramework/Actor.h"
 #include "LevelEditorViewport.h"
 #include "ScopedTransaction.h"
 #include "Selection.h"
 #include "SLevelViewport.h"
 #include "Styling/AppStyle.h"
+#include "Subsystems/AssetEditorSubsystem.h"
 
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SComboBox.h"
@@ -21,8 +26,72 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Styling/SlateIconFinder.h"
 
 #define LOCTEXT_NAMESPACE "IntelligentViewportSearch"
+
+namespace IntelligentViewport
+{
+	/** @brief Builds actions for the actor's Blueprint and unique Static Mesh assets. */
+	static TSharedPtr<SWidget> BuildActorAssetMenu(const AActor& Actor)
+	{
+		TArray<UObject*> Assets;
+		if (UBlueprint* Blueprint = Cast<UBlueprint>(Actor.GetClass()->ClassGeneratedBy); Blueprint && Blueprint->IsAsset())
+		{
+			Assets.Add(Blueprint);
+		}
+
+		TInlineComponentArray<UStaticMeshComponent*> Components;
+		Actor.GetComponents(Components);
+		for (const UStaticMeshComponent* Component : Components)
+		{
+			if (UStaticMesh* Mesh = Component->GetStaticMesh(); Mesh && Mesh->IsAsset())
+			{
+				Assets.AddUnique(Mesh);
+			}
+		}
+
+		if (Assets.IsEmpty() || !GEditor)
+		{
+			return nullptr;
+		}
+
+		FMenuBuilder Menu(true, nullptr);
+		UAssetEditorSubsystem* AssetEditor = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>();
+		
+		for (UObject* Asset : Assets)
+		{
+			const FSlateIcon AssetIcon = FSlateIconFinder::FindIconForClass(Asset->GetClass());
+			const TWeakObjectPtr<UObject> WeakAsset(Asset);
+			const FText Name = FText::FromString(Asset->GetName());
+			Menu.AddMenuEntry(FText::Format(LOCTEXT("BrowseActorAsset", "Browse to {0}"), Name), FText::GetEmpty(),
+				AssetIcon, FUIAction(FExecuteAction::CreateLambda([WeakAsset]()
+					{
+						if (UObject* Target = WeakAsset.Get(); Target && GEditor)
+						{
+							GEditor->SyncBrowserToObjects(TArray<UObject*>{Target});
+						} 
+					}
+				)));
+
+			if (AssetEditor && AssetEditor->CanOpenEditorForAsset(Asset, EAssetTypeActivationOpenedMethod::Edit, nullptr))
+			{
+				Menu.AddMenuEntry(FText::Format(LOCTEXT("EditActorAsset", "Edit {0}"), Name), FText::GetEmpty(),
+					FSlateIcon(FAppStyle::GetAppStyleSetName(), "SystemWideCommands.FindInContentBrowser"), 
+					FUIAction(FExecuteAction::CreateLambda([WeakAsset, WeakEditor = TWeakObjectPtr<UAssetEditorSubsystem>(AssetEditor)]()
+						{
+							if (UAssetEditorSubsystem* Editor = WeakEditor.Get(); Editor && WeakAsset.IsValid())
+							{
+								Editor->OpenEditorForAsset(WeakAsset.Get());
+							} 
+						}
+					)));
+			}
+		}
+		return Menu.MakeWidget();
+	}
+}
+
 
 void SActorSearchPanel::Construct(const FArguments& InArgs)
 {
@@ -102,15 +171,10 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 						.ToolTipText(LOCTEXT("SearchTooltip", "Search loaded actors. Matching ignores letter case."))
 						.DelayChangeNotificationsWhileTyping(true)
 						.DelayChangeNotificationsWhileTypingSeconds(0.25f)
-						.OnTextChanged_Lambda([this](const FText& Text)
-						{
-							Query.Text = Text.ToString();
-							RefreshResults();
-						})
+						.OnTextChanged(this, &SActorSearchPanel::UpdateSearchText)
 						.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type)
 							{
-								Query.Text = Text.ToString();
-								RefreshResults();
+								UpdateSearchText(Text);
 							})
 					]
 				]
@@ -205,6 +269,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 						.SelectionMode(ESelectionMode::Multi)
 						.OnGenerateRow(this, &SActorSearchPanel::GenerateRow)
 						.OnMouseButtonDoubleClick(this, &SActorSearchPanel::FocusActor)
+						.OnContextMenuOpening(this, &SActorSearchPanel::OpenAssetContextMenu)
 					]
 				]
 
@@ -316,6 +381,16 @@ FReply SActorSearchPanel::ClearSearch()
 	Query.Text.Reset();
 	RefreshResults();
 	return FReply::Handled();
+}
+
+void SActorSearchPanel::UpdateSearchText(const FText& Text)
+{
+	FString NewText = Text.ToString();
+	if (!Query.Text.Equals(NewText, ESearchCase::CaseSensitive))
+	{
+		Query.Text = MoveTemp(NewText);
+		RefreshResults();
+	}
 }
 
 void SActorSearchPanel::RefreshResults()
@@ -565,6 +640,21 @@ EActiveTimerReturnType SActorSearchPanel::UpdateFocusTransition(double CurrentTi
 	FocusTimer.Reset();
 	return EActiveTimerReturnType::Stop;
 }
+
+
+TSharedPtr<SWidget> SActorSearchPanel::OpenAssetContextMenu()
+{
+	const TArray<FResultItem> Selection = ResultList->GetSelectedItems();
+	if (Selection.Num() == 1 && Selection[0])
+	{
+		if (const AActor* Actor = Selection[0]->Actor.Get())
+		{
+			return IntelligentViewport::BuildActorAssetMenu(*Actor);
+		}
+	}
+	return nullptr;
+}
+
 
 void SActorSearchPanel::FocusActor(FResultItem Item)
 {
