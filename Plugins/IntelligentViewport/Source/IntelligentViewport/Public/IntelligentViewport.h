@@ -1,8 +1,12 @@
 #pragma once
 
 #include "Modules/ModuleManager.h"
+#include "Templates/SharedPointer.h"
 
-/** @brief Owns one experimental Level Viewport toolbar button without changing scene state. */
+class SComponentPicker;
+class SLevelViewport;
+
+/** @brief Owns the Level Viewport toolbar extensions and active component picker. */
 class INTELLIGENTVIEWPORT_API FIntelligentViewportModule : public IModuleInterface
 {
 public:
@@ -12,10 +16,13 @@ public:
 	/** @brief Removes callbacks and entries owned by this module instance. */
 	virtual void ShutdownModule() override;
 
-	/** @brief Registers the prototype after Transform; repeated calls replace the same entry. */
+	/** @brief Registers the viewport tools after Transform. */
 	void RegisterToolbar();
 
 private:
-	/** @brief Shows a short confirmation without modifying the map, selection or viewport. */
-	static void ShowPrototypeNotification();
+	/** @brief Enables the picker in the requested viewport or exits its active session. */
+	void ToggleComponentPicker(TWeakPtr<SLevelViewport> WeakViewport);
+
+	/** @brief Keeps the overlay available for shutdown and toolbar toggling. */
+	TSharedPtr<SComponentPicker> ComponentPicker;
 };

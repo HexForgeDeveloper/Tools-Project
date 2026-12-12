@@ -32,10 +32,11 @@
 
 namespace IntelligentViewport
 {
-	/** @brief Builds actions for the actor's Blueprint and unique Static Mesh assets. */
+	/** @brief Groups asset actions by Blueprint or by the components that use each Static Mesh. */
 	static TSharedPtr<SWidget> BuildActorAssetMenu(const AActor& Actor)
 	{
 		TArray<UObject*> Assets;
+		TMap<UStaticMesh*, TArray<FString>> MeshComponentNames;
 		if (UBlueprint* Blueprint = Cast<UBlueprint>(Actor.GetClass()->ClassGeneratedBy); Blueprint && Blueprint->IsAsset())
 		{
 			Assets.Add(Blueprint);
@@ -48,6 +49,7 @@ namespace IntelligentViewport
 			if (UStaticMesh* Mesh = Component->GetStaticMesh(); Mesh && Mesh->IsAsset())
 			{
 				Assets.AddUnique(Mesh);
+				MeshComponentNames.FindOrAdd(Mesh).AddUnique(Component->GetName());
 			}
 		}
 
@@ -61,11 +63,24 @@ namespace IntelligentViewport
 		
 		for (UObject* Asset : Assets)
 		{
+			if (UStaticMesh* Mesh = Cast<UStaticMesh>(Asset))
+			{
+				const FText ComponentNames = FText::FromString(
+					FString::Join(MeshComponentNames.FindChecked(Mesh), TEXT(", ")));
+				Menu.BeginSection(NAME_None,
+					FText::Format(LOCTEXT("ActorMeshSection", "Static Mesh ({0})"), ComponentNames));
+			}
+			else
+			{
+				Menu.BeginSection("ActorBlueprint", LOCTEXT("ActorBlueprintSection", "Blueprint"));
+			}
+
 			const FSlateIcon AssetIcon = FSlateIconFinder::FindIconForClass(Asset->GetClass());
 			const TWeakObjectPtr<UObject> WeakAsset(Asset);
 			const FText Name = FText::FromString(Asset->GetName());
 			Menu.AddMenuEntry(FText::Format(LOCTEXT("BrowseActorAsset", "Browse to {0}"), Name), FText::GetEmpty(),
-				AssetIcon, FUIAction(FExecuteAction::CreateLambda([WeakAsset]()
+				FSlateIcon(FAppStyle::GetAppStyleSetName(), "SystemWideCommands.FindInContentBrowser"),
+				FUIAction(FExecuteAction::CreateLambda([WeakAsset]()
 					{
 						if (UObject* Target = WeakAsset.Get(); Target && GEditor)
 						{
@@ -77,7 +92,7 @@ namespace IntelligentViewport
 			if (AssetEditor && AssetEditor->CanOpenEditorForAsset(Asset, EAssetTypeActivationOpenedMethod::Edit, nullptr))
 			{
 				Menu.AddMenuEntry(FText::Format(LOCTEXT("EditActorAsset", "Edit {0}"), Name), FText::GetEmpty(),
-					FSlateIcon(FAppStyle::GetAppStyleSetName(), "SystemWideCommands.FindInContentBrowser"), 
+					AssetIcon,
 					FUIAction(FExecuteAction::CreateLambda([WeakAsset, WeakEditor = TWeakObjectPtr<UAssetEditorSubsystem>(AssetEditor)]()
 						{
 							if (UAssetEditorSubsystem* Editor = WeakEditor.Get(); Editor && WeakAsset.IsValid())
@@ -87,6 +102,7 @@ namespace IntelligentViewport
 						}
 					)));
 			}
+			Menu.EndSection();
 		}
 		return Menu.MakeWidget();
 	}
