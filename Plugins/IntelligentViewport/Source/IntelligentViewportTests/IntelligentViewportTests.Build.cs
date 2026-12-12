@@ -9,7 +9,7 @@ public class IntelligentViewportTests : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PrivateDependencyModuleNames.AddRange(new[]
 		{
-			"Core", "CoreUObject", "IntelligentViewport", "Slate", "SlateCore", "ToolMenus"
+			"Core", "CoreUObject", "Engine", "InputCore", "IntelligentViewport", "Slate", "SlateCore", "ToolMenus"
 		});
 	}
 }

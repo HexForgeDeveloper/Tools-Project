@@ -7,7 +7,7 @@ class SLevelViewport;
 class UPrimitiveComponent;
 
 /** @brief Inspects rendered components in one Level Viewport without selecting them on hover. */
-class SComponentPicker final : public SCompoundWidget
+class INTELLIGENTVIEWPORT_API SComponentPicker final : public SCompoundWidget
 {
 public:
 	SLATE_BEGIN_ARGS(SComponentPicker) {}
@@ -24,6 +24,9 @@ public:
 	bool IsActiveIn(const TSharedPtr<SLevelViewport>& InViewport) const;
 
 private:
+	/** @brief Allows the test module to seed a component without a rendered hit proxy. */
+	friend class FComponentPickerLifecycleTest;
+
 	/** @brief Lets the overlay handle Escape while the picker is active. */
 	bool SupportsKeyboardFocus() const override { return true; }
 
