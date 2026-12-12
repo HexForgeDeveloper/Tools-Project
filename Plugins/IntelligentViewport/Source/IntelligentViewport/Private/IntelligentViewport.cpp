@@ -1,13 +1,13 @@
 #include "IntelligentViewport.h"
 
-#include "Framework/Notifications/NotificationManager.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Styling/AppStyle.h"
 #include "ToolMenu.h"
 #include "ToolMenus.h"
-#include "Widgets/Notifications/SNotificationList.h"
 #include "LevelEditorMenuContext.h"
 #include "SLevelViewport.h"
 #include "UI/SActorSearchPanel.h"
+#include "UI/SComponentPicker.h"
 
 #define LOCTEXT_NAMESPACE "IntelligentViewport"
 
@@ -20,6 +20,12 @@ void FIntelligentViewportModule::StartupModule()
 
 void FIntelligentViewportModule::ShutdownModule()
 {
+	if (ComponentPicker)
+	{
+		ComponentPicker->Deactivate();
+		ComponentPicker.Reset();
+	}
+
 	UToolMenus::UnRegisterStartupCallback(this);
 	if (UToolMenus* Menus = UToolMenus::TryGet())
 	{
@@ -35,7 +41,7 @@ void FIntelligentViewportModule::RegisterToolbar()
 
 	Toolbar->FindOrAddSection(TEXT("Left"))
 		.AddDynamicEntry(TEXT("IntelligentViewportSearch"),
-			FNewToolMenuSectionDelegate::CreateLambda([](FToolMenuSection& Section)
+			FNewToolMenuSectionDelegate::CreateLambda([this](FToolMenuSection& Section)
 				{
 				const TSharedPtr<SLevelViewport> Viewport = ULevelViewportContext::GetLevelViewport(Section);
 
@@ -70,7 +76,46 @@ void FIntelligentViewportModule::RegisterToolbar()
 					TEXT("Transform"),
 					EToolMenuInsertType::After);
 
-				Section.AddEntry(Entry); }));
+				Section.AddEntry(Entry);
+
+				FToolMenuEntry PickerEntry = FToolMenuEntry::InitToolBarButton(
+					TEXT("IntelligentViewportComponentPicker"),
+					FUIAction(
+						FExecuteAction::CreateRaw(this, &FIntelligentViewportModule::ToggleComponentPicker, WeakViewport),
+						FCanExecuteAction(),
+						FIsActionChecked::CreateLambda([this, WeakViewport]
+						{
+							return ComponentPicker && ComponentPicker->IsActiveIn(WeakViewport.Pin());
+						})),
+					LOCTEXT("PickerLabel", "Component Picker"),
+					LOCTEXT("PickerTooltip", "Inspect the component under the cursor in this viewport."),
+					FSlateIcon(FAppStyle::GetAppStyleSetName(), TEXT("Icons.EyeDropper")),
+					EUserInterfaceActionType::ToggleButton);
+				PickerEntry.InsertPosition = FToolMenuInsert(Entry.Name, EToolMenuInsertType::After);
+				Section.AddEntry(PickerEntry);
+			}));
+}
+
+void FIntelligentViewportModule::ToggleComponentPicker(TWeakPtr<SLevelViewport> WeakViewport)
+{
+	const TSharedPtr<SLevelViewport> Viewport = WeakViewport.Pin();
+	const bool bWasActive = ComponentPicker && ComponentPicker->IsActiveIn(Viewport);
+	if (ComponentPicker)
+	{
+		ComponentPicker->Deactivate();
+		ComponentPicker.Reset();
+	}
+	if (!Viewport || bWasActive)
+	{
+		return;
+	}
+
+	// clang-format off
+	ComponentPicker = SNew(SComponentPicker)
+	.Viewport(WeakViewport);
+	// clang-format on
+	Viewport->AddOverlayWidget(ComponentPicker.ToSharedRef());
+	FSlateApplication::Get().SetKeyboardFocus(ComponentPicker);
 }
 
 IMPLEMENT_MODULE(FIntelligentViewportModule, IntelligentViewport)
