@@ -46,6 +46,9 @@ private:
 	/** @brief Rebuilds results using the current query and viewport world. */
 	void RefreshResults();
 
+	/** @brief Refreshes results when the search box supplies a different query. */
+	void UpdateSearchText(const FText& Text);
+
 	/** @brief Builds an actor row containing all matching evidence. */
 	TSharedRef<ITableRow> GenerateRow(FResultItem Item, const TSharedRef<STableViewBase>& OwnerTable);
 
@@ -63,6 +66,9 @@ private:
 	
 	/** @brief Selects the actor and runs standard camera alignment in the source viewport. */
 	void FocusActor(FResultItem Item);
+
+	/** @brief Returns asset actions for a single selected actor in the result list. */
+	TSharedPtr<SWidget> OpenAssetContextMenu();
 
 	/** @brief Keeps camera transitions ticking while the search popup is open. */
 	EActiveTimerReturnType UpdateFocusTransition(double CurrentTime, float DeltaTime);

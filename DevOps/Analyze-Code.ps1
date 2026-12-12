@@ -1,3 +1,4 @@
+# Copyright dimalek. All Rights Reserved.
 <#
 .SYNOPSIS
 Runs clang-tidy against project sources using a fresh UnrealBuildTool compilation database.
