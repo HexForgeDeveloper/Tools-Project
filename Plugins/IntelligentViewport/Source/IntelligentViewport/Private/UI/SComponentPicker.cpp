@@ -1,5 +1,7 @@
 #include "UI/SComponentPicker.h"
 
+#include "Components/IntelligentComponent.h"
+
 #include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Editor.h"
@@ -8,31 +10,20 @@
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Actor.h"
+#include "Materials/MaterialInterface.h"
 #include "SLevelViewport.h"
 #include "Styling/AppStyle.h"
 #include "Subsystems/AssetEditorSubsystem.h"
 #include "UnrealClient.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "IntelligentViewportComponentPicker"
-
-/** @brief Returns the actor's editable source Blueprint, if the class was generated from one. */
-static UBlueprint* GetPickerBlueprint(const UPrimitiveComponent* Component)
-{
-	const AActor* Actor = Component ? Component->GetOwner() : nullptr;
-	return Actor ? Cast<UBlueprint>(Actor->GetClass()->ClassGeneratedBy) : nullptr;
-}
-
-/** @brief Returns the Static Mesh used by the inspected component. */
-static UStaticMesh* GetPickerMesh(const UPrimitiveComponent* Component)
-{
-	const UStaticMeshComponent* MeshComponent = Cast<UStaticMeshComponent>(Component);
-	return MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
-}
 
 void SComponentPicker::Construct(const FArguments& InArgs)
 {
@@ -79,12 +70,12 @@ void SComponentPicker::Construct(const FArguments& InArgs)
 					.Text(LOCTEXT("EditBlueprint", "Edit Blueprint"))
 					.Visibility_Lambda([this]
 					{
-						const UBlueprint* Blueprint = GetPickerBlueprint(Target.Get());
+						const UBlueprint* Blueprint = IntelligentComponent::GetBlueprint(Target.Get());
 						return Blueprint && Blueprint->IsAsset() ? EVisibility::Visible : EVisibility::Collapsed;
 					})
 					.OnClicked_Lambda([this]
 					{
-						if (UBlueprint* Blueprint = GetPickerBlueprint(Target.Get()); Blueprint && GEditor)
+						if (UBlueprint* Blueprint = IntelligentComponent::GetBlueprint(Target.Get()); Blueprint && GEditor)
 						{
 							GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(Blueprint);
 						}
@@ -99,12 +90,12 @@ void SComponentPicker::Construct(const FArguments& InArgs)
 					.Text(LOCTEXT("BrowseBlueprint", "Browse to Blueprint"))
 					.Visibility_Lambda([this]
 					{
-						const UBlueprint* Blueprint = GetPickerBlueprint(Target.Get());
+						const UBlueprint* Blueprint = IntelligentComponent::GetBlueprint(Target.Get());
 						return Blueprint && Blueprint->IsAsset() ? EVisibility::Visible : EVisibility::Collapsed;
 					})
 					.OnClicked_Lambda([this]
 					{
-						if (UBlueprint* Blueprint = GetPickerBlueprint(Target.Get()); Blueprint && GEditor)
+						if (UBlueprint* Blueprint = IntelligentComponent::GetBlueprint(Target.Get()); Blueprint && GEditor)
 						{
 							GEditor->SyncBrowserToObjects(TArray<UObject*>{Blueprint});
 							return ResumePicking();
@@ -119,18 +110,25 @@ void SComponentPicker::Construct(const FArguments& InArgs)
 					.Text(LOCTEXT("BrowseMesh", "Browse to Mesh"))
 					.Visibility_Lambda([this]
 					{
-						const UStaticMesh* Mesh = GetPickerMesh(Target.Get());
+						const UStaticMesh* Mesh = IntelligentComponent::GetStaticMesh(Target.Get());
 						return Mesh && Mesh->IsAsset() ? EVisibility::Visible : EVisibility::Collapsed;
 					})
 					.OnClicked_Lambda([this]
 					{
-						if (UStaticMesh* Mesh = GetPickerMesh(Target.Get()); Mesh && GEditor)
+						if (UStaticMesh* Mesh = IntelligentComponent::GetStaticMesh(Target.Get()); Mesh && GEditor)
 						{
 							GEditor->SyncBrowserToObjects(TArray<UObject*>{Mesh});
 							return ResumePicking();
 						}
 						return FReply::Handled();
 					})
+				]
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				[
+					SAssignNew(MaterialDetails, SBox)
+					.MaxDesiredHeight(180)
+					.Visibility_Lambda([this] { return bPinned ? EVisibility::Visible : EVisibility::Collapsed; })
 				]
 				+ SVerticalBox::Slot()
 				.AutoHeight()
@@ -191,6 +189,7 @@ FReply SComponentPicker::OnMouseButtonDown(const FGeometry& Geometry, const FPoi
 			UpdateTarget(Geometry, Event);
 		}
 		bPinned = Target.IsValid();
+		RebuildMaterialDetails();
 	}
 	return FReply::Handled().SetUserFocus(AsShared());
 }
@@ -264,6 +263,83 @@ void SComponentPicker::SetTarget(UPrimitiveComponent* Component)
 	}
 }
 
+void SComponentPicker::RebuildMaterialDetails()
+{
+	const UStaticMeshComponent* MeshComponent = Cast<UStaticMeshComponent>(Target.Get());
+	if (!MeshComponent || MeshComponent->GetNumMaterials() == 0)
+	{
+		MaterialDetails->SetContent(SNullWidget::NullWidget);
+		return;
+	}
+
+	const TSharedRef<SScrollBox> Rows = SNew(SScrollBox);
+	Rows->AddSlot()
+	[
+		SNew(STextBlock)
+		.Text(LOCTEXT("Materials", "Materials"))
+	];
+
+	const TArray<FName> SlotNames = MeshComponent->GetMaterialSlotNames();
+	UAssetEditorSubsystem* Editor = GEditor ? GEditor->GetEditorSubsystem<UAssetEditorSubsystem>() : nullptr;
+	for (int32 Index = 0; Index < MeshComponent->GetNumMaterials(); ++Index)
+	{
+		UMaterialInterface* Material = MeshComponent->GetMaterial(Index);
+		const FText Slot = SlotNames.IsValidIndex(Index) && !SlotNames[Index].IsNone()
+			? FText::FromName(SlotNames[Index]) : FText::AsNumber(Index);
+		const FText Name = Material ? FText::FromString(Material->GetName()) : LOCTEXT("EmptySlot", "None");
+		const TWeakObjectPtr<UMaterialInterface> WeakMaterial(Material);
+		const bool bCanBrowse = Material && Material->IsAsset();
+		const bool bCanEdit = bCanBrowse && Editor &&
+			Editor->CanOpenEditorForAsset(Material, EAssetTypeActivationOpenedMethod::Edit, nullptr);
+
+		// clang-format off
+		Rows->AddSlot()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot()
+			.FillWidth(1)
+			.VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(FText::Format(LOCTEXT("MaterialSlot", "{0} · {1}"), Slot, Name))
+			]
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			[
+				SNew(SButton)
+				.Text(LOCTEXT("BrowseMaterial", "Browse"))
+				.Visibility(bCanBrowse ? EVisibility::Visible : EVisibility::Collapsed)
+				.OnClicked_Lambda([this, WeakMaterial]
+				{
+					if (UMaterialInterface* Asset = WeakMaterial.Get(); Asset && GEditor)
+					{
+						GEditor->SyncBrowserToObjects(TArray<UObject*>{Asset});
+						return ResumePicking();
+					}
+					return FReply::Handled();
+				})
+			]
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			[
+				SNew(SButton)
+				.Text(LOCTEXT("EditMaterial", "Edit"))
+				.Visibility(bCanEdit ? EVisibility::Visible : EVisibility::Collapsed)
+				.OnClicked_Lambda([WeakMaterial, WeakEditor = TWeakObjectPtr<UAssetEditorSubsystem>(Editor)]
+				{
+					if (UAssetEditorSubsystem* AssetEditor = WeakEditor.Get(); AssetEditor && WeakMaterial.IsValid())
+					{
+						AssetEditor->OpenEditorForAsset(WeakMaterial.Get());
+					}
+					return FReply::Handled();
+				})
+			]
+		];
+		// clang-format on
+	}
+	MaterialDetails->SetContent(Rows);
+}
+
 FText SComponentPicker::GetTargetText() const
 {
 	const UPrimitiveComponent* Component = Target.Get();
@@ -274,8 +350,9 @@ FText SComponentPicker::GetTargetText() const
 	}
 
 	const FText ActorLabel = FText::FromString(Actor->GetActorLabel());
-	const FText ComponentLabel = FText::FromString(Component->GetName());
-	if (const UStaticMesh* Mesh = GetPickerMesh(Component))
+	const FText ComponentLabel = FText::Format(LOCTEXT("ComponentWithType", "{0} · {1}"),
+		FText::FromString(Component->GetName()), Component->GetClass()->GetDisplayNameText());
+	if (const UStaticMesh* Mesh = IntelligentComponent::GetStaticMesh(Component))
 	{
 		return FText::Format(LOCTEXT("TargetWithMesh", "{0}\n↳ {1}\n{2}"), ActorLabel, ComponentLabel,
 			FText::FromString(Mesh->GetName()));
