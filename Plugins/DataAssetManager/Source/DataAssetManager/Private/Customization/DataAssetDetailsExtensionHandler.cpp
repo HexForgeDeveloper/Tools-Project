@@ -147,19 +147,25 @@ namespace
 
 	TSharedRef<SWidget> MakeMoveButton(const TSharedPtr<IPropertyHandle>& PropertyHandle, const TWeakPtr<IPropertyUtilities>& WeakPropertyUtilities, int32 Offset, const FName IconName, const FText& ToolTipText)
 	{
+		/* clang-format off */
 		return SNew(SButton)
 			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
 			.ContentPadding(FMargin(1.0f))
 			.ToolTipText(ToolTipText)
-			.IsEnabled_Lambda([PropertyHandle, Offset]() {
-				return CanMoveElement(PropertyHandle, Offset);
-			})
-			.OnClicked_Lambda([PropertyHandle, WeakPropertyUtilities, Offset]() {
-				FDataAssetDetailsExtensionHandler::MoveArrayElement(PropertyHandle, WeakPropertyUtilities, Offset);
-				return FReply::Handled();
-			})
-				[SNew(SImage)
-						.Image(FAppStyle::GetBrush(IconName))];
+			.IsEnabled_Lambda([PropertyHandle, Offset]() 
+				{
+					return CanMoveElement(PropertyHandle, Offset);
+				})
+			.OnClicked_Lambda([PropertyHandle, WeakPropertyUtilities, Offset]() 
+				{
+					FDataAssetDetailsExtensionHandler::MoveArrayElement(PropertyHandle, WeakPropertyUtilities, Offset);
+					return FReply::Handled();
+				})
+				[
+					SNew(SImage)
+					.Image(FAppStyle::GetBrush(IconName))
+				];
+		/* clang-format on */
 	}
 
 	bool TryGetIntegerMetaData(const IPropertyHandle& PropertyHandle, const FName& MetaDataName, int64& OutValue)
@@ -651,10 +657,15 @@ void FDataAssetDetailsExtensionHandler::ExtendWidgetRow(FDetailWidgetRow& InWidg
 	}
 
 	const TSharedRef<SHorizontalBox> ValueContent = SNew(SHorizontalBox);
+	/** @brief Preserve the native editor's usable width while extension controls size to content. */
+	/* clang-format off */
 	ValueContent->AddSlot()
-		.AutoWidth()
-		.VAlign(VAlign_Center)
-			[ExistingValueWidget];
+	.FillWidth(1.0f)
+	.VAlign(VAlign_Center)
+	[
+		ExistingValueWidget
+	];
+	/* clang-format on */
 
 	if (bShowMoveControls)
 	{

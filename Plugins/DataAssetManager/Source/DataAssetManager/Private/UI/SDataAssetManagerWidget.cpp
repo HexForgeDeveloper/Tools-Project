@@ -395,15 +395,21 @@ void SDataAssetManagerWidget::CreateNewDataAsset()
 
 void SDataAssetManagerWidget::OpenSelectedDataAssetInEditor()
 {
-	const UObject* AssetObject = AssetManagerData.SelectedAsset->GetAsset();
-	if (!IsValid(AssetObject))
+	if (!AssetManagerData.SelectedAsset.IsValid() || !IsValid(GEditor))
 	{
-		UE_LOG(SDataAssetManagerWidgetLog, Warning, TEXT("Selected Asset Object is not valid "));
 		return;
 	}
 
-	const UDataAsset* DataAsset = CastChecked<UDataAsset>(AssetObject);
-	GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(DataAsset);
+	UDataAsset* DataAsset = Cast<UDataAsset>(AssetManagerData.SelectedAsset->GetAsset());
+	if (!IsValid(DataAsset))
+	{
+		return;
+	}
+
+	if (UAssetEditorSubsystem* AssetEditor = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
+	{
+		AssetEditor->OpenEditorForAsset(DataAsset);
+	}
 }
 
 void SDataAssetManagerWidget::ToggleDataAssetListVisibility()
