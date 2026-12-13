@@ -18,7 +18,8 @@ bool FDataAssetRandomValueTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Byte clamps high bound"), FDataAssetRandomValueService::GenerateInteger(*Byte, 255, 1000), FString(TEXT("255")));
 	TestTrue(TEXT("Disjoint byte interval rejected"), FDataAssetRandomValueService::GenerateInteger(*Byte, 256, 1000).IsEmpty());
-	TestEqual(TEXT("Wide integer is not restricted to int32"), FDataAssetRandomValueService::GenerateInteger(*Wide, 5000000000.0, 5000000000.0), FString(TEXT("5000000000")));
+	TestEqual(TEXT("Integer clamps low bound"), FDataAssetRandomValueService::GenerateInteger(*Wide, -5000000000.0, -2147483648.0), FString(TEXT("-2147483648")));
+	TestTrue(TEXT("Interval above int32 range rejected"), FDataAssetRandomValueService::GenerateInteger(*Wide, 5000000000.0, 5000000000.0).IsEmpty());
 	TestEqual(TEXT("Fractional bounds retain the only integer"), FDataAssetRandomValueService::GenerateInteger(*Wide, 1.2, 2.8), FString(TEXT("2")));
 	TestTrue(TEXT("Empty fractional interval rejected"), FDataAssetRandomValueService::GenerateInteger(*Wide, 1.2, 1.8).IsEmpty());
 	TestTrue(TEXT("Reversed interval rejected"), FDataAssetRandomValueService::GenerateInteger(*Wide, 2, 1).IsEmpty());

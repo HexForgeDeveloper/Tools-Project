@@ -295,22 +295,16 @@ namespace
 	{
 		return SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot()
-				  .AutoWidth()
-					  [MakeMoveButton(
-						  PropertyHandle,
-						  WeakPropertyUtilities,
-						  -1,
-						  TEXT("Icons.ArrowUp"),
-						  LOCTEXT("MoveArrayElementUpTooltip", "Move array element up"))]
+			.AutoWidth()
+			[
+				MakeMoveButton(PropertyHandle,WeakPropertyUtilities, -1, TEXT("Icons.ArrowUp"), LOCTEXT("MoveArrayElementUpTooltip", "Move array element up"))
+			]
 
 			+ SHorizontalBox::Slot()
-				  .AutoWidth()
-					  [MakeMoveButton(
-						  PropertyHandle,
-						  WeakPropertyUtilities,
-						  1,
-						  TEXT("Icons.ArrowDown"),
-						  LOCTEXT("MoveArrayElementDownTooltip", "Move array element down"))];
+			.AutoWidth()
+			[
+				MakeMoveButton(PropertyHandle, WeakPropertyUtilities, 1, TEXT("Icons.ArrowDown"), LOCTEXT("MoveArrayElementDownTooltip", "Move array element down"))
+			];
 	}
 
 	void MoveElementToNeighbor(const TSharedPtr<IPropertyHandle>& PropertyHandle, const TWeakPtr<IPropertyUtilities> WeakPropertyUtilities, int32 Offset)
@@ -657,13 +651,20 @@ void FDataAssetDetailsExtensionHandler::ExtendWidgetRow(FDetailWidgetRow& InWidg
 	}
 
 	const TSharedRef<SHorizontalBox> ValueContent = SNew(SHorizontalBox);
-	/** @brief Preserve the native editor's usable width while extension controls size to content. */
+	/** @brief Retain the native numeric editor width without stretching it across the Details panel. */
+	const TSharedRef<SWidget> SizedValueWidget = bShowRandomRangeControls
+		? StaticCastSharedRef<SWidget>(SNew(SBox)
+			.WidthOverride(ExistingMinWidth.Get(125.0f))
+			[
+				ExistingValueWidget
+			])
+		: ExistingValueWidget;
 	/* clang-format off */
 	ValueContent->AddSlot()
-	.FillWidth(1.0f)
+	.AutoWidth()
 	.VAlign(VAlign_Center)
 	[
-		ExistingValueWidget
+		SizedValueWidget
 	];
 	/* clang-format on */
 
