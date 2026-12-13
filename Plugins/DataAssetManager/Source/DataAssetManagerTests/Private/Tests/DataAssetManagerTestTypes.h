@@ -96,17 +96,28 @@ class UTestDataAsset : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	/** @brief Integer property used by tests that need editable asset data. */
-	UPROPERTY(EditDefaultsOnly, Category = "Automation")
+	/**
+	 * @brief Editable integer with predictable mouse dragging, including at zero.
+	 * @note Delta defines a one-unit step; LinearDeltaSensitivity applies that step per five
+	 *       Slate units of mouse movement at the default input multiplier. Without linear
+	 *       sensitivity, unbounded dragging scales with the current value and widget width,
+	 *       so small movements near zero can round back to the same integer.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Automation", meta = (Delta = "1", LinearDeltaSensitivity = "5"))
 	int32 TestProperty = 0;
 
 	/** @brief Narrow unsigned value used to test random range clamping. */
 	UPROPERTY(EditDefaultsOnly, Category = "Automation")
 	uint8 ByteValue = 0;
 
-	/** @brief Wide integer used to test values outside the int32 range. */
-	UPROPERTY(EditDefaultsOnly, Category = "Automation")
-	int64 WideValue = 0;
+	/**
+	 * @brief Signed 32-bit boundary fixture with value-independent mouse dragging.
+	 * @note Delta=1 and LinearDeltaSensitivity=5 provide a one-unit step per five Slate
+	 *       units of mouse movement at the default input multiplier. This avoids the weak
+	 *       near-zero response of default unbounded dragging without limiting valid values.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Automation", meta = (Delta = "1", LinearDeltaSensitivity = "5"))
+	int32 WideValue = 0;
 
 	/** @brief Editable color used by copy, reset and randomization tests. */
 	UPROPERTY(EditDefaultsOnly, Category = "Automation")

@@ -110,6 +110,11 @@ bool DataAssetManager::ArePropertyValuesIdentical(const FProperty* Property, con
 
 FString DataAssetManager::GetAssetDiskSize(const FAssetData& AssetData)
 {
+	if (!AssetData.IsValid())
+	{
+		return DataAssetManager::UnknownStr;
+	}
+
 	constexpr double ConversionFactor = 1024.0;
 
 	FString PackageFileName;

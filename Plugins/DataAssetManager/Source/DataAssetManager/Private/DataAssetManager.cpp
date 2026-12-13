@@ -85,7 +85,8 @@ void FDataAssetManagerModule::ClearAllTimerIfNeeded()
 
 [[nodiscard]] TSharedRef<SDockTab> FDataAssetManagerModule::CreateDataAssetManagerTab(const FSpawnTabArgs& Args)
 {
-	TSharedRef<SDockTab> DockTab = SNew(SDockTab).TabRole(ETabRole::NomadTab).Icon(FAppStyle::Get().GetBrush("ClassIcon.DataAsset"));
+	TSharedRef<SDockTab> DockTab = SNew(SDockTab).TabRole(ETabRole::NomadTab);
+	DockTab->SetTabIcon(FAppStyle::Get().GetBrush("ClassIcon.DataAsset"));
 	DockTab->SetContent(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot()

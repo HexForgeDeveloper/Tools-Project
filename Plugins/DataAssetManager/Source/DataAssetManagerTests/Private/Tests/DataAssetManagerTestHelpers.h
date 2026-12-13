@@ -6,12 +6,24 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
+#include "DirectoryWatcherModule.h"
+#include "IDirectoryWatcher.h"
 #include "Modules/ModuleManager.h"
 #include "ObjectTools.h"
 #include "UObject/SavePackage.h"
 
 namespace DataAssetManagerTests
 {
+	/** @brief Delivers pending disk events before a test changes the corresponding editor registry identity. */
+	inline void FlushTestFileEvents()
+	{
+		if (IDirectoryWatcher* Watcher = FModuleManager::LoadModuleChecked<FDirectoryWatcherModule>("DirectoryWatcher").Get())
+		{
+			Watcher->Tick(0.0f);
+		}
+		FAssetRegistryModule::TickAssetRegistry(-1.0f);
+	}
+
 	/** @brief Unique process-owned scope; cleanup must never target shared project folders. */
 	inline const FString TestSessionPath = TEXT("/Game/DataAssetManagerAutomation_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
 	inline const FString TestRootPath = TestSessionPath / TEXT("Assets");
@@ -54,6 +66,7 @@ namespace DataAssetManagerTests
 
 	inline void ScanTestPaths()
 	{
+		FlushTestFileEvents();
 		FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry")
 			.Get()
 			.ScanPathsSynchronous({ TestRootPath, TestMoveRootPath, TestSiblingRootPath }, true);
@@ -66,6 +79,7 @@ namespace DataAssetManagerTests
 		{
 			return;
 		}
+		FlushTestFileEvents();
 		TArray<FAssetData> AssetsToDelete;
 		FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry")
 			.Get()
@@ -104,9 +118,14 @@ namespace DataAssetManagerTests
 
 		~FScopedTestDataAsset()
 		{
-			if (AssetData.IsValid())
+			FlushTestFileEvents();
+			// Tests may already have deleted the fixture; never load it again through stale metadata.
+			const FAssetData CurrentAssetData = AssetData.IsValid()
+				? FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get().GetAssetByObjectPath(AssetData.GetSoftObjectPath())
+				: FAssetData();
+			if (CurrentAssetData.IsValid())
 			{
-				ObjectTools::DeleteAssets({ AssetData }, false);
+				ObjectTools::DeleteAssets({ CurrentAssetData }, false);
 			}
 
 			if (!PackageFileName.IsEmpty())
@@ -135,6 +154,7 @@ namespace DataAssetManagerTests
 
 		FAssetData RefreshAssetData()
 		{
+			FlushTestFileEvents();
 			AssetData = GetAssetDataForObject(Asset);
 			return AssetData;
 		}
