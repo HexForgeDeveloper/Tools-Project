@@ -3,6 +3,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class SBorder;
+class SBox;
 class SLevelViewport;
 class UPrimitiveComponent;
 
@@ -48,6 +49,9 @@ private:
 	/** @brief Unpins the card and resumes hover picking in the current viewport. */
 	FReply ResumePicking();
 
+	/** @brief Builds the material rows for the newly pinned component. */
+	void RebuildMaterialDetails();
+
 	/** @brief Resolves a component from the viewport's rendered hit proxy. */
 	void UpdateTarget(const FGeometry& Geometry, const FPointerEvent& Event);
 
@@ -57,6 +61,7 @@ private:
 	TWeakPtr<SLevelViewport> Viewport;
 	TWeakObjectPtr<UPrimitiveComponent> Target;
 	TSharedPtr<SBorder> Card;
+	TSharedPtr<SBox> MaterialDetails;
 	FVector2D CardPosition = FVector2D::ZeroVector;
 	bool bPinned = false;
 };
