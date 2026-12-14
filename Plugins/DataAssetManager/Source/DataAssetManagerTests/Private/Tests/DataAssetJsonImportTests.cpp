@@ -52,6 +52,7 @@ bool FDataAssetJsonRejectedArrayTest::RunTest(const FString& Parameters)
 	AddExpectedError(TEXT("JSON value that is neither string nor object"), EAutomationExpectedErrorFlags::Contains, 1);
 	AddExpectedError(TEXT("Unable to import Array element 1 for property Colors"), EAutomationExpectedErrorFlags::Contains, 1);
 	AddExpectedError(TEXT("Unable to import JSON value into property Colors"), EAutomationExpectedErrorFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("Failed to validate JSON for Data Asset"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestFalse(TEXT("Import rejects the second array element"), DataAssetManager::LoadDataAssetFromJsonFile(Asset, JsonFile));
 	TestEqual(TEXT("Rejected import preserves the earlier scalar"), Asset->TestProperty, 7);
 	TestTrue(TEXT("Rejected import preserves every array element and its length"), Asset->Colors == OriginalColors);

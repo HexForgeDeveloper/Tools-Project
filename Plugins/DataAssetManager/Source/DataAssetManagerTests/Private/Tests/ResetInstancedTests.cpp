@@ -25,6 +25,7 @@ bool FResetInstancedUndoTest::RunTest(const FString& Parameters)
 	FDetailsObjectSet Objects;
 	Objects.RootObjects.Add(Asset);
 	Objects.CommonBaseClass = Asset->GetClass();
+
 	DataAssetManager::ResetToCDO(Objects);
 	UTestDataAssetSubobject* ResetObject = Asset->InstancedObject;
 	TestEqual(TEXT("Reset restores child value"), ResetObject->TestProperty, DefaultValue);
@@ -65,6 +66,7 @@ bool FResetNestedInstancedTest::RunTest(const FString& Parameters)
 	FDetailsObjectSet Objects;
 	Objects.RootObjects.Add(Asset);
 	Objects.CommonBaseClass = Asset->GetClass();
+	AddExpectedMessagePlain(TEXT("nested instanced property Items is not supported."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	DataAssetManager::ResetToCDO(Objects);
 	TestEqual(TEXT("Scalar remains unchanged"), Asset->Value, 99);
 	TestTrue(TEXT("Nested reference remains unchanged"), Asset->Items.Num() == 1 && Asset->Items[0] == Original);

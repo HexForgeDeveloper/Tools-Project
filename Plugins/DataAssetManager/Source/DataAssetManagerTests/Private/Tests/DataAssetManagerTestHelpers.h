@@ -72,6 +72,26 @@ namespace DataAssetManagerTests
 			.ScanPathsSynchronous({ TestRootPath, TestMoveRootPath, TestSiblingRootPath }, true);
 	}
 
+	/** @brief Removes only process-owned fixture objects, replacing references left by reference-copy tests. */
+	inline void DeleteFixtureAssets(const TArray<FAssetData>& Assets)
+	{
+		TArray<UObject*> Objects;
+		for (const FAssetData& Data : Assets)
+		{
+			if (Data.PackageName.ToString().StartsWith(TestSessionPath + TEXT("/")))
+			{
+				if (UObject* Object = Data.GetAsset())
+				{
+					Objects.Add(Object);
+				}
+			}
+		}
+		if (!Objects.IsEmpty())
+		{
+			ObjectTools::ForceDeleteObjects(Objects, false);
+		}
+	}
+
 	/** @brief Deletes only one of the exact directories owned by this test process. */
 	inline void DeleteAssetsInPath(const FString& PackagePath)
 	{
@@ -87,7 +107,7 @@ namespace DataAssetManagerTests
 
 		if (AssetsToDelete.Num() > 0)
 		{
-			ObjectTools::DeleteAssets(AssetsToDelete, false);
+			DeleteFixtureAssets(AssetsToDelete);
 		}
 
 		FString DiskPath = FPaths::ProjectContentDir() / PackagePath.RightChop(FString(TEXT("/Game")).Len());
@@ -125,7 +145,7 @@ namespace DataAssetManagerTests
 				: FAssetData();
 			if (CurrentAssetData.IsValid())
 			{
-				ObjectTools::DeleteAssets({ CurrentAssetData }, false);
+				DeleteFixtureAssets({ CurrentAssetData });
 			}
 
 			if (!PackageFileName.IsEmpty())
