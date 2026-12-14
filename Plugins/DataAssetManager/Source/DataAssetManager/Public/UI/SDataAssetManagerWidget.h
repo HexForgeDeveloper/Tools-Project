@@ -285,7 +285,7 @@ protected:
 	void OnAssetRenamed(const FAssetData& NewAssetData, const FString& Name);
 
 	/**
-	 * @brief Handles dirty state changes for asset packages.
+	 * @brief Queues a deferred Modified Only refresh for packages within the scan scope.
 	 * @param DirtyPackage Package whose dirty state changed.
 	 */
 	void OnPackageDirtyStateChanged(UPackage* DirtyPackage);
@@ -428,6 +428,18 @@ protected:
 	bool IsDetailsViewEmpty() const;
 
 private:
+	/** @brief Allows regression tests to inspect deferred filter state without exposing it publicly. */
+	friend class FModifiedOnlyRefreshTest;
+
+	/** @brief Refilters after the current edit or save operation has completed. */
+	EActiveTimerReturnType RefreshModifiedFilter(double CurrentTime, float DeltaTime);
+
+	/** @brief Package dirty-state binding removed before widget destruction. */
+	FDelegateHandle PackageDirtyStateChangedHandle;
+
+	/** @brief Coalesces dirty-state notifications into one active timer callback. */
+	bool bModifiedFilterRefreshPending = false;
+
 	/** @brief Asset lists, selection, and active filter state. */
 	FAssetManagerData AssetManagerData;
 
