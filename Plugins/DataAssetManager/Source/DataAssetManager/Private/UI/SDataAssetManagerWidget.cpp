@@ -688,7 +688,8 @@ void SDataAssetManagerWidget::SubscribeToAssetRegistryEvent()
 	RegistrySubscription = MakeUnique<FDataAssetRegistrySubscription>(
 		[this](const FAssetData& Asset) { OnAssetAdded(Asset); },
 		[this](const FAssetData& Asset) { OnAssetRemoved(Asset); },
-		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); });
+		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); },
+		[this]() { RefreshAssetList(); });
 }
 
 void SDataAssetManagerWidget::InitializeTextFontInfo()

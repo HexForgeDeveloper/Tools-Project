@@ -3,13 +3,18 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Modules/ModuleManager.h"
 
-FDataAssetRegistrySubscription::FDataAssetRegistrySubscription(TFunction<void(const FAssetData&)> OnAdded, TFunction<void(const FAssetData&)> OnRemoved, TFunction<void(const FAssetData&, const FString&)> OnRenamed)
-	: Added(MoveTemp(OnAdded)), Removed(MoveTemp(OnRemoved)), Renamed(MoveTemp(OnRenamed))
+FDataAssetRegistrySubscription::FDataAssetRegistrySubscription(TFunction<void(const FAssetData&)> OnAdded, TFunction<void(const FAssetData&)> OnRemoved, TFunction<void(const FAssetData&, const FString&)> OnRenamed, TFunction<void()> OnInitialScanCompleted)
+	: FDataAssetRegistrySubscription(FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get().IsLoadingAssets(), MoveTemp(OnAdded), MoveTemp(OnRemoved), MoveTemp(OnRenamed), MoveTemp(OnInitialScanCompleted))
+{
+}
+
+FDataAssetRegistrySubscription::FDataAssetRegistrySubscription(bool bInitialScanPending, TFunction<void(const FAssetData&)> OnAdded, TFunction<void(const FAssetData&)> OnRemoved, TFunction<void(const FAssetData&, const FString&)> OnRenamed, TFunction<void()> OnInitialScanCompleted)
+	: Added(MoveTemp(OnAdded)), Removed(MoveTemp(OnRemoved)), Renamed(MoveTemp(OnRenamed)), InitialScanCompleted(MoveTemp(OnInitialScanCompleted))
 {
 	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
-	if (Registry.IsLoadingAssets())
+	if (bInitialScanPending)
 	{
-		LoadedHandle = Registry.OnFilesLoaded().AddRaw(this, &FDataAssetRegistrySubscription::Attach);
+		LoadedHandle = Registry.OnFilesLoaded().AddRaw(this, &FDataAssetRegistrySubscription::HandleInitialScanCompleted);
 	}
 	else
 	{
@@ -27,6 +32,27 @@ void FDataAssetRegistrySubscription::Attach()
 	AddedHandle = Registry.OnAssetAdded().AddLambda([this](const FAssetData& Asset) { if (Added) { Added(Asset); } });
 	RemovedHandle = Registry.OnAssetRemoved().AddLambda([this](const FAssetData& Asset) { if (Removed) { Removed(Asset); } });
 	RenamedHandle = Registry.OnAssetRenamed().AddLambda([this](const FAssetData& Asset, const FString& OldPath) { if (Renamed) { Renamed(Asset, OldPath); } });
+}
+
+void FDataAssetRegistrySubscription::HandleInitialScanCompleted()
+{
+	if (!LoadedHandle.IsValid())
+	{
+		return;
+	}
+
+	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+
+	// Remove the one-shot binding before notifying the owner.
+	Registry.OnFilesLoaded().Remove(LoadedHandle);
+	LoadedHandle.Reset();
+
+	Attach();
+
+	if (InitialScanCompleted)
+	{
+		InitialScanCompleted();
+	}
 }
 
 FDataAssetRegistrySubscription::~FDataAssetRegistrySubscription()
