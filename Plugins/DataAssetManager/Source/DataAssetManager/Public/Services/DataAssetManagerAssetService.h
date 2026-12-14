@@ -106,11 +106,12 @@ public:
 
 	/**
 	 * @brief Copies one editable property value from one Data Asset to another using reflection import/export.
+	 * @note Properties containing instanced objects are rejected before modifying the target.
 	 * @param SourceAssetData Source asset containing the value to copy.
 	 * @param TargetAssetData Target asset that receives the value.
 	 * @param PropertyName Property to copy.
 	 * @param OutErrorText Optional error text when copy fails.
-	 * @return true when the value was copied and the target package was marked dirty.
+	 * @return true when the value was copied, or already matches; false when copying is unsupported or fails.
 	 */
 	static bool CopyDiffPropertyValue(
 		const TSharedPtr<FAssetData>& SourceAssetData,

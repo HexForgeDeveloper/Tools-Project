@@ -44,6 +44,8 @@ Enabled project plugin content roots are also scanned. The Documentation menu op
 
 Select two assets of the same class and choose **Data Asset Diff**. The comparison shows editable top-level property differences. Copy buttons apply a property value to the opposite asset and refresh the comparison.
 
+Properties containing instanced objects can be compared, but copying them is not supported. Rejected copies leave the target unchanged.
+
 Reference Inspector displays package dependencies, referencers and unresolved dependency packages. A "potentially unused" result is an inspection hint, not proof that an asset is safe to delete: dynamically constructed paths and external consumers may not be represented by registry references.
 
 ## Undo, saving and JSON
