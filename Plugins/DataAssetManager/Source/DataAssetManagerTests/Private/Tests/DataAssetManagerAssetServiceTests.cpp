@@ -136,6 +136,8 @@ bool FDataAssetManagerAssetServiceTest::RunTest(const FString& Parameters)
 
 	if (Parameters == TEXT("InvalidInputs"))
 	{
+		AddExpectedMessagePlain(TEXT("Invalid destination path for moving Data Assets: Relative/Path"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("No assets to delete!"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 		TArray<TSharedPtr<FAssetData>> DataAssets = { MakeShared<FAssetData>() };
 		TArray<TSharedPtr<FString>> PluginFilters = { MakeShared<FString>(TEXT("/ShouldBeReset")) };
 
@@ -261,6 +263,7 @@ bool FDataAssetManagerAssetServiceTest::RunTest(const FString& Parameters)
 			TEXT("MoveAssets skips assets already in destination"),
 			FDataAssetManagerAssetService::MoveAssets({ DataAssetManagerServiceTests::MakeAssetDataPtr(MovedAssets[0]) }, DataAssetManagerTests::TestMoveRootPath),
 			0);
+		DataAssetManagerTests::FlushTestFileEvents();
 		TestTrue(
 			TEXT("DeleteAssets deletes valid DataAssets"),
 			FDataAssetManagerAssetService::DeleteAssets({ DataAssetManagerServiceTests::MakeAssetDataPtr(MovedAssets[0]) }));

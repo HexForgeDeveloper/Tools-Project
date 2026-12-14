@@ -272,6 +272,8 @@ bool FDataAssetManagerFunctionLibraryTest::RunTest(const FString& Parameters)
 
 	if (Parameters == TEXT("InvalidInputs"))
 	{
+		AddExpectedMessagePlain(TEXT("No assets to delete!"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("Invalid class provided for Data Asset creation."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 		TestEqual(TEXT("Invalid asset disk size should be Unknown"), DataAssetManager::GetAssetDiskSize(FAssetData()), FString(TEXT("Unknown")));
 		TestFalse(TEXT("Deleting an empty asset list should fail"), DataAssetManager::DeleteMultiplyAsset({}));
 
@@ -348,6 +350,10 @@ bool FDataAssetManagerFunctionLibraryTest::RunTest(const FString& Parameters)
 
 	if (Parameters == TEXT("JsonRoundTrip"))
 	{
+		AddExpectedMessagePlain(TEXT("Failed to load JSON file:"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("Failed to save JSON file:"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("Failed to parse JSON from file:"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		AddExpectedMessagePlain(TEXT("Failed to validate JSON for Data Asset"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 		UTestDataAsset* Asset = NewObject<UTestDataAsset>(GetTransientPackage(), TEXT("JsonRoundTripAsset"));
 		TestNotNull(TEXT("Transient test DataAsset should be created"), Asset);
 

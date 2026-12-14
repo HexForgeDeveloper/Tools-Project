@@ -233,4 +233,114 @@ bool FDataAssetIdentityTransactionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(
+	FDataAssetDiffRejectInstancedTest,
+	"DataAssetManager.Integration.Diff.RejectInstancedCopy",
+	DataAssetManagerFlags::Flags)
+
+/** @brief Enumerates owned-object properties that Diff must reject before modifying the target. */
+void FDataAssetDiffRejectInstancedTest::GetTests(TArray<FString>& Names, TArray<FString>& Commands) const
+{
+	Names.Add(TEXT("Object"));
+	Commands.Add(TEXT("Object"));
+
+	Names.Add(TEXT("Array"));
+	Commands.Add(TEXT("Array"));
+}
+
+/** @brief Verifies rejected instanced copying preserves values, ownership and the target's clean package state. */
+bool FDataAssetDiffRejectInstancedTest::RunTest(const FString& Parameters)
+{
+	using namespace DataAssetManagerTests;
+
+	const bool bArray = Parameters == TEXT("Array");
+	UClass* AssetClass = bArray
+		? UTestDataAssetWithInstancedArray::StaticClass()
+		: UTestDataAssetWithInstancedObject::StaticClass();
+
+	FScopedTestDataAsset Source(MakeUniqueAssetName(TEXT("InstancedCopySource")), TestRootPath, AssetClass);
+	FScopedTestDataAsset Target(MakeUniqueAssetName(TEXT("InstancedCopyTarget")), TestRootPath, AssetClass);
+
+	if (!TestNotNull(TEXT("Source asset exists"), Source.GetAsset())
+		|| !TestNotNull(TEXT("Target asset exists"), Target.GetAsset()))
+	{
+		return false;
+	}
+
+	UTestDataAssetSubobject* SourceChild = nullptr;
+	UTestDataAssetSubobject* TargetChild = nullptr;
+	FName PropertyName;
+
+	if (bArray)
+	{
+		auto* From = Source.GetAssetAs<UTestDataAssetWithInstancedArray>();
+		auto* To = Target.GetAssetAs<UTestDataAssetWithInstancedArray>();
+
+		if (!TestEqual(TEXT("Source array has one element"), From->Items.Num(), 1)
+			|| !TestEqual(TEXT("Target array has one element"), To->Items.Num(), 1))
+		{
+			return false;
+		}
+
+		SourceChild = From->Items[0].Get();
+		TargetChild = To->Items[0].Get();
+		PropertyName = GET_MEMBER_NAME_CHECKED(UTestDataAssetWithInstancedArray, Items);
+	}
+	else
+	{
+		SourceChild = Source.GetAssetAs<UTestDataAssetWithInstancedObject>()->InstancedObject.Get();
+		TargetChild = Target.GetAssetAs<UTestDataAssetWithInstancedObject>()->InstancedObject.Get();
+		PropertyName = GET_MEMBER_NAME_CHECKED(UTestDataAssetWithInstancedObject, InstancedObject);
+	}
+
+	if (!TestNotNull(TEXT("Source child exists"), SourceChild)
+		|| !TestNotNull(TEXT("Target child exists"), TargetChild))
+	{
+		return false;
+	}
+
+	SourceChild->TestProperty = 42;
+	TargetChild->TestProperty = 7;
+
+	if (!TestTrue(TEXT("Target baseline is saved"), Target.Save())
+		|| !TestFalse(TEXT("Target package starts clean"), Target.GetAsset()->GetOutermost()->IsDirty()))
+	{
+		return false;
+	}
+
+	FText ErrorText;
+	TestFalse(
+		TEXT("Diff rejects instanced property copying"),
+		FDataAssetManagerAssetService::CopyDiffPropertyValue(Source.MakeSharedAssetData(), Target.MakeSharedAssetData(), PropertyName, &ErrorText));
+
+	TestFalse(TEXT("Rejection provides an explanation"), ErrorText.IsEmpty());
+	TestEqual(TEXT("Source child value is unchanged"), SourceChild->TestProperty, 42);
+	TestEqual(TEXT("Target child value is unchanged"), TargetChild->TestProperty, 7);
+	TestEqual(TEXT("Source child retains its owner"), SourceChild->GetOuter(), Source.GetAsset());
+	TestEqual(TEXT("Target child retains its owner"), TargetChild->GetOuter(), Target.GetAsset());
+	TestFalse(TEXT("Rejected copy leaves target package clean"), Target.GetAsset()->GetOutermost()->IsDirty());
+
+	if (bArray)
+	{
+		const auto* From = Source.GetAssetAs<UTestDataAssetWithInstancedArray>();
+		const auto* To = Target.GetAssetAs<UTestDataAssetWithInstancedArray>();
+
+		TestEqual(TEXT("Source array length is unchanged"), From->Items.Num(), 1);
+		TestEqual(TEXT("Target array length is unchanged"), To->Items.Num(), 1);
+
+		if (From->Items.Num() == 1 && To->Items.Num() == 1)
+		{
+			TestEqual(TEXT("Source array retains its child"), From->Items[0].Get(), SourceChild);
+			TestEqual(TEXT("Target array retains its child"), To->Items[0].Get(), TargetChild);
+		}
+	}
+	else
+	{
+		TestEqual(TEXT("Source retains its child"), Source.GetAssetAs<UTestDataAssetWithInstancedObject>()->InstancedObject.Get(), SourceChild);
+		TestEqual(TEXT("Target retains its child"), Target.GetAssetAs<UTestDataAssetWithInstancedObject>()->InstancedObject.Get(), TargetChild);
+	}
+
+	return true;
+}
+
 #endif

@@ -23,6 +23,7 @@
 #include "SMetaDataView.h"
 #include "UObject/ObjectSaveContext.h"
 #include "UObject/SavePackage.h"
+#include "UObject/Package.h"
 #include "AssetManagerEditorModule.h"
 #include "ContentBrowserModule.h"
 #include "DeveloperSettings/DataAssetManagerSettings.h"
@@ -370,6 +371,7 @@ void SDataAssetManagerWidget::Construct(const FArguments& InArgs)
 		];
 
 	SelectFirstAssetIfAvailable();
+	PackageDirtyStateChangedHandle = UPackage::PackageDirtyStateChangedEvent.AddSP(this, &SDataAssetManagerWidget::OnPackageDirtyStateChanged);
 #pragma endregion Slate
 }
 
@@ -385,7 +387,36 @@ void SDataAssetManagerWidget::SelectFirstAssetIfAvailable()
 
 SDataAssetManagerWidget::~SDataAssetManagerWidget()
 {
+	UPackage::PackageDirtyStateChangedEvent.Remove(PackageDirtyStateChangedHandle);
 	RegistrySubscription.Reset();
+}
+
+void SDataAssetManagerWidget::OnPackageDirtyStateChanged(UPackage* Package)
+{
+	if (!Package || !AssetManagerData.bShowModifiedOnly || bModifiedFilterRefreshPending)
+	{
+		return;
+	}
+	const FName PackageName = Package->GetFName();
+	const bool bInScanScope = AssetManagerData.DataAssets.ContainsByPredicate([PackageName](const TSharedPtr<FAssetData>& Asset)
+	{
+		return Asset.IsValid() && Asset->PackageName == PackageName;
+	});
+	if (bInScanScope)
+	{
+		bModifiedFilterRefreshPending = true;
+		RegisterActiveTimer(0.0f, FWidgetActiveTimerDelegate::CreateSP(this, &SDataAssetManagerWidget::RefreshModifiedFilter));
+	}
+}
+
+EActiveTimerReturnType SDataAssetManagerWidget::RefreshModifiedFilter(double CurrentTime, float DeltaTime)
+{
+	bModifiedFilterRefreshPending = false;
+	if (AssetManagerData.bShowModifiedOnly)
+	{
+		UpdateFilteredAssetList();
+	}
+	return EActiveTimerReturnType::Stop;
 }
 
 void SDataAssetManagerWidget::CreateNewDataAsset()
@@ -395,15 +426,21 @@ void SDataAssetManagerWidget::CreateNewDataAsset()
 
 void SDataAssetManagerWidget::OpenSelectedDataAssetInEditor()
 {
-	const UObject* AssetObject = AssetManagerData.SelectedAsset->GetAsset();
-	if (!IsValid(AssetObject))
+	if (!AssetManagerData.SelectedAsset.IsValid() || !IsValid(GEditor))
 	{
-		UE_LOG(SDataAssetManagerWidgetLog, Warning, TEXT("Selected Asset Object is not valid "));
 		return;
 	}
 
-	const UDataAsset* DataAsset = CastChecked<UDataAsset>(AssetObject);
-	GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(DataAsset);
+	UDataAsset* DataAsset = Cast<UDataAsset>(AssetManagerData.SelectedAsset->GetAsset());
+	if (!IsValid(DataAsset))
+	{
+		return;
+	}
+
+	if (UAssetEditorSubsystem* AssetEditor = GEditor->GetEditorSubsystem<UAssetEditorSubsystem>())
+	{
+		AssetEditor->OpenEditorForAsset(DataAsset);
+	}
 }
 
 void SDataAssetManagerWidget::ToggleDataAssetListVisibility()
@@ -682,7 +719,8 @@ void SDataAssetManagerWidget::SubscribeToAssetRegistryEvent()
 	RegistrySubscription = MakeUnique<FDataAssetRegistrySubscription>(
 		[this](const FAssetData& Asset) { OnAssetAdded(Asset); },
 		[this](const FAssetData& Asset) { OnAssetRemoved(Asset); },
-		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); });
+		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); },
+		[this]() { RefreshAssetList(); });
 }
 
 void SDataAssetManagerWidget::InitializeTextFontInfo()
