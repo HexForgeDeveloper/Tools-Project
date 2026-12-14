@@ -4,8 +4,8 @@
 
 #include "CoreMinimal.h"
 
-struct FAssetData;
 class SWindow;
+struct FAssetData;
 
 /**
  * @brief Displays the destination selection workflow for moving Data Assets.
@@ -19,16 +19,12 @@ public:
 	 * @param OnAssetsMoved Callback receiving moved assets after a successful operation.
 	 * @return Window whose callbacks do not strongly retain the window itself.
 	 */
-	static TSharedRef<SWindow> Create(
-		TArray<TSharedPtr<FAssetData>> AssetsToMove,
-		TFunction<void(const TArray<FAssetData>&)> OnAssetsMoved = {});
+	static TSharedRef<SWindow> Create(TArray<TSharedPtr<FAssetData>> AssetsToMove, TFunction<void(const TArray<FAssetData>&)> OnAssetsMoved = {});
 
 	/**
 	 * @brief Shows the move workflow independently of the main manager widget.
 	 * @param AssetsToMove Assets captured when the workflow is opened.
 	 * @param OnAssetsMoved Callback receiving moved assets after a successful operation.
 	 */
-	static void Show(
-		TArray<TSharedPtr<FAssetData>> AssetsToMove,
-		TFunction<void(const TArray<FAssetData>&)> OnAssetsMoved = {});
+	static void Show(TArray<TSharedPtr<FAssetData>> AssetsToMove, TFunction<void(const TArray<FAssetData>&)> OnAssetsMoved = {});
 };
