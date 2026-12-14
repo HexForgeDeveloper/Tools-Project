@@ -4,20 +4,7 @@ Browse, edit, and validate Data Asset instances in Unreal Editor. Configure the 
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Status:** beta. See the verified configuration and remaining validation limits below.
-
-## Compatibility
-
-Use the source from the branch matching your engine: **5.5** for UE 5.5, or
-**5.8** for UE 5.8. This source line uses UE 5.8 on **main** and the **5.8** export branch. Build the host project's
-Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
-
-The Tools-Project UE **5.8.4 / Windows x64** editor build and this plugin's selected
-headless automation tests passed in the [verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122).
-That run does not establish complete UI coverage or validate a packaged plugin in
-another project. Other platforms and engine versions require separate verification.
-Rebuild source plugins for the target engine; compiled binaries are engine-specific.
-
+**Status:** beta. Development and automated checks currently target Unreal Engine 5.5 on Windows. Compatibility with later engine versions has not yet been verified.
 
 ## Features
 
@@ -56,6 +43,8 @@ Enabled project plugin content roots are also scanned. The Documentation menu op
 ## Comparison and references
 
 Select two assets of the same class and choose **Data Asset Diff**. The comparison shows editable top-level property differences. Copy buttons apply a property value to the opposite asset and refresh the comparison.
+
+Properties containing instanced objects can be compared, but copying them is not supported. Rejected copies leave the target unchanged.
 
 Reference Inspector displays package dependencies, referencers and unresolved dependency packages. A "potentially unused" result is an inspection hint, not proof that an asset is safe to delete: dynamically constructed paths and external consumers may not be represented by registry references.
 

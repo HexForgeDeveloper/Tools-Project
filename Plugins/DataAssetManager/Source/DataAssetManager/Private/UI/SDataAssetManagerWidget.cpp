@@ -688,7 +688,8 @@ void SDataAssetManagerWidget::SubscribeToAssetRegistryEvent()
 	RegistrySubscription = MakeUnique<FDataAssetRegistrySubscription>(
 		[this](const FAssetData& Asset) { OnAssetAdded(Asset); },
 		[this](const FAssetData& Asset) { OnAssetRemoved(Asset); },
-		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); });
+		[this](const FAssetData& Asset, const FString& OldPath) { OnAssetRenamed(Asset, OldPath); },
+		[this]() { RefreshAssetList(); });
 }
 
 void SDataAssetManagerWidget::InitializeTextFontInfo()
@@ -1458,7 +1459,7 @@ void SDataAssetManagerWidget::ShowAssetMetaData()
 		const UObject* Asset = AssetData.Get()->GetAsset();
 		if (IsValid(Asset))
 		{
-			const TMap<FName, FString>* TagValues = FMetaData::GetMapForObject(Asset);
+			const TMap<FName, FString>* TagValues = UMetaData::GetMapForObject(Asset);
 			if (TagValues)
 			{
 				const FString Title = FString::Printf(TEXT("Metadata: %s"), *AssetData.Get()->AssetName.ToString());

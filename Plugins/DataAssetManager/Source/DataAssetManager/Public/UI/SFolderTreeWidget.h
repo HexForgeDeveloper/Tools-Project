@@ -140,6 +140,9 @@ private:
 	void SortTreeItems(const bool UpdateSortingOrder);
 
 private:
+	/** @brief Allows the hierarchy regression test to exercise the actual folder builder. */
+	friend class FFolderTreeHierarchyTest;
+	
 	/** @brief Folder tree item data and selection state. */
 	FFolderTreeData FolderTreeItem{};
 

@@ -13,7 +13,7 @@ struct FAssetTreeFolderNode final
 {
 	FString FolderPath;
 	FString FolderName;
-	TSharedPtr<FAssetTreeFolderNode> Parent;
+	TWeakPtr<FAssetTreeFolderNode> Parent;
 	TArray<TSharedPtr<FAssetTreeFolderNode>> SubItems;
 
 	bool bIsDev : 1;

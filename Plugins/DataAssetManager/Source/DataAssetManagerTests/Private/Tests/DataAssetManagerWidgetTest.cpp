@@ -36,10 +36,11 @@ bool FDataAssetManagerOpenWithoutSelectionTest::RunTest(const FString& Parameter
 {
 	TSharedRef<SDataAssetManagerWidget> Manager = SNew(SDataAssetManagerWidget);
 
-	const auto FindAssetList = [](auto&& Self, const TSharedRef<SWidget>& Widget)
-		-> TSharedPtr<SListView<TSharedPtr<FAssetData>>>
+	const auto FindAssetList = [](auto&& Self, const TSharedRef<SWidget>& Widget) -> TSharedPtr<SListView<TSharedPtr<FAssetData>>>
 	{
-		if (Widget->GetType() == FName(TEXT("SListView")))
+		// Slate records the full template spelling supplied to SAssignNew, not just SListView.
+		const FString WidgetType = Widget->GetTypeAsString().Replace(TEXT(" "), TEXT(""));
+		if (WidgetType == TEXT("SListView<TSharedPtr<FAssetData>>"))
 		{
 			return StaticCastSharedRef<SListView<TSharedPtr<FAssetData>>>(Widget);
 		}

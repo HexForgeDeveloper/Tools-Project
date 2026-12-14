@@ -98,8 +98,8 @@ namespace
 
 	void SortReferenceEntries(TArray<TSharedPtr<FDataAssetReferenceEntry>>& Entries)
 	{
-		Entries.Sort(
-			[](const TSharedPtr<FDataAssetReferenceEntry>& Left, const TSharedPtr<FDataAssetReferenceEntry>& Right) {
+		Entries.Sort([](const TSharedPtr<FDataAssetReferenceEntry>& Left, const TSharedPtr<FDataAssetReferenceEntry>& Right) 
+			{
 				if (!Left.IsValid())
 				{
 					return false;
@@ -699,6 +699,17 @@ bool FDataAssetManagerAssetService::CopyDiffPropertyValue(const TSharedPtr<FAsse
 		{
 			*OutErrorText = LOCTEXT("CopyDiffPropertyUnavailable", "The selected property cannot be copied.");
 		}
+		return false;
+	}
+
+	/** @brief Reject owned subobjects until copyint supports a complete instancing graph  */
+	if (Property->HasAnyPropertyFlags(CPF_InstancedReference | CPF_ContainsInstancedReference | CPF_PersistentInstance))
+	{
+		if (OutErrorText)
+		{
+			*OutErrorText = LOCTEXT("CopyDiffInstancedPropertyUnsupported", "Copying properties with instanced objects is not supported. Edit the target asset directly.");		
+		}
+		
 		return false;
 	}
 
