@@ -4,7 +4,7 @@ Browse, edit, and validate Data Asset instances in Unreal Editor. Configure the 
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Status:** beta. Development and automated checks currently target Unreal Engine 5.5 on Windows. Compatibility with later engine versions has not yet been verified.
+**Status:** beta in Tools-Project. This branch targets Unreal Engine 5.8 on Windows. Standalone distributions exclude the development-only test module; source checkouts retain it for automation.
 
 ## Features
 
@@ -82,6 +82,17 @@ In Unreal Editor, open the Automation tab in Session Frontend, select the `DataA
 Replace the engine, project and report paths. Inspect the exported report; a zero process exit code alone does not prove all requested tests ran successfully. NullRHI tests exercise logic and widget construction, not visual rendering or physical mouse/keyboard interactions.
 
 Test assets are generated in process-specific package directories. Keep generated artifacts, `Binaries`, `Intermediate` and test reports out of a source release.
+
+## UE 5.8 release verification
+
+Verified on 2026-12-14 with Unreal Engine 5.8.4, Win64 Development and MSVC 14.50.35717:
+
+- All 64 DataAssetManager automation cases passed with rendering enabled, including the three Modified Only refresh scenarios excluded from the standard headless CI selection.
+- Unreal AutomationTool `BuildPlugin` successfully produced a standalone package without the test module.
+- The packaged plugin loaded in a fresh content-only project. Interactive checks covered property editing, saving, Modified Only refresh, Diff property copying, folder hierarchy and moving two assets.
+- Production source files matched the `5.8` branches of Tools-Plugins and the standalone DataAssetManager repository.
+
+These checks cover this Windows configuration. They do not establish compatibility with other engine versions or platforms. Use the engine's preferred compiler toolchain when building from source; the verified package used MSVC 14.50 rather than 14.38.
 
 ## License
 
