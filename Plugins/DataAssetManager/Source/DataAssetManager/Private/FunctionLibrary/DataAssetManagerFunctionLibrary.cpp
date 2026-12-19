@@ -214,9 +214,6 @@ void DataAssetManager::CreateNewDataAsset(UClass* AssetClass, const FString& Dir
 		return;
 	}
 
-	NewAsset->MarkPackageDirty();
-	FAssetRegistryModule::AssetCreated(NewAsset);
-
 	const FContentBrowserModule& ContentBrowserModule = FModuleManager::LoadModuleChecked<FContentBrowserModule>(DataAssetManager::ModuleName::ContentBrowser);
 	TArray<UObject*> AssetsToSync;
 	AssetsToSync.Add(NewAsset);

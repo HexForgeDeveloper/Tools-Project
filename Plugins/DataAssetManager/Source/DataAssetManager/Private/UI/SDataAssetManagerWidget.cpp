@@ -1359,13 +1359,15 @@ void SDataAssetManagerWidget::OnAssetAdded(const FAssetData& NewAssetData)
 {
 	const bool bHadSelection = !GetAssetListSelectedItem().IsEmpty();
 	RefreshAssetList();
-	if (!bHadSelection)
+	const bool bVisible = AssetManagerData.FilteredDataAssets.ContainsByPredicate([&NewAssetData](const TSharedPtr<FAssetData>& Asset)
+		{
+			return Asset.IsValid() && Asset->PackageName == NewAssetData.PackageName;
+		}
+	);
+
+	if (!bHadSelection && bVisible)
 	{
 		FocusOnNewlyAddedAsset(NewAssetData);
-	}
-	if (IConsoleManager::Get().FindConsoleVariable(TEXT("ShowDebugDataAssetManager"))->GetBool())
-	{
-		UE_LOG(SDataAssetManagerWidgetLog, Warning, TEXT("%s Call Delegate"), ANSI_TO_TCHAR(__FUNCTION__));
 	}
 }
 
