@@ -6,7 +6,7 @@ When a project contains many Data Assets, opening them individually makes it har
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Status:** beta in Tools-Project. This branch targets Unreal Engine 5.8 on Windows. The source checkout includes the dedicated test module; standalone packages omit it.
+**Status:** beta in Tools-Project. This branch targets Unreal Engine 5.8 on Windows. The source checkout includes the dedicated test module; standalone packages omit it. Build and run the automated checks for the current revision before publishing a release package.
 
 ## Features
 
@@ -57,6 +57,14 @@ The plugin declares dependencies on **Editor Scripting Utilities** and **Asset M
 Enabled project plugin content roots are also scanned. Use **Validate Selected** or **Validate All** to populate validation results; rerun validation after editing when you need updated results. Invalid Only becomes available when validation finds invalid assets.
 
 The Documentation menu opens the configurable **Documentation URL**; it does not open a page when that setting is empty.
+
+## Randomization controls
+
+Numeric properties provide expandable **Min** and **Max** controls for randomization. Expansion is tracked separately for each Data Asset selection, so expanding controls on one asset does not expand them on another. Custom ranges are shared across assets for the same property; properties declared on different types have separate ranges.
+
+Until you customize a range, its bounds follow the current randomization defaults in **Project Settings > Plugins > DataAssetManager**, constrained by the property's `ClampMin` and `ClampMax` metadata and numeric type limits. Settings changes apply the next time the controls read their bounds, without reopening the manager.
+
+Use the range reset button to discard a custom range and restore the current Project Settings defaults with the same property constraints. Resetting the range does not change the asset's property value or expand or collapse its controls. A custom range remains in effect until reset, even when Project Settings change.
 
 ## Comparison and references
 
