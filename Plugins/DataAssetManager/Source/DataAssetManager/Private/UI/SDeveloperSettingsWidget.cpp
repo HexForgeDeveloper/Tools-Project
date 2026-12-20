@@ -1,6 +1,10 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "UI/SDeveloperSettingsWidget.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/SBoxPanel.h"
 #include "DetailLayoutBuilder.h"
 #include "DetailCategoryBuilder.h"
 #include "DeveloperSettings/DataAssetManagerSettings.h"

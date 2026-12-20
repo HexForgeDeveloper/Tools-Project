@@ -1,6 +1,11 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "DataAssetManager.h"
+#include "Editor.h"
+#include "PropertyEditorModule.h"
+#include "Framework/Docking/TabManager.h"
+#include "Widgets/Docking/SDockTab.h"
+#include "Widgets/SBoxPanel.h"
 #include "Modules/ModuleManager.h"
 #include "StatusBarSubsystem.h"
 #include "DeveloperSettings/DataAssetManagerSettings.h"

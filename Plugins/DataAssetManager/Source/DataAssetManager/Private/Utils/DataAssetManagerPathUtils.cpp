@@ -1,6 +1,8 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Utils/DataAssetManagerPathUtils.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Types/DataAssetManagerConstants.h"

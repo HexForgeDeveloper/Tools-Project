@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Customization/DetailsRootObjectCustomization.h"
+#include "Widgets/Views/ITableRow.h"
 
 #include "AssetRegistry/AssetData.h"
 #include "DetailLayoutBuilder.h"

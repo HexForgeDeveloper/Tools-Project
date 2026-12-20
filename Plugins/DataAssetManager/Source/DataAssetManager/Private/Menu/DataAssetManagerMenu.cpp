@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Menu/DataAssetManagerMenu.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "DataAssetManagerTypes.h"
 
 /**
