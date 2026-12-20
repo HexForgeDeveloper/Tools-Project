@@ -4,7 +4,7 @@ Browse, edit, and validate Data Asset instances in Unreal Editor. Configure the 
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)
 
-**Status:** beta. Development and automated checks currently target Unreal Engine 5.5 on Windows. Compatibility with later engine versions has not yet been verified.
+**Status:** beta. This branch targets Unreal Engine 5.5 on Windows. Build and run the automated checks for the current revision before publishing a release package. Other engine versions and platforms are outside this branch's validation scope.
 
 ## Features
 
@@ -39,6 +39,14 @@ The plugin declares dependencies on **Editor Scripting Utilities** and **Asset M
 5. Save the selected assets after editing. **Save All** applies to dirty Data Assets in the manager scan scope, including entries hidden by filters.
 
 Enabled project plugin content roots are also scanned. The Documentation menu opens the configurable **Documentation URL**; it does not open a page when that setting is empty.
+
+## Randomization controls
+
+Numeric properties provide expandable **Min** and **Max** controls for randomization. Expansion is tracked separately for each Data Asset selection, so expanding controls on one asset does not expand them on another. Custom ranges are shared across assets for the same property; properties declared on different types have separate ranges.
+
+Until you customize a range, its bounds follow the current randomization defaults in **Project Settings > Plugins > DataAssetManager**, constrained by the property's `ClampMin` and `ClampMax` metadata and numeric type limits. Settings changes apply the next time the controls read their bounds, without reopening the manager.
+
+Use the range reset button to discard a custom range and restore the current Project Settings defaults with the same property constraints. Resetting the range does not change the asset's property value or expand or collapse its controls. A custom range remains in effect until reset, even when Project Settings change.
 
 ## Comparison and references
 

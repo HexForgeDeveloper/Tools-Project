@@ -55,8 +55,11 @@ namespace DataAssetManager::DetailsExtensions
 	/** @brief Provides TryGetFloatingPointMetaData for Details extension controls. */
 	bool TryGetFloatingPointMetaData(const IPropertyHandle& PropertyHandle, const FName& MetaDataName, double& OutValue);
 
-	/** @brief Provides GetRandomRangeKey for Details extension controls. */
+	/** @brief Returns a property key shared across asset instances, including declaring type and nested path. */
 	FString GetRandomRangeKey(const IPropertyHandle& PropertyHandle);
+
+	/** @brief Returns an expansion key for the property and the exact selected object set. */
+	FString GetRandomRangeExpansionKey(const IPropertyHandle& PropertyHandle);
 
 	/** @brief Provides GetDefaultRandomNumericRange for Details extension controls. */
 	void GetDefaultRandomNumericRange(const IPropertyHandle& PropertyHandle, const FNumericProperty& NumericProperty, double& OutMinValue, double& OutMaxValue);
@@ -81,6 +84,9 @@ namespace DataAssetManager::DetailsExtensions
 
 	/** @brief Extension control width in Slate units. */
 	inline constexpr float RandomRangeControlsWidth = 204.0f;
+
+	/** @brief Width reserved for the random-range reset button in Slate units. */
+	inline constexpr float RandomRangeResetControlWidth = 24.0f;
 
 	/** @brief Extension control width in Slate units. */
 	inline constexpr float RandomRangeToggleControlWidth = 24.0f;
