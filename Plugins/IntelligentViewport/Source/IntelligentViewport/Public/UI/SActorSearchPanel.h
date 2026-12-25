@@ -36,6 +36,27 @@ private:
 	TSharedPtr<SSearchBox> SearchBox;
 	using FResultItem = TSharedPtr<FActorSearchResult>;
 
+	/** @brief Starts a height-only drag from the bottom grip. */
+	FReply BeginResultsResize(const FGeometry& Geometry, const FPointerEvent& Event);
+
+	/** @brief Resizes the list within the available space in the owning viewport. */
+	FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
+
+	/** @brief Commits the current height and ends the drag. */
+	FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override;
+
+	/** @brief Ends resizing if Slate takes away pointer capture. */
+	void OnMouseCaptureLost(const FCaptureLostEvent& Event) override;
+
+	/** @brief Preserves the original result-list height as the minimum. */
+	static constexpr float MinResultsHeight = 240.0f;
+
+	/** @brief Stores the result-list height for this viewport's search panel. */
+	float ResultsHeight = MinResultsHeight;
+	float ResizeStartResultsHeight = MinResultsHeight;
+	FVector2D ResizeStartScreenPosition = FVector2D::ZeroVector;
+	bool bResizingResults = false;
+
 	enum class ESelectionOperation : uint8
 	{
 		Replace,
@@ -85,10 +106,16 @@ private:
 	/** @brief Applies a selection operation to the supplied rows */
 	FReply ApplySelectionToItems(ESelectionOperation Operation, const TArray<FResultItem>& Items);
 
+#if WITH_DEV_AUTOMATION_TESTS
 	/** @brief Allows regression tests to verify private focus and throttle cleanup. */
 	friend class FActorSearchFocusLifecycleTest;
+
 	/** @brief Allows regression coverage of retained query and clear behavior. */
 	friend class FActorSearchStateTest;
+	
+	/** @brief Allows regression coverage of the height-only mouse interaction. */
+	friend class FActorSearchResizeTest;
+#endif
 
 	/** @brief Weak handle to the active timer that updates the camera transition. */
 	TWeakPtr<FActiveTimerHandle> FocusTimer;

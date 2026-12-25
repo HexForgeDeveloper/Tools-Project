@@ -2,6 +2,10 @@
 
 #include "Application/ThrottleManager.h"
 #include "HAL/IConsoleManager.h"
+#include "ILevelEditor.h"
+#include "Input/Events.h"
+#include "LevelEditor.h"
+#include "SLevelViewport.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Widgets/Input/SSearchBox.h"
@@ -131,6 +135,60 @@ bool FActorSearchStateTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Reopen after clear does not restore the old query"), Panel->Query.Text.IsEmpty());
 	Panel->ClearSearch();
 	TestTrue(TEXT("Repeated clear is safe"), Panel->Results.IsEmpty());
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FActorSearchResizeTest,
+	"IntelligentViewport.Search.VerticalResizeBoundsAndRecapture",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+/** @brief Exercises the production resize handlers against a known viewport-relative panel geometry. */
+bool FActorSearchResizeTest::RunTest(const FString& Parameters)
+{
+	FLevelEditorModule& LevelEditorModule = FModuleManager::LoadModuleChecked<FLevelEditorModule>(TEXT("LevelEditor"));
+	const TSharedPtr<ILevelEditor> LevelEditor = LevelEditorModule.GetFirstLevelEditor();
+	const TSharedPtr<SLevelViewport> Viewport = LevelEditor ? LevelEditor->GetActiveViewportInterface() : nullptr;
+	if (!TestTrue(TEXT("A laid-out level viewport is available"),
+		Viewport && Viewport->GetTickSpaceGeometry().GetLocalSize().Y > 0.0))
+	{
+		return false;
+	}
+
+	const TSharedRef<SActorSearchPanel> Panel = SNew(SActorSearchPanel).Viewport(Viewport);
+	const FGeometry& ViewportGeometry = Viewport->GetTickSpaceGeometry();
+	const FVector2D ViewportBottom = ViewportGeometry.LocalToAbsolute(FVector2D(0.0, ViewportGeometry.GetLocalSize().Y));
+	// The panel is not attached to a popup. Model 100 units of fixed controls and 600 units of available space.
+	const FVector2f PanelOrigin(ViewportBottom - FVector2D(0.0, 600.0));
+	const FGeometry PanelGeometry = FGeometry::MakeRoot(FVector2D(480.0, 100.0), FSlateLayoutTransform(1.0f, PanelOrigin));
+	const FPointerEvent Press(0, FVector2D::ZeroVector, FVector2D::ZeroVector,
+		{EKeys::LeftMouseButton}, EKeys::LeftMouseButton, 0.0f, FModifierKeysState());
+	const FPointerEvent DragDown(0, FVector2D(0.0, 2000.0), FVector2D::ZeroVector,
+		{EKeys::LeftMouseButton}, EKeys::Invalid, 0.0f, FModifierKeysState());
+	const FPointerEvent DragUp(0, FVector2D(0.0, -2000.0), FVector2D::ZeroVector,
+		{EKeys::LeftMouseButton}, EKeys::Invalid, 0.0f, FModifierKeysState());
+	const FPointerEvent HorizontalDrag(0, FVector2D(2000.0, 0.0), FVector2D::ZeroVector,
+		{EKeys::LeftMouseButton}, EKeys::Invalid, 0.0f, FModifierKeysState());
+
+	TestEqual(TEXT("The result list starts at its original height"), Panel->ResultsHeight, 240.0f);
+	TestTrue(TEXT("The grip requests mouse capture"), Panel->BeginResultsResize(PanelGeometry, Press).GetMouseCaptor().Get() == &Panel.Get());
+	Panel->OnMouseMove(PanelGeometry, HorizontalDrag);
+	TestEqual(TEXT("Horizontal motion does not change height"), Panel->ResultsHeight, 240.0f);
+
+	Panel->OnMouseMove(PanelGeometry, DragDown);
+	TestTrue(TEXT("The height reserves room for controls and the bottom gap"),
+		FMath::IsNearlyEqual(Panel->ResultsHeight, 492.0f, 0.1f));
+	TestTrue(TEXT("Releasing at the limit releases capture"), Panel->OnMouseButtonUp(PanelGeometry, Press).ShouldReleaseMouse());
+	TestFalse(TEXT("The drag ends at the limit"), Panel->bResizingResults);
+
+	TestTrue(TEXT("The grip can be captured again at the limit"),
+		Panel->BeginResultsResize(PanelGeometry, Press).GetMouseCaptor().Get() == &Panel.Get());
+	Panel->OnMouseMove(PanelGeometry, DragUp);
+	TestEqual(TEXT("Dragging back cannot go below the original height"), Panel->ResultsHeight, 240.0f);
+	Panel->OnMouseCaptureLost(FCaptureLostEvent());
+	Panel->OnMouseMove(PanelGeometry, DragDown);
+	TestEqual(TEXT("Motion after capture loss cannot resize the list"), Panel->ResultsHeight, 240.0f);
 	return true;
 }
 
