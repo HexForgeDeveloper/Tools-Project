@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "UI/SFolderTreeWidget.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Algo/AnyOf.h"
 #include "Utils/DataAssetManagerPathUtils.h"
 

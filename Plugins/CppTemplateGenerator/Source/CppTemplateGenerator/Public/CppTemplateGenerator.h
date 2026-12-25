@@ -5,6 +5,9 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
 
+struct FToolMenuSection;
+class UCppTemplateGeneratorSettings;
+
 /**
  * @brief Main module class for the C++ Template Generator plugin.
  *
@@ -34,6 +37,14 @@ public:
 	 * from the configured template list.
 	 */
 	void OpenCreateTemplateForClass(UClass* ParentClass);
+
+	/**
+	 * Adds menu entries for all valid template classes defined in the generator settings.
+	 *
+	 * @param SubSection  Tool menu section to append the entries to.
+	 * @param Settings    Generator settings; must be non-null. The caller is responsible for validity.
+	 */
+	void AddTemplateClassEntries(FToolMenuSection& SubSection, const UCppTemplateGeneratorSettings* Settings);
 
 	/**
 	 * @brief Opens the standard Add Code dialog for creating a plain C++ class.
