@@ -4,6 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
+#include "TimerManager.h"
+
+class SWidget;
+class SDockTab;
+class FSpawnTabArgs;
+class FUICommandList;
 
 class FToolBarBuilder;
 class FMenuBuilder;

@@ -205,14 +205,34 @@ namespace DataAssetManager::DetailsExtensions
 
 	FString GetRandomRangeKey(const IPropertyHandle& PropertyHandle)
 	{
-		FString PropertyPath = PropertyHandle.GeneratePathToProperty();
-		if (!PropertyPath.IsEmpty())
-		{
-			return PropertyPath;
-		}
-
 		const FProperty* Property = PropertyHandle.GetProperty();
-		return Property ? Property->GetPathName() : FString();
+		return Property ? Property->GetPathName() + TEXT("|") + PropertyHandle.GeneratePathToProperty() : FString();
+	}
+
+	FString GetRandomRangeExpansionKey(const IPropertyHandle& PropertyHandle)
+	{
+		const FString PropertyKey = GetRandomRangeKey(PropertyHandle);
+		if (PropertyKey.IsEmpty())
+		{
+			return FString();
+		}
+		TArray<UObject*> Objects;
+		PropertyHandle.GetOuterObjects(Objects);
+		TArray<FString> ObjectPaths;
+		for (const UObject* Object : Objects)
+		{
+			if (IsValid(Object))
+			{
+				ObjectPaths.AddUnique(Object->GetPathName());
+			}
+		}
+		if (ObjectPaths.IsEmpty())
+		{
+			return FString();
+		}
+		// Selection order must not affect expansion state.
+		ObjectPaths.Sort();
+		return PropertyKey + TEXT("|") + FString::Join(ObjectPaths, TEXT("|"));
 	}
 
 	void GetDefaultRandomNumericRange(const IPropertyHandle& PropertyHandle, const FNumericProperty& NumericProperty, double& OutMinValue, double& OutMaxValue)

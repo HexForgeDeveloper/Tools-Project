@@ -5,6 +5,9 @@
 #include "CoreMinimal.h"
 #include "IDataAssetManagerInterface.h"
 
+class FMenuBuilder;
+class SWidget;
+
 /**
  * @brief Builds the top-level Data Asset Manager menus.
  */

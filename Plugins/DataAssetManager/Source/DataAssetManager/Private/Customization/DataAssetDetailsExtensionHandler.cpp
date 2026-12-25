@@ -36,26 +36,28 @@ void FDataAssetDetailsExtensionHandler::MoveArrayElement(const TSharedPtr<IPrope
 FDataAssetDetailsExtensionHandler::FRandomNumericRange& FDataAssetDetailsExtensionHandler::GetOrCreateRandomNumericRange(const TSharedPtr<IPropertyHandle>& PropertyHandle)
 {
 	const FString Key = PropertyHandle.IsValid() ? DataAssetManager::DetailsExtensions::GetRandomRangeKey(*PropertyHandle) : FString();
-	if (FRandomNumericRange* ExistingRange = RandomNumericRanges.Find(Key))
-	{
-		return *ExistingRange;
-	}
+	FRandomNumericRange& Range = RandomNumericRanges.FindOrAdd(Key);
 
-	FRandomNumericRange NewRange;
-	if (PropertyHandle.IsValid())
+	if (!Range.bUserOverride && PropertyHandle.IsValid())
 	{
 		if (const FNumericProperty* NumericProperty = DataAssetManager::DetailsExtensions::GetSupportedNumericProperty(PropertyHandle))
 		{
-			DataAssetManager::DetailsExtensions::GetDefaultRandomNumericRange(*PropertyHandle, *NumericProperty, NewRange.Min, NewRange.Max);
+			DataAssetManager::DetailsExtensions::GetDefaultRandomNumericRange(*PropertyHandle, *NumericProperty, Range.Min, Range.Max);
 		}
 	}
 
-	return RandomNumericRanges.Add(Key, NewRange);
+	return Range;
 }
 
 void FDataAssetDetailsExtensionHandler::SetRandomNumericRangeMin(const TSharedPtr<IPropertyHandle>& PropertyHandle, double Value)
 {
+	if (!PropertyHandle.IsValid() || !FMath::IsFinite(Value))
+	{
+		return;
+	}
+
 	FRandomNumericRange& Range = GetOrCreateRandomNumericRange(PropertyHandle);
+	Range.bUserOverride = true;
 	Range.Min = Value;
 	if (Range.Min > Range.Max)
 	{
@@ -65,7 +67,13 @@ void FDataAssetDetailsExtensionHandler::SetRandomNumericRangeMin(const TSharedPt
 
 void FDataAssetDetailsExtensionHandler::SetRandomNumericRangeMax(const TSharedPtr<IPropertyHandle>& PropertyHandle, double Value)
 {
+	if (!PropertyHandle.IsValid() || !FMath::IsFinite(Value))
+	{
+		return;
+	}
+
 	FRandomNumericRange& Range = GetOrCreateRandomNumericRange(PropertyHandle);
+	Range.bUserOverride = true;
 	Range.Max = Value;
 	if (Range.Max < Range.Min)
 	{
@@ -80,7 +88,8 @@ bool FDataAssetDetailsExtensionHandler::IsRandomRangeExpanded(const TSharedPtr<I
 		return false;
 	}
 
-	return ExpandedRandomRangeKeys.Contains(DataAssetManager::DetailsExtensions::GetRandomRangeKey(*PropertyHandle));
+	const FString Key = DataAssetManager::DetailsExtensions::GetRandomRangeExpansionKey(*PropertyHandle);
+	return !Key.IsEmpty() && ExpandedRandomRangeKeys.Contains(Key);
 }
 
 void FDataAssetDetailsExtensionHandler::ToggleRandomRangeExpanded(const TSharedPtr<IPropertyHandle>& PropertyHandle)
@@ -90,7 +99,12 @@ void FDataAssetDetailsExtensionHandler::ToggleRandomRangeExpanded(const TSharedP
 		return;
 	}
 
-	const FString Key = DataAssetManager::DetailsExtensions::GetRandomRangeKey(*PropertyHandle);
+	const FString Key = DataAssetManager::DetailsExtensions::GetRandomRangeExpansionKey(*PropertyHandle);
+	if (Key.IsEmpty())
+	{
+		return;
+	}
+
 	if (ExpandedRandomRangeKeys.Contains(Key))
 	{
 		ExpandedRandomRangeKeys.Remove(Key);
@@ -228,8 +242,15 @@ TSharedRef<SWidget> FDataAssetDetailsExtensionHandler::MakeRandomRangeControls(c
 						})
 				]
 			]
+		]
+
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Center)
+		[
+			MakeRandomRangeResetButton(PropertyHandle)
 		];
-		/* clang-format on */
+	/* clang-format on */
 }
 
 TSharedRef<SWidget> FDataAssetDetailsExtensionHandler::MakeRandomizeButton(const TSharedPtr<IPropertyHandle>& PropertyHandle, const TWeakPtr<IPropertyUtilities>& WeakPropertyUtilities)
@@ -353,6 +374,7 @@ void FDataAssetDetailsExtensionHandler::ExtendWidgetRow(FDetailWidgetRow& InWidg
 		{
 			ExtraWidth += DataAssetManager::DetailsExtensions::RandomRangeToggleControlWidth;
 			ExtraWidth += DataAssetManager::DetailsExtensions::RandomRangeControlsWidth;
+			ExtraWidth += DataAssetManager::DetailsExtensions::RandomRangeResetControlWidth;
 		}
 		ExtraWidth += DataAssetManager::DetailsExtensions::RandomNumericControlWidth;
 	}
@@ -448,6 +470,53 @@ void FDataAssetDetailsExtensionHandler::ExtendWidgetRow(FDetailWidgetRow& InWidg
 		[
 			ValueContent
 		];
+	/* clang-format on */
+}
+
+bool FDataAssetDetailsExtensionHandler::HasRandomNumericRangeOverride(const TSharedPtr<IPropertyHandle>& PropertyHandle) const
+{
+	if (!PropertyHandle.IsValid())
+	{
+		return false;
+	}
+
+	const FRandomNumericRange* Range = RandomNumericRanges.Find(DataAssetManager::DetailsExtensions::GetRandomRangeKey(*PropertyHandle));
+	return Range && Range->bUserOverride;
+}
+
+void FDataAssetDetailsExtensionHandler::ResetRandomNumericRange(const TSharedPtr<IPropertyHandle>& PropertyHandle)
+{
+	if (PropertyHandle.IsValid())
+	{
+		RandomNumericRanges.Remove(DataAssetManager::DetailsExtensions::GetRandomRangeKey(*PropertyHandle));
+	}
+}
+
+TSharedRef<SWidget> FDataAssetDetailsExtensionHandler::MakeRandomRangeResetButton(const TSharedPtr<IPropertyHandle>& PropertyHandle)
+{
+	/* clang-format off */
+	return SNew(SBox)
+	.WidthOverride(DataAssetManager::DetailsExtensions::RandomRangeResetControlWidth)
+	[
+		SNew(SButton)
+		.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+		.ContentPadding(FMargin(1.0f))
+		.ToolTipText(LOCTEXT("ResetRandomRangeTooltip", "Reset the random range to current Project Settings and property clamp metadata"))
+		.IsEnabled_Lambda([this, PropertyHandle]()
+		{
+			return HasRandomNumericRangeOverride(PropertyHandle);
+		})
+		.OnClicked_Lambda([this, PropertyHandle]()
+		{
+			ResetRandomNumericRange(PropertyHandle);
+			return FReply::Handled();
+		})
+		[
+			SNew(SImage)
+			.Image(FAppStyle::GetBrush("PropertyWindow.DiffersFromDefault"))
+		]
+	];
+	/* clang-format on */
 }
 
 #undef LOCTEXT_NAMESPACE

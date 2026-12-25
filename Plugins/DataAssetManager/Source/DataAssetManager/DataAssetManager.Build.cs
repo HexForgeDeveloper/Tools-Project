@@ -34,6 +34,7 @@ public class DataAssetManager : ModuleRules
 			"DeveloperSettings",
 			"EditorScriptingUtilities",
 			"AssetManagerEditor",
+			"AssetTools",
 			"SourceControl",
 			"ClassViewer",
 			"ToolWidgets",

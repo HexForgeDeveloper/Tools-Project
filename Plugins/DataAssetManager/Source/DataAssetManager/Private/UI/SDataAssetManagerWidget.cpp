@@ -15,8 +15,29 @@
 #include "UI/SDataAssetTableRow.h"
 #include "DataAssetManager.h"
 #include "HAL/PlatformApplicationMisc.h"
-#include "SlateBasics.h"
-#include "SlateExtras.h"
+#include "Editor.h"
+#include "Subsystems/AssetEditorSubsystem.h"
+#include "Engine/DataAsset.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SComboButton.h"
+#include "Widgets/Input/SEditableText.h"
+#include "Widgets/Input/SMenuAnchor.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SSearchBox.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SSplitter.h"
+#include "Widgets/Layout/SSeparator.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SWindow.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/Notifications/SNotificationList.h"
+#include "Framework/Notifications/NotificationManager.h"
 #include "Widgets/Images/SLayeredImage.h"
 #include "Menu/DataAssetManagerMenu.h"
 #include "UObject/MetaData.h"
@@ -1359,13 +1380,15 @@ void SDataAssetManagerWidget::OnAssetAdded(const FAssetData& NewAssetData)
 {
 	const bool bHadSelection = !GetAssetListSelectedItem().IsEmpty();
 	RefreshAssetList();
-	if (!bHadSelection)
+	const bool bVisible = AssetManagerData.FilteredDataAssets.ContainsByPredicate([&NewAssetData](const TSharedPtr<FAssetData>& Asset)
+		{
+			return Asset.IsValid() && Asset->PackageName == NewAssetData.PackageName;
+		}
+	);
+
+	if (!bHadSelection && bVisible)
 	{
 		FocusOnNewlyAddedAsset(NewAssetData);
-	}
-	if (IConsoleManager::Get().FindConsoleVariable(TEXT("ShowDebugDataAssetManager"))->GetBool())
-	{
-		UE_LOG(SDataAssetManagerWidgetLog, Warning, TEXT("%s Call Delegate"), ANSI_TO_TCHAR(__FUNCTION__));
 	}
 }
 
