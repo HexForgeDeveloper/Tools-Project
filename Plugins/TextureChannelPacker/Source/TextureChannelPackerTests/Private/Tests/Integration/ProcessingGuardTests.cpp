@@ -13,7 +13,9 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerBufferLimitsTest, "TextureChannelPacker.Processing.BufferLimits",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Exercises exact allocation boundaries and extreme inputs without allocating large textures. */
+/**
+ * @brief Exercises exact allocation boundaries and extreme inputs without allocating large textures.
+ */
 bool FTexturePackerBufferLimitsTest::RunTest(const FString&)
 {
 	using TextureChannelPackerTexture::FProcessingGuard;
@@ -36,7 +38,9 @@ bool FTexturePackerBufferLimitsTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerReadCancellationTest, "TextureChannelPacker.Processing.CancelDuringRead",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Cancels inside source decoding, then decodes the same mip again to verify lock release. */
+/**
+ * @brief Cancels inside source decoding, then decodes the same mip again to verify lock release.
+ */
 bool FTexturePackerReadCancellationTest::RunTest(const FString&)
 {
 	using TextureChannelPackerTexture::FProcessingGuard;
@@ -66,7 +70,9 @@ bool FTexturePackerReadCancellationTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerWriteCancellationTest, "TextureChannelPacker.Processing.CancelDuringWrite",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Cancels in the output row loop and verifies that no package is saved. */
+/**
+ * @brief Cancels in the output row loop and verifies that no package is saved.
+ */
 bool FTexturePackerWriteCancellationTest::RunTest(const FString&)
 {
 	using TextureChannelPackerTexture::FProcessingGuard;
@@ -96,7 +102,9 @@ bool FTexturePackerWriteCancellationTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerUnpackCancellationTest, "TextureChannelPacker.Processing.CancelUnpackRollback",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Requests cancellation after the first Unpack save and verifies rollback of that saved output. */
+/**
+ * @brief Requests cancellation after the first Unpack save and verifies rollback of that saved output.
+ */
 bool FTexturePackerUnpackCancellationTest::RunTest(const FString&)
 {
 	using TextureChannelPackerTexture::FProcessingGuard;

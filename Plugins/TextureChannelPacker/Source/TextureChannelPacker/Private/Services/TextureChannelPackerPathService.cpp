@@ -9,7 +9,9 @@
 
 namespace TexturePathUtils
 {
-	/** @brief Tests a directory boundary rather than accepting similarly named sibling directories. */
+	/**
+	 * @brief Tests a directory boundary rather than accepting similarly named sibling directories.
+	 */
 	static bool IsWithin(const FString& Path, const FString& Root)
 	{
 		return Path.Equals(Root, ESearchCase::IgnoreCase) || Path.StartsWith(Root + TEXT("/"), ESearchCase::IgnoreCase);

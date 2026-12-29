@@ -6,7 +6,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Coordinates request resolution and persistent Pack, Repack, Copy and Unpack operations. */
+	/**
+	 * @brief Coordinates request resolution and persistent Pack, Repack, Copy and Unpack operations.
+	 */
 	class TEXTURECHANNELPACKER_API FTextureOperations final
 	{
 	public:
@@ -38,7 +40,9 @@ namespace TextureChannelPackerTexture
 		static FTextureChannelPackerResult ExecuteUnpack(const FTextureChannelPackerRequest& Request);
 
 	private:
-		/** @brief Removes only outputs created by this request; retains and reports assets whose cleanup failed. */
+		/**
+		 * @brief Removes only outputs created by this request; retains and reports assets whose cleanup failed.
+		 */
 		static void RollbackOutputs(FTextureChannelPackerResult& Result);
 	};
 } // namespace TextureChannelPackerTexture

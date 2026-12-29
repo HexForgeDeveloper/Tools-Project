@@ -6,7 +6,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Owns package creation, texture settings, registry notification and saving. */
+	/**
+	 * @brief Owns package creation, texture settings, registry notification and saving.
+	 */
 	class TEXTURECHANNELPACKER_API FTextureAssetWriter final
 	{
 	public:

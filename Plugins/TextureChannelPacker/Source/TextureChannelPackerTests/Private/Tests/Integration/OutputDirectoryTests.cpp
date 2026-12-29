@@ -15,7 +15,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerOutputDirectoryTest,
 	"TextureChannelPacker.Assets.BlockedOutputDirectory",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Exercises a real directory creation failure without failure injection or changing access permissions. */
+/**
+ * @brief Exercises a real directory creation failure without failure injection or changing access permissions.
+ */
 bool FTexturePackerOutputDirectoryTest::RunTest(const FString&)
 {
 	FTextureChannelPackerRequest Request;

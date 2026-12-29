@@ -15,7 +15,9 @@
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FTexturePackerSaveFailureTest, "TextureChannelPacker.Assets.SaveFailures",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Enumerates save rejection, successful rollback and a real read-only rollback failure. */
+/**
+ * @brief Enumerates save rejection, successful rollback and a real read-only rollback failure.
+ */
 void FTexturePackerSaveFailureTest::GetTests(TArray<FString>& Names, TArray<FString>& Parameters) const
 {
 	for (const TCHAR* Name : { TEXT("PackCleanup"), TEXT("UnpackRollback"), TEXT("RollbackDeleteFailure") })
@@ -25,7 +27,9 @@ void FTexturePackerSaveFailureTest::GetTests(TArray<FString>& Names, TArray<FStr
 	}
 }
 
-/** @brief Fails only saves owned by this test and verifies object, registry and file cleanup. */
+/**
+ * @brief Fails only saves owned by this test and verifies object, registry and file cleanup.
+ */
 bool FTexturePackerSaveFailureTest::RunTest(const FString& Parameter)
 {
 	using TextureChannelPackerTexture::FTextureAssetWriter;

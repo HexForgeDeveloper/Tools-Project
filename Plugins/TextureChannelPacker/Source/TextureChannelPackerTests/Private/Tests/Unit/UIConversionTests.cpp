@@ -6,7 +6,9 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerOptionConversionTest, "TextureChannelPacker.Conversions.SupportedOptions",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Verifies exact UI labels and round trips for every selectable option. */
+/**
+ * @brief Verifies exact UI labels and round trips for every selectable option.
+ */
 bool FTexturePackerOptionConversionTest::RunTest(const FString&)
 {
 	using F = FTextureChannelPackerUIConversions;
@@ -47,7 +49,9 @@ bool FTexturePackerOptionConversionTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerOptionFallbackTest, "TextureChannelPacker.Conversions.UnknownOptions",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Preserves fallback semantics for unknown labels and unsupported enum values. */
+/**
+ * @brief Preserves fallback semantics for unknown labels and unsupported enum values.
+ */
 bool FTexturePackerOptionFallbackTest::RunTest(const FString&)
 {
 	using F = FTextureChannelPackerUIConversions;
