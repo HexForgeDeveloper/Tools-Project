@@ -20,7 +20,7 @@ passing UI result. A rendered evidence image is saved to
 From the Tools-Project root on Windows with UE 5.5 installed:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File DevOps/Test-TextureChannelPacker.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File DevOps/Tests/Test-TextureChannelPacker.ps1
 ```
 
 For a standalone installed plugin, run the editor directly instead of using the
@@ -39,7 +39,7 @@ the editor modules have already been built. Reports and logs are written to a
 unique directory under `Saved/TextureChannelPackerTests`.
 
 This runner uses a real RHI with `-RenderOffscreen`. Do not add `-NullRHI`: it cannot
-verify Slate pixels. The general `DevOps/Test-Project.ps1` runner deliberately
+verify Slate pixels. The general `DevOps/Tests/Test-Project.ps1` runner deliberately
 excludes `.UI` tests and runs the remaining groups headlessly.
 
 Asset tests use unique package folders, check saved source bytes and clean up only

@@ -98,12 +98,12 @@ The plugins are also synchronized to the separate [Tools-Plugins](https://github
 The repository includes dedicated automation test modules and a project-wide test runner:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File DevOps/Test-Project.ps1
+powershell -ExecutionPolicy Bypass -File DevOps/Tests/Test-Project.ps1
 ```
 
 The script builds `ToolsProjectEditor`, discovers the supported headless test suites, runs them, and writes reports to `Saved/CI`.
 
-For local C++ static analysis, run `./DevOps/Analyze-Code.ps1 -Plugin ContentBrowserToolkit`.
+For local C++ static analysis, run `./DevOps/Analysis/Analyze-Code.ps1 -Plugin ContentBrowserToolkit`.
 See the [clang-tidy setup and report guide](Docs/StaticAnalysis.md) for LLVM requirements,
 file selection, and diagnostic exit status.
 
