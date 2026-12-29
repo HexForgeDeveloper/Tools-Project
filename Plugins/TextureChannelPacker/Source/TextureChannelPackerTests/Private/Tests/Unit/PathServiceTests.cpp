@@ -8,7 +8,10 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTextureChannelPackerValidPathsTest, "TextureChannelPacker.Paths.ValidDirectories",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Checks project root, nested, absolute and normalized destinations. @return True after recording assertions. */
+/**
+ * @brief Checks project root, nested, absolute and normalized destinations.
+ * @return True after recording assertions.
+ */
 bool FTextureChannelPackerValidPathsTest::RunTest(const FString&)
 {
     TestEqual(TEXT("Root remains valid"), FTextureChannelPackerPathService::NormalizeOutputPath(TEXT("/Game")), FString(TEXT("/Game")));
@@ -24,7 +27,10 @@ bool FTextureChannelPackerValidPathsTest::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTextureChannelPackerInvalidPathsTest, "TextureChannelPacker.Paths.InvalidDirectories",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Rejects prefix siblings, traversal, external roots and invalid names without creating assets. @return True after recording assertions. */
+/**
+ * @brief Rejects prefix siblings, traversal, external roots and invalid names without creating assets.
+ * @return True after recording assertions.
+ */
 bool FTextureChannelPackerInvalidPathsTest::RunTest(const FString&)
 {
     FString Content = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir());

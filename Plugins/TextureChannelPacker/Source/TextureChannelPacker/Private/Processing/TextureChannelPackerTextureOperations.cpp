@@ -24,6 +24,7 @@ namespace TextureChannelPackerTexture
 				Result.Message = FText::Format(LOCTEXT("UnpackRollbackFailed", "{0}\n{1}"), Result.Message, CleanupError);
 			}
 		}
+
 		Result.CreatedTextures = MoveTemp(Remaining);
 		Result.bSuccess = false;
 	}

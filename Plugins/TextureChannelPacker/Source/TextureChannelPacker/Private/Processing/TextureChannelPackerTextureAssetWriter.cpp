@@ -70,6 +70,7 @@ namespace TextureChannelPackerTexture
 		}
 
 		const FString PackageFileName = FPackageName::LongPackageNameToFilename(Package->GetName(), FPackageName::GetAssetPackageExtension());
+
 		// Reject an inaccessible destination before asking SavePackage to create temporary output files.
 		const FString Directory = FPaths::GetPath(PackageFileName);
 		if (!IFileManager::Get().DirectoryExists(*Directory) && (!IFileManager::Get().MakeDirectory(*Directory, true) || !IFileManager::Get().DirectoryExists(*Directory)))
@@ -77,6 +78,7 @@ namespace TextureChannelPackerTexture
 			OutError = FText::Format(LOCTEXT("OutputDirectoryFailed", "Could not create output directory: {0}"), FText::FromString(Directory));
 			return false;
 		}
+
 #if WITH_DEV_AUTOMATION_TESTS
 		if (ShouldFailSaveForTesting && ShouldFailSaveForTesting(Package->GetName()))
 		{
@@ -106,6 +108,7 @@ namespace TextureChannelPackerTexture
 		{
 			return nullptr;
 		}
+
 		FString PackageName;
 		FString UniqueAssetName;
 		if (!FTextureChannelPackerPathService::MakeUniqueAssetPackageName(OutputPackagePath, AssetName, PackageName, UniqueAssetName))
@@ -147,6 +150,7 @@ namespace TextureChannelPackerTexture
 		Texture->UpdateResource();
 		Texture->MarkPackageDirty();
 		Package->MarkPackageDirty();
+
 		if (FProcessingGuard::IsCancelled(OutError) || !SaveTexturePackage(Texture, OutError))
 		{
 			FText CleanupError;

@@ -8,7 +8,9 @@
 
 namespace TextureChannelPackerSettings
 {
-	/** @brief Builds one enabled built-in preset mapping, with an optional normalized byte constant. */
+	/**
+	 * @brief Builds one enabled built-in preset mapping, with an optional normalized byte constant.
+	 */
 	static FTextureChannelPackerPresetChannel MakeChannelPreset(const ETextureChannelPackerChannel SourceChannel, const ETextureChannelPackerChannel OutputChannel, const FString& SourcePattern, const FString& OutputSuffix, const bool bUseConstant = false, const uint8 ConstantValue = 0)
 	{
 		FTextureChannelPackerPresetChannel Channel;
@@ -20,6 +22,22 @@ namespace TextureChannelPackerSettings
 		Channel.ConstantValue = ConstantValue;
 		return Channel;
 	}
+
+	/**
+	 * @brief Builds a linear built-in preset with the given operation, compression and channel mappings.
+	 */
+	static FTextureChannelPackerPreset MakePreset(const FString& Name, const ETextureChannelPackerOperation Operation, const FString& OutputSuffix, const TextureCompressionSettings CompressionSettings, TArray<FTextureChannelPackerPresetChannel> Channels)
+	{
+		FTextureChannelPackerPreset Preset;
+		Preset.Name = Name;
+		Preset.Operation = Operation;
+		Preset.OutputSuffix = OutputSuffix;
+		Preset.OutputSettings.SourceFormat = ETextureChannelPackerOutputFormat::Auto;
+		Preset.OutputSettings.CompressionSettings = CompressionSettings;
+		Preset.OutputSettings.bSRGB = false;
+		Preset.Channels = MoveTemp(Channels);
+		return Preset;
+	}
 } // namespace TextureChannelPackerSettings
 
 UTextureChannelPackerSettings::UTextureChannelPackerSettings()
@@ -29,47 +47,31 @@ UTextureChannelPackerSettings::UTextureChannelPackerSettings()
 
 	if (Presets.Num() == 0)
 	{
-		FTextureChannelPackerPreset OrmPack;
-		OrmPack.Name = TEXT("Pack ORM");
-		OrmPack.Operation = ETextureChannelPackerOperation::Pack;
-		OrmPack.OutputSuffix = TEXT("_ORM");
-		OrmPack.OutputSettings.CompressionSettings = TC_Masks;
-		OrmPack.OutputSettings.bSRGB = false;
-		OrmPack.Channels = {
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Red, TEXT("_AO;_Occlusion;AmbientOcclusion"), TEXT("_AO")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Green, TEXT("_R;_Roughness;Roughness"), TEXT("_R")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Blue, TEXT("_M;_Metallic;Metallic"), TEXT("_M")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Alpha, ETextureChannelPackerChannel::Alpha, TEXT(""), TEXT("_A"), true, 255)
-		};
-		Presets.Add(OrmPack);
+		using TextureChannelPackerSettings::MakeChannelPreset;
+		using TextureChannelPackerSettings::MakePreset;
 
-		FTextureChannelPackerPreset OrmToRmo;
-		OrmToRmo.Name = TEXT("Repack ORM to RMO");
-		OrmToRmo.Operation = ETextureChannelPackerOperation::Repack;
-		OrmToRmo.OutputSuffix = TEXT("_RMO");
-		OrmToRmo.OutputSettings.CompressionSettings = TC_Masks;
-		OrmToRmo.OutputSettings.bSRGB = false;
-		OrmToRmo.Channels = {
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_R")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Green, TEXT("_ORM"), TEXT("_M")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Blue, TEXT("_ORM"), TEXT("_AO")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Alpha, ETextureChannelPackerChannel::Alpha, TEXT(""), TEXT("_A"), true, 255)
-		};
-		Presets.Add(OrmToRmo);
+		Presets.Add(MakePreset(TEXT("Pack ORM"), ETextureChannelPackerOperation::Pack, TEXT("_ORM"), TC_Masks,
+		{
+			MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Red, TEXT("_AO;_Occlusion;AmbientOcclusion"), TEXT("_AO")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Green, TEXT("_R;_Roughness;Roughness"), TEXT("_R")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Blue, TEXT("_M;_Metallic;Metallic"), TEXT("_M")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Alpha, ETextureChannelPackerChannel::Alpha, TEXT(""), TEXT("_A"), true, 255)
+		}));
 
-		FTextureChannelPackerPreset UnpackOrm;
-		UnpackOrm.Name = TEXT("Unpack ORM");
-		UnpackOrm.Operation = ETextureChannelPackerOperation::Unpack;
-		UnpackOrm.OutputSuffix = TEXT("");
-		UnpackOrm.OutputSettings.SourceFormat = ETextureChannelPackerOutputFormat::Auto;
-		UnpackOrm.OutputSettings.CompressionSettings = TC_Grayscale;
-		UnpackOrm.OutputSettings.bSRGB = false;
-		UnpackOrm.Channels = {
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_AO")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_R")),
-			TextureChannelPackerSettings::MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_M"))
-		};
-		Presets.Add(UnpackOrm);
+		Presets.Add(MakePreset(TEXT("Repack ORM to RMO"), ETextureChannelPackerOperation::Repack, TEXT("_RMO"), TC_Masks,
+		{
+			MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_R")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Green, TEXT("_ORM"), TEXT("_M")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Blue, TEXT("_ORM"), TEXT("_AO")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Alpha, ETextureChannelPackerChannel::Alpha, TEXT(""), TEXT("_A"), true, 255)
+		}));
+
+		Presets.Add(MakePreset(TEXT("Unpack ORM"), ETextureChannelPackerOperation::Unpack, TEXT(""), TC_Grayscale,
+		{
+			MakeChannelPreset(ETextureChannelPackerChannel::Red, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_AO")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Green, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_R")),
+			MakeChannelPreset(ETextureChannelPackerChannel::Blue, ETextureChannelPackerChannel::Red, TEXT("_ORM"), TEXT("_M"))
+		}));
 	}
 }
 
@@ -120,6 +122,7 @@ bool UTextureChannelPackerSettings::SavePreset(const FTextureChannelPackerPreset
 
 	const FString Filename = SpecificFileLocation.IsEmpty() ? GetDefaultConfigFilename() : SpecificFileLocation;
 	bool bSaved = TryUpdateDefaultConfigFile(Filename, false);
+
 	// The engine helper does not propagate all write failures; verify the serialized values on disk.
 	FConfigFile WrittenConfig;
 	TArray<FString> WrittenPresets;

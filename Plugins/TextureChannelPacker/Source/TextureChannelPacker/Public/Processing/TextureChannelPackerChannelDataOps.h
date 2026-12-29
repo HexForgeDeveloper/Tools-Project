@@ -7,7 +7,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Scalar channel storage, sampling and output format policies; independent of asset persistence. */
+	/**
+	 * @brief Scalar channel storage, sampling and output format policies; independent of asset persistence.
+	 */
 	class TEXTURECHANNELPACKER_API FChannelDataOps final
 	{
 	public:

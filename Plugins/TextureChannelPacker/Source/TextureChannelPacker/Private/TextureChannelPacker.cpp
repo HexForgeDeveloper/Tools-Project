@@ -37,7 +37,9 @@ void FTextureChannelPackerModule::ShutdownModule()
 	}
 }
 
-/** @brief Opens a modeless tool owned by the editor so Content Browser interaction does not cover it. */
+/**
+ * @brief Opens a modeless tool owned by the editor so Content Browser interaction does not cover it.
+ */
 void FTextureChannelPackerModule::OpenPluginWindow()
 {
 	if (TSharedPtr<SWindow> ExistingWindow = ToolWindow.Pin())

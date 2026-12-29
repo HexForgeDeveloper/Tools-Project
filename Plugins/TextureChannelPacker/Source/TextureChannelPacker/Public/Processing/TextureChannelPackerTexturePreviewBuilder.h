@@ -6,7 +6,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Builds transient display textures without creating persistent assets. */
+	/**
+	 * @brief Builds transient display textures without creating persistent assets.
+	 */
 	class TEXTURECHANNELPACKER_API FTexturePreviewBuilder final
 	{
 	public:
