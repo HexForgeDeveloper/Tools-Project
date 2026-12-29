@@ -115,7 +115,7 @@ The project-wide runner builds the editor and verifies the selected headless tes
 from all nine plugin groups. Run from the repository root with an explicit engine:
 
 ```powershell
-./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
 ```
 
 For branch `5.5`, pass its UE 5.5 installation to `-EngineRoot` and omit the
@@ -144,7 +144,7 @@ if **publish** is enabled. Pull requests do not publish; pushes to `main` do not
 start plugin synchronization. A matching self-hosted Windows runner must be online.
 See [CI setup and commands](DevOps/README.md#ue-58-validation-and-synchronization).
 
-For local C++ static analysis, run `./DevOps/Analyze-Code.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -Plugin ContentBrowserToolkit`.
+For local C++ static analysis, run `./DevOps/Analysis/Analyze-Code.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -Plugin ContentBrowserToolkit`.
 See the [clang-tidy setup and report guide](Docs/StaticAnalysis.md) for LLVM requirements,
 file selection, and diagnostic exit status.
 

@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         env:
           UE_ROOT: ${{ vars.UE_ROOT }}
-        run: ./DevOps/Test-Project.ps1
+        run: ./DevOps/Tests/Test-Project.ps1
       - name: Upload validation reports
         if: always()
         uses: actions/upload-artifact@v6
@@ -61,7 +61,7 @@ jobs:
           path: release
       - name: Synchronize plugin directories
         shell: bash
-        run: bash source/DevOps/Sync-Plugins.sh source release
+        run: bash source/DevOps/Sync/Sync-Plugins.sh source release
       - name: Commit and push changes
         working-directory: release
         shell: bash

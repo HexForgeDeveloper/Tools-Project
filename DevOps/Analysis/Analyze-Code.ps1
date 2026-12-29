@@ -28,7 +28,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$projectRoot = Split-Path -Parent $PSScriptRoot
+$projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $project = Join-Path $projectRoot 'ToolsProject.uproject'
 $config = Join-Path $projectRoot '.clang-tidy'
 if (-not $EngineRoot) { $EngineRoot = 'C:\Program Files\Epic Games\UE_5.5' }

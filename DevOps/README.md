@@ -2,10 +2,10 @@
 
 ## Build and automation tests
 
-`Test-Project.ps1` builds `ToolsProjectEditor` for Win64 Development and runs headless tests from the nine existing plugin automation groups with NullRHI. Test names containing `.UI` and WireBundle Material tests are excluded because they can require native editor windows; these scenarios require a separate run with rendering. A missing report, missing selected test, unsuccessful test, or build error fails validation. Reports and logs are written to a unique directory under `Saved/CI`.
+`Tests/Test-Project.ps1` builds `ToolsProjectEditor` for Win64 Development and runs headless tests from the nine existing plugin automation groups with NullRHI. Test names containing `.UI` and WireBundle Material tests are excluded because they can require native editor windows; these scenarios require a separate run with rendering. A missing report, missing selected test, unsuccessful test, or build error fails validation. Reports and logs are written to a unique directory under `Saved/CI`.
 
 ```powershell
-.\DevOps\Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.5'
+.\DevOps\Tests\Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.5'
 ```
 
 The `Sync plugins` workflow requires a dedicated Windows x64 self-hosted runner with the custom label `unreal-5.5`, PowerShell 7 (`pwsh`), Git, UE 5.5, Visual Studio C++ tools, and the Windows SDK. Register the runner through repository Settings > Actions > Runners > New self-hosted runner. Keep it online for validation jobs. Set the repository Actions variable `UE_ROOT` if the engine is outside `C:\Program Files\Epic Games\UE_5.5`.
@@ -18,12 +18,12 @@ plugin changes. Other engine versions need a separate explicit branch mapping.
 
 ## Formatting
 
-Double-click `Format-Code.bat` or run it from a terminal. It launches the companion PowerShell script with a process-local execution policy; no administrator rights or permanent policy change is needed. The window stays open to show the result. Set `FORMAT_CODE_NO_PAUSE=1` to disable the pause for automation.
+Double-click `Formatting/Format-Code.bat` or run it from a terminal. It launches the companion PowerShell script with a process-local execution policy; no administrator rights or permanent policy change is needed. The window stays open to show the result. Set `FORMAT_CODE_NO_PAUSE=1` to disable the pause for automation.
 
 Run from PowerShell (any working directory):
 
 ```powershell
-& C:\Git\Tools-Project\DevOps\Format-Code.bat
+& C:\Git\Tools-Project\DevOps\Formatting\Format-Code.bat
 ```
 
 The script modifies C/C++ source and header files throughout the project using the root `.clang-format`. Generated, build, cache, and ThirdParty directories are excluded. Symbolic links and junctions are not followed. C#, JSON, and Unreal assets are not formatted.
@@ -31,13 +31,13 @@ The script modifies C/C++ source and header files throughout the project using t
 Check without modifying files (a failed check returns an error):
 
 ```powershell
-.\DevOps\Format-Code.ps1 -Check
+.\DevOps\Formatting\Format-Code.ps1 -Check
 ```
 
 The formatter is discovered through PATH or Visual Studio Installer. To select a specific LLVM version:
 
 ```powershell
-.\DevOps\Format-Code.ps1 -ClangFormatPath 'C:\Program Files\LLVM\bin\clang-format.exe'
+.\DevOps\Formatting\Format-Code.ps1 -ClangFormatPath 'C:\Program Files\LLVM\bin\clang-format.exe'
 ```
 
 Use the same clang-format version across the team for consistent results. Review the Git diff after formatting.
@@ -57,12 +57,12 @@ The production module has no dependency on the test module. CI retains the
 
 ## Interactive cleanup
 
-Double-click `Clean-Project.bat`. Quick cleanup removes project and source-plugin
+Double-click `Cleanup/Clean-Project.bat`. Quick cleanup removes project and source-plugin
 `Intermediate` and `Binaries`. Deep cleanup also removes `.vs` and solution files,
 then asks whether to keep `Saved` and the project `DerivedDataCache` (default: keep).
 Nested plugins are supported; binaries of plugins without sources are preserved.
 The script lists selected paths and requires typing `DELETE` before removal.
-Use `./DevOps/Clean-Project.ps1 -WhatIf` to preview without deleting anything.
+Use `./DevOps/Cleanup/Clean-Project.ps1 -WhatIf` to preview without deleting anything.
 Close project editors and builds first. Links and junctions in deletion paths are
 rejected. `Content`, `Source`, `Config`, `Build` and global engine caches are not targets.
 After cleanup, regenerate project files and rebuild. Set `CLEAN_PROJECT_NO_PAUSE=1`
@@ -88,7 +88,7 @@ local installation. The compiler is explicit because a fresh CI checkout has no 
 Saved/UnrealBuildTool configuration. Select a toolchain installed on the runner.
 
 ```powershell
-./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.50.35717'
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.50.35717'
 ```
 
 Missing or failed tests fail validation. The step exposes its unique report directory

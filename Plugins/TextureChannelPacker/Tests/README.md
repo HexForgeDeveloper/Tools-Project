@@ -20,8 +20,8 @@ passing UI result. A rendered evidence image is saved to
 From the Tools-Project root on branch `main` or `5.8`, with UE 5.8 installed on Windows:
 
 ```powershell
-./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
-./DevOps/Test-TextureChannelPacker.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -SkipBuild
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Tests/Test-TextureChannelPacker.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -SkipBuild
 ```
 
 The first command builds the editor with the verified UE 5.8 toolchain and runs
@@ -47,7 +47,7 @@ the editor modules have already been built. Reports and logs are written to a
 unique directory under `Saved/TextureChannelPackerTests`.
 
 This runner uses a real RHI with `-RenderOffscreen`. Do not add `-NullRHI`: it cannot
-verify Slate pixels. The general `DevOps/Test-Project.ps1` runner deliberately
+verify Slate pixels. The general `DevOps/Tests/Test-Project.ps1` runner deliberately
 excludes `.UI` tests and runs the remaining groups headlessly.
 
 Asset tests use unique package folders, check saved source bytes and clean up only

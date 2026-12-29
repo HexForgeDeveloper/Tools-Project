@@ -664,7 +664,7 @@ under `WITH_DEV_AUTOMATION_TESTS`; the other eight plugins use separate test mod
 Run from the Tools-Project root on branch `main` or `5.8`:
 
 ```powershell
-./DevOps/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
 ```
 
 For branch `5.5`, select its UE 5.5 installation explicitly and omit the 5.8-specific

@@ -50,7 +50,7 @@ jobs:
         env:
           ENGINE_ROOT: ${{ vars.UE_ROOT_5_8 || 'C:\Program Files\Epic Games\UE_5.8' }}
           COMPILER_VERSION: ${{ vars.UE58_MSVC_VERSION || '14.50.35717' }}
-        run: ./DevOps/Test-Project.ps1 -EngineRoot $env:ENGINE_ROOT -CompilerVersion $env:COMPILER_VERSION
+        run: ./DevOps/Tests/Test-Project.ps1 -EngineRoot $env:ENGINE_ROOT -CompilerVersion $env:COMPILER_VERSION
       - name: Upload validation reports
         if: always() && steps.validation.outputs.report-path != ''
         uses: actions/upload-artifact@v6
@@ -81,7 +81,7 @@ jobs:
           ssh-key: ${{ secrets.TOOLS_PLUGINS_DEPLOY_KEY }}
           path: destination
       - name: Synchronize plugins
-        run: bash source/DevOps/Sync-Plugins.sh source destination
+        run: bash source/DevOps/Sync/Sync-Plugins.sh source destination
       - name: Commit changed payloads to UE 5.8 only
         working-directory: destination
         env:

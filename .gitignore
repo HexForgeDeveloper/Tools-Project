@@ -69,10 +69,10 @@ Build/*/**
 Saved/*
 /Content/__TextureChannelPackerTests/
 
-# DevOps tools pending local validation
-/DevOps/Generate-ProjectFiles.bat
-/DevOps/Generate-ProjectFiles.ps1
-/DevOps/Tests/
+# Third-party reference test utilities remain local; project-owned test scripts are tracked
+/DevOps/Tests/*
+!/DevOps/Tests/Test-Project.ps1
+!/DevOps/Tests/Test-TextureChannelPacker.ps1
 
 # Compiled source files for the engine to use
 Intermediate/*

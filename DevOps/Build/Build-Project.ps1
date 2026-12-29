@@ -39,7 +39,7 @@ $TargetName = "ToolsProjectEditor"
 $Platform = "Win64"
 
 # Project paths
-$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$ProjectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $ProjectFile = Join-Path $ProjectRoot "$ProjectName.uproject"
 $LogDirectory = Join-Path $ProjectRoot "Saved\BuildLogs"
 $BuildScriptPath = "Engine\Build\BatchFiles\Build.bat"

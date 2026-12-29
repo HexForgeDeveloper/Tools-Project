@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([switch]$WhatIf)
 $ErrorActionPreference = 'Stop'
-$root = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+$root = [IO.Path]::GetFullPath((Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
 if (-not (Test-Path -LiteralPath (Join-Path $root 'ToolsProject.uproject'))) { throw 'Project descriptor not found.' }
 
 function Test-PlainPath([string]$Path) {
