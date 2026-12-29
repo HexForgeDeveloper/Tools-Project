@@ -4,7 +4,8 @@
 
 #include "Search/ActorSearchService.h"
 #include "Application/ThrottleManager.h"
-
+#include "Framework/Application/SlateApplication.h"
+#include "Input/Events.h"
 #include "Editor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Blueprint.h"
@@ -18,13 +19,14 @@
 #include "SLevelViewport.h"
 #include "Styling/AppStyle.h"
 #include "Subsystems/AssetEditorSubsystem.h"
-
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SComboBox.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SSeparator.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SWindow.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/SlateIconFinder.h"
 
@@ -37,7 +39,8 @@ namespace IntelligentViewport
 	{
 		TArray<UObject*> Assets;
 		TMap<UStaticMesh*, TArray<FString>> MeshComponentNames;
-		if (UBlueprint* Blueprint = Cast<UBlueprint>(Actor.GetClass()->ClassGeneratedBy); Blueprint && Blueprint->IsAsset())
+		UBlueprint* Blueprint = Cast<UBlueprint>(Actor.GetClass()->ClassGeneratedBy); 
+		if (Blueprint && Blueprint->IsAsset())
 		{
 			Assets.Add(Blueprint);
 		}
@@ -46,7 +49,8 @@ namespace IntelligentViewport
 		Actor.GetComponents(Components);
 		for (const UStaticMeshComponent* Component : Components)
 		{
-			if (UStaticMesh* Mesh = Component->GetStaticMesh(); Mesh && Mesh->IsAsset())
+			UStaticMesh* Mesh = Component->GetStaticMesh();
+			if (Mesh && Mesh->IsAsset())
 			{
 				Assets.AddUnique(Mesh);
 				MeshComponentNames.FindOrAdd(Mesh).AddUnique(Component->GetName());
@@ -65,10 +69,8 @@ namespace IntelligentViewport
 		{
 			if (UStaticMesh* Mesh = Cast<UStaticMesh>(Asset))
 			{
-				const FText ComponentNames = FText::FromString(
-					FString::Join(MeshComponentNames.FindChecked(Mesh), TEXT(", ")));
-				Menu.BeginSection(NAME_None,
-					FText::Format(LOCTEXT("ActorMeshSection", "Static Mesh ({0})"), ComponentNames));
+				const FText ComponentNames = FText::FromString(FString::Join(MeshComponentNames.FindChecked(Mesh), TEXT(", ")));
+				Menu.BeginSection(NAME_None, FText::Format(LOCTEXT("ActorMeshSection", "Static Mesh ({0})"), ComponentNames));
 			}
 			else
 			{
@@ -104,6 +106,7 @@ namespace IntelligentViewport
 			}
 			Menu.EndSection();
 		}
+
 		return Menu.MakeWidget();
 	}
 }
@@ -120,6 +123,7 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 		EActorSearchField::ComponentName,
 		EActorSearchField::Material
 	};
+
 	for (const EActorSearchField Field : Fields)
 	{
 		FieldOptions.Add(MakeShared<EActorSearchField>(Field));
@@ -275,10 +279,10 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 				]
 
 				+ SVerticalBox::Slot()
-				.AutoHeight()
+				.FillHeight(1.0f)
 				[
 					SNew(SBox)
-					.HeightOverride(240.0f)
+					.HeightOverride_Lambda([this] { return FOptionalSize(ResultsHeight); })
 					[
 						SAssignNew(ResultList, SListView<FResultItem>)
 						.ListItemsSource(&Results)
@@ -336,10 +340,105 @@ void SActorSearchPanel::Construct(const FArguments& InArgs)
 						.OnClicked(this, &SActorSearchPanel::ApplySelection, ESelectionOperation::Remove)
 					]
 				]
+
+				+ SVerticalBox::Slot()
+				.AutoHeight()
+				.Padding(0.0f, 4.0f, 0.0f, 0.0f)
+				[
+					SNew(SBorder)
+					.BorderImage(FAppStyle::GetBrush("NoBorder"))
+					.Padding(0.0f)
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.Cursor(EMouseCursor::ResizeUpDown)
+					.ToolTipText(LOCTEXT("ResizeResults", "Drag to resize the search results."))
+					.OnMouseButtonDown(this, &SActorSearchPanel::BeginResultsResize)
+					[
+						SNew(SBox)
+						.WidthOverride(28.0f)
+						.HeightOverride(7.0f)
+						.VAlign(VAlign_Center)
+						[
+							SNew(SSeparator)
+						]
+					]
+				]
 			]
 		]
 	];
 	// clang-format on
+}
+
+FReply SActorSearchPanel::BeginResultsResize(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !SourceViewport.IsValid())
+	{
+		return FReply::Unhandled();
+	}
+
+	ResizeStartScreenPosition = Event.GetScreenSpacePosition();
+	ResizeStartResultsHeight = ResultsHeight;
+	bResizingResults = true;
+	return FReply::Handled().CaptureMouse(AsShared());
+}
+
+FReply SActorSearchPanel::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!bResizingResults)
+	{
+		return SCompoundWidget::OnMouseMove(Geometry, Event);
+	}
+
+	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
+	if (!Viewport)
+	{
+		bResizingResults = false;
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+
+	const FGeometry& ViewportGeometry = Viewport->GetTickSpaceGeometry();
+	const FVector2D ViewportSize = ViewportGeometry.GetLocalSize();
+	if (ViewportSize.Y > 0.0)
+	{
+		const FVector2D ViewportBottom = ViewportGeometry.LocalToAbsolute(FVector2D(0.0, ViewportSize.Y));
+		const double ArrangedListHeight = ResultList->GetTickSpaceGeometry().GetLocalSize().Y;
+		const double FixedPanelHeight = FMath::Max(0.0, Geometry.GetLocalSize().Y - ArrangedListHeight);
+		constexpr double BottomInset = 8.0;
+		double AvailablePanelHeight = Geometry.AbsoluteToLocal(ViewportBottom).Y - BottomInset;
+
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const TSharedPtr<SWindow> PopupWindow = Slate.FindWidgetWindow(AsShared());
+		if (PopupWindow && PopupWindow != Slate.FindWidgetWindow(Viewport.ToSharedRef()))
+		{
+			// Slate's menu stack caps standalone popup windows at 80% of the monitor work area.
+			const FSlateRect WorkArea = Slate.GetWorkArea(PopupWindow->GetClientRectInScreen());
+			constexpr double MenuScreenHeightFraction = 0.8;
+			const double PopupLimit = Geometry.AbsoluteToLocal(Geometry.LocalToAbsolute(FVector2D::ZeroVector) + FVector2D(0.0, WorkArea.GetSize().Y * MenuScreenHeightFraction)).Y - BottomInset;
+			AvailablePanelHeight = FMath::Min(AvailablePanelHeight, PopupLimit);
+		}
+
+		const double MaxResultsHeight = FMath::Max(static_cast<double>(MinResultsHeight), AvailablePanelHeight - FixedPanelHeight);
+		const double DeltaY = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).Y - Geometry.AbsoluteToLocal(ResizeStartScreenPosition).Y;
+		ResultsHeight = static_cast<float>(FMath::Clamp(ResizeStartResultsHeight + DeltaY, static_cast<double>(MinResultsHeight), MaxResultsHeight));
+	}
+
+	return FReply::Handled();
+}
+
+FReply SActorSearchPanel::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (bResizingResults && Event.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		bResizingResults = false;
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+	return SCompoundWidget::OnMouseButtonUp(Geometry, Event);
+}
+
+void SActorSearchPanel::OnMouseCaptureLost(const FCaptureLostEvent& Event)
+{
+	bResizingResults = false;
+	SCompoundWidget::OnMouseCaptureLost(Event);
 }
 
 FText SActorSearchPanel::GetFieldLabel(const EActorSearchField Field)
@@ -467,8 +566,7 @@ TSharedRef<ITableRow> SActorSearchPanel::GenerateRow(FResultItem Item, const TSh
 			{
 				const AActor* Actor = Item->Actor.Get();
 
-				return Actor ? FText::FromString(Actor->GetActorLabel())
-					: LOCTEXT("Unavailable", "Actor unavailable");
+				return Actor ? FText::FromString(Actor->GetActorLabel()) : LOCTEXT("Unavailable", "Actor unavailable");
 			})
 		]
 
@@ -493,17 +591,18 @@ bool SActorSearchPanel::CanApplySelection() const
 	}
 
 	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
-
 	if (!IsValid(World) || World->WorldType != EWorldType::Editor)
 	{
 		return false;
 	}
 
-	return Results.ContainsByPredicate([World](const FResultItem& Item)
-		{
-			const AActor* Actor = Item->Actor.Get();
-			return Actor && Actor->GetWorld() == World;
-		});
+	const bool bHasResultInWorld = Results.ContainsByPredicate([World](const FResultItem& Item)
+	{
+		const AActor* Actor = Item->Actor.Get();
+		return Actor && Actor->GetWorld() == World;
+	});
+
+	return bHasResultInWorld;
 }
 
 FReply SActorSearchPanel::ApplySelection(const ESelectionOperation Operation)
@@ -551,13 +650,14 @@ bool SActorSearchPanel::CanApplySelectedRows() const
 		return false;
 	}
 	
-	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
-	
-	return ResultList->GetSelectedItems().ContainsByPredicate([World](const FResultItem& Item)
-		{
-			const AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
-			return IsValid(Actor) && Actor->GetWorld() == World;
-		});
+	const UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+	const bool bHasSelectedItemsInWorld = ResultList->GetSelectedItems().ContainsByPredicate([World](const FResultItem& Item)
+	{
+		const AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
+		return IsValid(Actor) && Actor->GetWorld() == World;
+	});
+
+	return bHasSelectedItemsInWorld;
 }
 
 FReply SActorSearchPanel::SelectAllResults()
@@ -575,13 +675,12 @@ FReply SActorSearchPanel::ApplySelectionToItems(ESelectionOperation Operation, c
 	}
 
 	const TSharedPtr<SLevelViewport> Viewport = SourceViewport.Pin();
-
 	if (!Viewport.IsValid())
 	{
 		return FReply::Handled();
 	}
 
-	UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
+	const UWorld* World = Viewport->GetLevelViewportClient().GetWorld();
 	USelection* Selection = GEditor->GetSelectedActors();
 
 	if (!Selection)
@@ -591,12 +690,11 @@ FReply SActorSearchPanel::ApplySelectionToItems(ESelectionOperation Operation, c
 
 	// Validate before clearing the existing scene selection.
 	TArray<TWeakObjectPtr<AActor>> Actors;
-
 	for (const FResultItem& Item : Items)
 	{
 		AActor* Actor = Item.IsValid() ? Item->Actor.Get() : nullptr;
-
-		if (IsValid(Actor) && Actor->GetWorld() == World)
+		const bool bShouldIncludeActor = IsValid(Actor) && Actor->GetWorld() == World && (Operation != ESelectionOperation::Replace || GEditor->CanSelectActor(Actor, true));
+		if (bShouldIncludeActor)
 		{
 			Actors.AddUnique(TWeakObjectPtr<AActor>(Actor));
 		}
@@ -607,8 +705,7 @@ FReply SActorSearchPanel::ApplySelectionToItems(ESelectionOperation Operation, c
 		return FReply::Handled();
 	}
 
-	const FScopedTransaction Transaction(
-		LOCTEXT("SelectionTransaction", "Select Actor Search Results"));
+	const FScopedTransaction Transaction( LOCTEXT("SelectionTransaction", "Select Actor Search Results"));
 
 	Selection->Modify();
 	Selection->BeginBatchSelectOperation();
@@ -618,9 +715,7 @@ FReply SActorSearchPanel::ApplySelectionToItems(ESelectionOperation Operation, c
 		GEditor->SelectNone(false, true);
 	}
 
-	const bool bSelect =
-		Operation != ESelectionOperation::Remove;
-
+	const bool bSelect = Operation != ESelectionOperation::Remove;
 	for (const TWeakObjectPtr<AActor>& WeakActor : Actors)
 	{
 		if (AActor* Actor = WeakActor.Get())
@@ -657,7 +752,6 @@ EActiveTimerReturnType SActorSearchPanel::UpdateFocusTransition(double CurrentTi
 	return EActiveTimerReturnType::Stop;
 }
 
-
 TSharedPtr<SWidget> SActorSearchPanel::OpenAssetContextMenu()
 {
 	const TArray<FResultItem> Selection = ResultList->GetSelectedItems();
@@ -670,7 +764,6 @@ TSharedPtr<SWidget> SActorSearchPanel::OpenAssetContextMenu()
 	}
 	return nullptr;
 }
-
 
 void SActorSearchPanel::FocusActor(FResultItem Item)
 {

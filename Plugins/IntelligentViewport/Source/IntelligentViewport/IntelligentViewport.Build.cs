@@ -18,6 +18,7 @@ public class IntelligentViewport : ModuleRules
             "SlateCore",
             "ToolMenus",
             "InputCore",
+            "PropertyEditor",
         });
     }
 }
