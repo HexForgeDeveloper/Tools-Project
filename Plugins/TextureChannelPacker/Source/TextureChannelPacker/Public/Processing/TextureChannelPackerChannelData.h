@@ -6,7 +6,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Numeric precision used by scalar channel storage. */
+	/**
+	 * @brief Numeric precision used by scalar channel storage.
+	 */
 	enum class EChannelValueType : uint8
 	{
 		UInt8,
@@ -15,8 +17,10 @@ namespace TextureChannelPackerTexture
 		Float32
 	};
 
-	/** @brief Dense scalar samples and their dimensions; integers use their full unsigned range. */
-	struct TEXTURECHANNELPACKER_API FChannelData
+	/**
+	 * @brief Dense scalar samples and their dimensions; integers use their full unsigned range.
+	 */
+	struct TEXTURECHANNELPACKER_API FChannelData final
 	{
 		int32 Width = 0;
 		int32 Height = 0;
@@ -24,8 +28,10 @@ namespace TextureChannelPackerTexture
 		TArray<uint8> Values;
 	};
 
-	/** @brief Output component backed by source samples, a constant or an implicit default. */
-	struct TEXTURECHANNELPACKER_API FResolvedOutputChannel
+	/**
+	 * @brief Output component backed by source samples, a constant or an implicit default.
+	 */
+	struct TEXTURECHANNELPACKER_API FResolvedOutputChannel final
 	{
 		ETextureChannelPackerChannel OutputChannel = ETextureChannelPackerChannel::Red;
 		bool bHasData = false;

@@ -1491,7 +1491,9 @@ void STextureChannelPackerWidget::ShowNotification(const FText& Message, const b
 	}
 }
 
-/** @brief Regenerates preview data and invalidates image layout after changing the brush in place. */
+/**
+ * @brief Regenerates preview data and invalidates image layout after changing the brush in place.
+ */
 void STextureChannelPackerWidget::RefreshPreview()
 {
 	const FTextureChannelPackerPreviewResult Result =

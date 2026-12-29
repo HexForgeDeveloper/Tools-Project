@@ -24,7 +24,10 @@ bool FTexturePackerWaitForRender::Update()
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTextureChannelPackerRenderedPreviewTest, "TextureChannelPacker.UI.RenderedPreview",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Verifies actual Slate screenshot pixels after the Preview button handler runs. @return True when queued. */
+/**
+ * @brief Verifies actual Slate screenshot pixels after the Preview button handler runs.
+ * @return True when queued.
+ */
 bool FTextureChannelPackerRenderedPreviewTest::RunTest(const FString&)
 {
 	if (GUsingNullRHI)

@@ -68,15 +68,23 @@ namespace TextureChannelPackerTexture
 		{
 			case TSF_G8:
 			case TSF_BGRA8:
+			{
 				return UnitDoubleToByte(Value) / 255.0;
+			}
 			case TSF_G16:
 			case TSF_RGBA16:
+			{
 				return FMath::Clamp(FMath::RoundToInt(Value * 65535.0), 0, 65535) / 65535.0;
+			}
 			case TSF_R16F:
 			case TSF_RGBA16F:
+			{
 				return FFloat16(static_cast<float>(Value)).GetFloat();
+			}
 			default:
+			{
 				return static_cast<float>(Value);
+			}
 		}
 	}
 

@@ -10,7 +10,9 @@
 
 namespace TexturePackerAssetTests
 {
-	/** @brief Removes only the unique packages created by this test, including registry entries and files. */
+	/**
+	 * @brief Removes only the unique packages created by this test, including registry entries and files.
+	 */
 	static void Cleanup(const TArray<TWeakObjectPtr<UTexture2D>>& Textures, FAutomationTestBase& Test)
 	{
 		for (const auto& WeakTexture : Textures)
@@ -30,7 +32,9 @@ namespace TexturePackerAssetTests
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FTexturePackerAssetOperationTest, "TextureChannelPacker.Assets.PackingOperations",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Enumerates persistent packing operation entry points. */
+/**
+ * @brief Enumerates persistent packing operation entry points.
+ */
 void FTexturePackerAssetOperationTest::GetTests(TArray<FString>& Names, TArray<FString>& Parameters) const
 {
 	for (const TCHAR* Name : { TEXT("Pack"), TEXT("Repack"), TEXT("Copy") })
@@ -40,7 +44,9 @@ void FTexturePackerAssetOperationTest::GetTests(TArray<FString>& Names, TArray<F
 	}
 }
 
-/** @brief Checks real saved packages, mapped source bytes, unique naming and unchanged inputs. */
+/**
+ * @brief Checks real saved packages, mapped source bytes, unique naming and unchanged inputs.
+ */
 bool FTexturePackerAssetOperationTest::RunTest(const FString& Parameter)
 {
 	UTexture2D* Source = NewObject<UTexture2D>();
@@ -108,7 +114,9 @@ bool FTexturePackerAssetOperationTest::RunTest(const FString& Parameter)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTexturePackerUnpackAssetsTest, "TextureChannelPacker.Assets.UnpackEnabledOutputs",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Checks that Unpack saves only enabled channels with grayscale source bytes and independent names. */
+/**
+ * @brief Checks that Unpack saves only enabled channels with grayscale source bytes and independent names.
+ */
 bool FTexturePackerUnpackAssetsTest::RunTest(const FString&)
 {
 	UTexture2D* Source = NewObject<UTexture2D>();
@@ -144,7 +152,9 @@ bool FTexturePackerUnpackAssetsTest::RunTest(const FString&)
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FTexturePackerOutputFormatsTest, "TextureChannelPacker.Assets.OutputFormats",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
-/** @brief Enumerates every explicitly selectable output source format. */
+/**
+ * @brief Enumerates every explicitly selectable output source format.
+ */
 void FTexturePackerOutputFormatsTest::GetTests(TArray<FString>& Names, TArray<FString>& Parameters) const
 {
 	const TCHAR* Formats[] = { TEXT("G8"), TEXT("G16"), TEXT("R16F"), TEXT("R32F"), TEXT("BGRA8"), TEXT("RGBA16"), TEXT("RGBA16F"), TEXT("RGBA32F") };
@@ -155,7 +165,9 @@ void FTexturePackerOutputFormatsTest::GetTests(TArray<FString>& Names, TArray<FS
 	}
 }
 
-/** @brief Saves each format and verifies its source layout and component values through an independent read-back. */
+/**
+ * @brief Saves each format and verifies its source layout and component values through an independent read-back.
+ */
 bool FTexturePackerOutputFormatsTest::RunTest(const FString& Parameter)
 {
 	const int32 FormatIndex = FCString::Atoi(*Parameter);

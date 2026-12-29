@@ -6,7 +6,9 @@
 
 namespace TextureChannelPackerTexture
 {
-	/** @brief Adapter between editor TextureSource data and resolved scalar channels. */
+	/**
+	 * @brief Adapter between editor TextureSource data and resolved scalar channels.
+	 */
 	class TEXTURECHANNELPACKER_API FTextureSourceCodec final
 	{
 	public:

@@ -16,12 +16,14 @@ namespace TextureChannelPackerTexture
 			OutError = LOCTEXT("InvalidDimensions", "Texture dimensions must be between 1 and 16384 and use a supported pixel layout.");
 			return false;
 		}
+
 		const int64 Bytes = static_cast<int64>(Width) * Height * BytesPerPixel;
 		if (Bytes > MaxBufferBytes)
 		{
 			OutError = LOCTEXT("BufferLimit", "Texture buffer exceeds the 512 MiB processing limit. Reduce the output resolution or source precision.");
 			return false;
 		}
+
 		return true;
 	}
 
@@ -51,6 +53,7 @@ namespace TextureChannelPackerTexture
 			default:
 				break;
 		}
+
 		return ValidateBuffer(Width, Height, Bytes, OutError);
 	}
 
