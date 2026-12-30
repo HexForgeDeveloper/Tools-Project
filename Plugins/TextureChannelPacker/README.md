@@ -5,11 +5,26 @@ It reads editor source pixels and creates uniquely named texture assets.
 
 ![Texture Channel Packer preview and channel mapping](Resources/TextureChannelPackerImage.jpg)
 
+## Compatibility
+
+Texture Channel Packer 1.0.0 is an editor-only plugin for Windows x64.
+Use the source branch or packaged build matching your Unreal Engine version.
+
+| Engine | Source branch | Standalone package | Validation |
+| --- | --- | --- | --- |
+| UE 5.5.4 | `5.5` | `TextureChannelPacker-1.0.0-UE5.5-Win64.zip` | 52/52 automation tests |
+| UE 5.8.4 | `5.8` | `TextureChannelPacker-1.0.0-UE5.8-Win64.zip` | 52/52 automation tests |
+
+Both packages were built independently with Unreal Automation Tool (BuildPlugin)
+and tested in separate projects using DirectX 12, including the rendered Slate
+preview regression. Other engine versions and platforms have not been validated.
+Precompiled binaries must match the installed engine build.
+
+See [CHANGELOG](CHANGELOG.md) for release details.
+
 ## Requirements and installation
 
-Validated configuration: **Unreal Engine 5.5, Windows x64**. This is an editor-only
-plugin. Other engines and platforms have not been validated and are not enabled
-in the distribution descriptor.
+Verify the downloaded ZIP against `SHA256SUMS.txt`, then extract it.
 
 Close Unreal Editor and copy the complete `TextureChannelPacker` folder into
 `<YourProject>/Plugins/`. Reopen the project, enable **Texture Channel Packer** under
@@ -45,6 +60,8 @@ editor window while you select textures in the Content Browser.
    `Content` directory. Enter an asset name and choose output settings.
 5. Click **Preview** and inspect RGB or an isolated component. Click **Generate**
    to create and save the output assets.
+
+Hover over the operation, preset, actions, preview channels or checkboxes for contextual help.
 
 **Const** replaces a sampled component with a byte value from 0 to 255. Missing RGB
 components use zero and missing alpha uses one. Initial alpha is Const 255.
