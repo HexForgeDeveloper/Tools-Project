@@ -920,12 +920,14 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 		];
 	}
 
+	TSharedRef<SVerticalBox> MappingRows = bRepack ? SNew(SVerticalBox) : VerticalBox;
+
 	for (int32 Index = 0; Index < ChannelRows.Num(); ++Index)
 	{
 		const int32 RowIndex = Index;
-		VerticalBox->AddSlot()
+		MappingRows->AddSlot()
 		.AutoHeight()
-		.Padding(0.0f, 2.0f)
+		.Padding(0.0f, bRepack ? 3.0f : 2.0f)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot()
@@ -933,13 +935,17 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 			.VAlign(VAlign_Center)
 			.Padding(0.0f, 0.0f, 6.0f, 0.0f)
 			[
-				SNew(STextBlock)
-				.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetOutputChannelText, RowIndex)))
+				SNew(SBox)
+				.WidthOverride(bRepack ? FOptionalSize(24.0f) : FOptionalSize())
+				[
+					SNew(STextBlock)
+					.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetOutputChannelText, RowIndex)))
+				]
 			]
 
 			+ SHorizontalBox::Slot()
-			.FillWidth(1.0f)
-			.Padding(0.0f, 0.0f, 5.0f, 0.0f)
+			.FillWidth(bRepack ? 0.0f : 1.0f)
+			.Padding(0.0f, 0.0f, bRepack ? 0.0f : 5.0f, 0.0f)
 			[
 				bRepack ? SNullWidget::NullWidget : BuildTexturePicker(ChannelRows[RowIndex].Texture)
 			]
@@ -949,14 +955,18 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot()
 				.AutoHeight()
-				.Padding(0.0f, 5.0f)
+				.Padding(0.0f, bRepack ? 0.0f : 5.0f)
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(0.0f, 0.0f, 5.0f, 0.0f)
 					[
-						BuildChannelCombo(RowIndex)
+						SNew(SBox)
+						.MinDesiredWidth(bRepack ? FOptionalSize(80.0f) : FOptionalSize())
+						[
+							BuildChannelCombo(RowIndex)
+						]
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
@@ -975,7 +985,8 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 					.AutoWidth()
 					[
 						SNew(SBox)
-						.HeightOverride(8.0f)
+						.HeightOverride(bRepack ? FOptionalSize() : FOptionalSize(8.0f))
+						.MinDesiredWidth(bRepack ? FOptionalSize(64.0f) : FOptionalSize())
 						[
 							SNew(SSpinBox<int32>)
 							.MinValue(0)
@@ -1004,6 +1015,49 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 					]
 				]
 			]
+		];
+	}
+
+	if (bRepack)
+	{
+		TSharedRef<SVerticalBox> HelpPanel = SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("RepackMappingHelpHeader", "Channel Mapping"))
+			.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
+			.ColorAndOpacity(FSlateColor::UseSubduedForeground())
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("RepackMappingHelp", "Choose a source channel for each output channel. Enable Const to override it with a fixed value (0-255)."))
+			.ColorAndOpacity(FSlateColor::UseSubduedForeground())
+			.AutoWrapText(true)
+		];
+
+		TSharedRef<SHorizontalBox> RepackMappings = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Top)
+		[
+			MappingRows
+		]
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		.VAlign(VAlign_Top)
+		.Padding(24.0f, 3.0f, 0.0f, 0.0f)
+		[
+			HelpPanel
+		];
+
+		VerticalBox->AddSlot()
+		.AutoHeight()
+		[
+			RepackMappings
 		];
 	}
 
