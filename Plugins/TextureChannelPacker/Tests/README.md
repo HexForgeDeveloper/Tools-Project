@@ -17,19 +17,19 @@ passing UI result. A rendered evidence image is saved to
 
 ## Run all tests
 
-From the Tools-Project root on branch `main` or `5.8`, with UE 5.8 installed on Windows:
+From the Tools-Project root on Windows, switch to the branch matching your
+installed engine (`5.5` or `5.8`):
 
 ```powershell
-./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
-./DevOps/Tests/Test-TextureChannelPacker.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -SkipBuild
+.\DevOps\Tests\Test-Project.ps1
+.\DevOps\Tests\Test-TextureChannelPacker.ps1 -SkipBuild
 ```
 
-The first command builds the editor with the verified UE 5.8 toolchain and runs
-the general headless selection; the second runs the full texture suite with rendering.
-These are instructions for a separate rendered run, not a claim that UE 5.8 UI
-tests passed in the headless CI run. For branch `5.5`, pass its UE 5.5 installation
-and omit the 5.8-specific compiler argument. Both scripts default to UE 5.5 when
-no engine is supplied through `-EngineRoot` or `UE_ROOT`.
+The first command builds the editor and runs headless automation. The second runs
+the full texture suite with rendering, reusing that build. The scripts resolve
+the engine from the project's EngineAssociation unless EngineRoot or UE_ROOT
+is supplied. For UE 5.8, use a compatible MSVC toolchain; 14.50.35717 was
+used for the verified standalone build.
 
 For a standalone installed plugin, run the editor directly instead of using the
 Tools-Project-specific script:
@@ -60,9 +60,7 @@ These tests cover the primary processing and UI paths; they do not establish 100
 branch coverage. Save rejection is injected before disk I/O, and rollback deletion
 failure uses a read-only test-owned file. Mid-write I/O faults, crash consistency,
 every settings combination, interactive Content Browser selection and platform
-behavior outside the verified Windows configurations still require additional coverage.
-The UE 5.8.4 CI run verified only the selected headless tests; rendered UE 5.8
-preview validation and packaged-plugin installation remain separate checks.
+behavior outside Windows x64 / UE 5.5.4 and 5.8.4 still require additional coverage.
 
 Unpack rollback is best-effort: if a generated file cannot be deleted, the operation
 fails and reports the surviving output and its path. Previously existing assets are
