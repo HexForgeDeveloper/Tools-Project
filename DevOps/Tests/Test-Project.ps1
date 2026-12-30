@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS Builds the editor and verifies every selected headless automation case.
 .PARAMETER EngineRoot
-Engine installation matching the project's EngineAssociation.
+Engine installation matching the project's EngineAssociation. Defaults to UE_ROOT or the associated Epic Games installation.
 .PARAMETER CompilerVersion
 Optional MSVC version for reproducible builds on runners with multiple toolchains.
 #>
@@ -13,9 +13,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $EngineRoot) { $EngineRoot = 'C:\Program Files\Epic Games\UE_5.5' }
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $project = Join-Path $projectRoot 'ToolsProject.uproject'
+$association = (Get-Content -LiteralPath $project -Raw | ConvertFrom-Json).EngineAssociation
+if (-not $EngineRoot) {
+    if ($association -notmatch '^\d+\.\d+$') { throw 'Specify -EngineRoot for a custom engine association.' }
+    $EngineRoot = Join-Path $env:ProgramFiles "Epic Games\UE_$association"
+}
 $build = Join-Path $EngineRoot 'Engine\Build\BatchFiles\Build.bat'
 $editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 foreach ($required in @($build, $editor, $project)) {
@@ -31,7 +35,6 @@ if ($env:GITHUB_OUTPUT) {
 $revision = & git -C $projectRoot rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Cannot identify source revision.' }
 $engineVersion = Get-Content (Join-Path $EngineRoot 'Engine/Build/Build.version') -Raw | ConvertFrom-Json
-$association = (Get-Content -LiteralPath $project -Raw | ConvertFrom-Json).EngineAssociation
 if ($association -match '^\d+\.\d+$' -and $association -ne "$($engineVersion.MajorVersion).$($engineVersion.MinorVersion)") {
     throw 'Project EngineAssociation does not match the selected engine.'
 }
