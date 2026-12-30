@@ -285,6 +285,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildToolbar()
 	.Padding(0.0f, 0.0f, 14.0f, 0.0f)
 	[
 		SNew(SComboBox<TSharedPtr<FString>>)
+		.ToolTipText(LOCTEXT("OperationTooltip", "Pack combines texture channels, Repack remaps one texture, and Unpack extracts separate channels."))
 		.OptionsSource(&OperationOptions)
 		.OnGenerateWidget_Static(&BuildStringOptionWidget)
 		.OnSelectionChanged(this, &STextureChannelPackerWidget::OnOperationSelectionChanged)
@@ -308,6 +309,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildToolbar()
 	.VAlign(VAlign_Center)
 	[
 		SNew(SComboBox<TSharedPtr<FString>>)
+		.ToolTipText(LOCTEXT("PresetTooltip", "Apply saved channel mappings, output settings, and naming rules."))
 		.OptionsSource(&PresetOptions)
 		.OnGenerateWidget_Static(&BuildStringOptionWidget)
 		.OnSelectionChanged(this, &STextureChannelPackerWidget::OnPresetSelectionChanged)
@@ -346,12 +348,13 @@ void STextureChannelPackerWidget::OnPresetSelectionChanged(TSharedPtr<FString> N
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 {
 	/* clang-format off */
-	const auto BuildSidebarButton = [](const FText& Label, const FName IconName, const FOnClicked& OnClicked, const FSlateColor& ButtonColor)
+	const auto BuildSidebarButton = [](const FText& Label, const FText& Tooltip, const FName IconName, const FOnClicked& OnClicked, const FSlateColor& ButtonColor)
 	{
 		return SNew(SButton)
 		.HAlign(HAlign_Fill)
 		.ContentPadding(FMargin(10.0f, 7.0f))
 		.ButtonColorAndOpacity(ButtonColor)
+		.ToolTipText(Tooltip)
 		.OnClicked(OnClicked)
 		[
 			SNew(SHorizontalBox)
@@ -392,6 +395,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 	[
 		BuildSidebarButton(
 			LOCTEXT("GenerateButton", "Generate"),
+			LOCTEXT("GenerateTooltip", "Create and save new texture assets using the current operation and output settings."),
 			TEXT("Icons.Check"),
 			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnGenerateClicked),
 			FSlateColor(FLinearColor(0.18f, 0.32f, 0.22f, 1.0f)))
@@ -403,6 +407,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 	[
 		BuildSidebarButton(
 			LOCTEXT("PreviewButton", "Preview"),
+			LOCTEXT("PreviewTooltip", "Render the result for inspection without saving a texture asset."),
 			TEXT("Icons.Visibility"),
 			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewClicked),
 			FSlateColor(FLinearColor(0.18f, 0.26f, 0.40f, 1.0f)))
@@ -414,6 +419,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 	[
 		BuildSidebarButton(
 			LOCTEXT("UseSelectedButton", "Use Selected"),
+			LOCTEXT("UseSelectedTooltip", "Assign selected Content Browser textures to the current operation."),
 			TEXT("Icons.Search"),
 			FOnClicked::CreateLambda([this]()
 			{
@@ -428,6 +434,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildActionPanel()
 	[
 		BuildSidebarButton(
 			LOCTEXT("SavePresetButton", "Save Preset"),
+			LOCTEXT("SavePresetTooltip", "Save the current mappings and output settings as a reusable project preset."),
 			TEXT("Icons.Save"),
 			FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnSavePresetClicked),
 			FSlateColor(FLinearColor(0.20f, 0.20f, 0.20f, 1.0f)))
@@ -541,6 +548,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildOutputSettings()
 		.FillWidth(1.0f)
 		[
 			SNew(SCheckBox)
+			.ToolTipText(LOCTEXT("UseInputSizeTooltip", "Use the first available source texture size instead of the manual resolution."))
 			.IsChecked_Lambda([this]() { return OutputSettings.bUseFirstInputResolution ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
 			{
@@ -618,6 +626,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildOutputSettings()
 		.Padding(0.0f, 0.0f, 12.0f, 0.0f)
 		[
 			SNew(SCheckBox)
+			.ToolTipText(LOCTEXT("SRGBTooltip", "Enable sRGB for color textures. Leave disabled for linear data such as masks."))
 			.IsChecked_Lambda([this]() { return OutputSettings.bSRGB ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
 			{
@@ -634,6 +643,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildOutputSettings()
 		.AutoWidth()
 		[
 			SNew(SCheckBox)
+			.ToolTipText(LOCTEXT("VirtualTextureTooltip", "Enable virtual texture streaming on generated textures."))
 			.IsChecked_Lambda([this]() { return OutputSettings.bVirtualTextureStreaming ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
 			.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
 			{
@@ -853,6 +863,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewModeButton(const ET
 	TSharedRef<SButton> Button = SNew(SButton)
 	.HAlign(HAlign_Center)
 	.ContentPadding(FMargin(7.0f, 3.0f))
+	.ToolTipText(Mode == ETextureChannelPackerPreviewMode::Composite ? LOCTEXT("PreviewRGBTooltip", "Show the combined RGB preview.") : FText::Format(LOCTEXT("PreviewChannelTooltip", "Inspect only the {0} channel in the preview."), Label))
 	.ButtonColorAndOpacity(this, &STextureChannelPackerWidget::GetPreviewModeButtonColor, Mode)
 	.OnClicked(FOnClicked::CreateSP(this, &STextureChannelPackerWidget::OnPreviewModeClicked, Mode))
 	[
@@ -973,6 +984,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 					.Padding(0.0f, 0.0f, 5.0f, 0.0f)
 					[
 						SNew(SCheckBox)
+						.ToolTipText(LOCTEXT("ConstantTooltip", "Replace the selected source channel with a constant value from 0 to 255."))
 						.IsChecked(TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateSP(this, &STextureChannelPackerWidget::GetUseConstantState, RowIndex)))
 						.OnCheckStateChanged(FOnCheckStateChanged::CreateSP(this, &STextureChannelPackerWidget::OnUseConstantChanged, RowIndex))
 						[
@@ -1133,6 +1145,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildUnpackSettings()
 			.Padding(0.0f, 0.0f, 12.0f, 0.0f)
 			[
 				SNew(SCheckBox)
+				.ToolTipText(LOCTEXT("ExtractChannelTooltip", "Extract this channel as a separate grayscale texture when enabled."))
 				.IsChecked_Lambda([this, OutputIndex]()
 				{
 					return UnpackOutputs.IsValidIndex(OutputIndex) && UnpackOutputs[OutputIndex].bEnabled
@@ -1272,6 +1285,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildChannelCombo(const int32 R
 {
 	/* clang-format off */
 	TSharedRef<SWidget> Combo = SNew(SComboBox<TSharedPtr<FString>>)
+	.ToolTipText(LOCTEXT("SourceChannelTooltip", "Choose which source channel to copy into this output channel."))
 	.OptionsSource(&ChannelOptions)
 	.OnGenerateWidget_Static(&BuildStringOptionWidget)
 	.OnSelectionChanged_Lambda([this, RowIndex](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
