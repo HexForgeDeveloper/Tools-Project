@@ -252,6 +252,9 @@ private:
 	/** @brief Channel mapping rows displayed in the UI. */
 	TArray<FChannelRowState> ChannelRows;
 
+	/** @brief Single source texture shared by all repack mappings. */
+	TWeakObjectPtr<UTexture> RepackSourceTexture;
+
 	/** @brief Source texture used for unpack operations. */
 	TWeakObjectPtr<UTexture> UnpackSourceTexture;
 
