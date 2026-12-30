@@ -210,7 +210,6 @@ void STextureChannelPackerWidget::InitializeOptions()
 		MakeShared<FString>(TEXT("Pack")),
 		MakeShared<FString>(TEXT("Repack")),
 		MakeShared<FString>(TEXT("Unpack")),
-		MakeShared<FString>(TEXT("Copy Channels")),
 	};
 	CurrentOperationOption = OperationOptions[0];
 
@@ -745,7 +744,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildOutputSettings()
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewPanel()
 {
 	/* clang-format off */
-	return SNew(SVerticalBox)
+	TSharedRef<SVerticalBox> VerticalBox = SNew(SVerticalBox)
 	+ SVerticalBox::Slot()
 	.AutoHeight()
 	.Padding(0.0f, 0.0f, 0.0f, 6.0f)
@@ -844,12 +843,14 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewPanel()
 		]
 	];
 	/* clang-format on */
+
+	return VerticalBox;
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewModeButton(const ETextureChannelPackerPreviewMode Mode, const FText& Label)
 {
 	/* clang-format off */
-	return SNew(SButton)
+	TSharedRef<SButton> Button = SNew(SButton)
 	.HAlign(HAlign_Center)
 	.ContentPadding(FMargin(7.0f, 3.0f))
 	.ButtonColorAndOpacity(this, &STextureChannelPackerWidget::GetPreviewModeButtonColor, Mode)
@@ -859,6 +860,8 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPreviewModeButton(const ET
 		.Text(Label)
 	];
 	/* clang-format on */
+
+	return Button;
 }
 
 FReply STextureChannelPackerWidget::OnPreviewModeClicked(const ETextureChannelPackerPreviewMode Mode)
@@ -874,7 +877,8 @@ FReply STextureChannelPackerWidget::OnPreviewModeClicked(const ETextureChannelPa
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 {
 	/* clang-format off */
-	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
+	const bool bRepack = Operation == ETextureChannelPackerOperation::Repack;
+	TSharedRef<SVerticalBox> VerticalBox = SNew(SVerticalBox)
 	.Visibility(this, &STextureChannelPackerWidget::GetPackVisibility)
 	+ SVerticalBox::Slot()
 	.AutoHeight()
@@ -885,10 +889,41 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 		.Font(FAppStyle::GetFontStyle("PropertyWindow.BoldFont"))
 	];
 
+	if (bRepack)
+	{
+		TSharedRef<SHorizontalBox> SourceRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+		.FillWidth(1.0f)
+		[
+			BuildTexturePicker(RepackSourceTexture)
+		]
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Top)
+		.Padding(5.0f, 0.0f, 0.0f, 0.0f)
+		[
+			BuildClearSourceTextureButton(RepackSourceTexture)
+		];
+
+		VerticalBox->AddSlot()
+		.AutoHeight()
+		.Padding(0.0f, 0.0f, 0.0f, 4.0f)
+		[
+			SNew(STextBlock)
+			.Text(LOCTEXT("RepackSourceHeader", "Source Texture"))
+		];
+		VerticalBox->AddSlot()
+		.AutoHeight()
+		.Padding(0.0f, 0.0f, 0.0f, 8.0f)
+		[
+			SourceRow
+		];
+	}
+
 	for (int32 Index = 0; Index < ChannelRows.Num(); ++Index)
 	{
 		const int32 RowIndex = Index;
-		Box->AddSlot()
+		VerticalBox->AddSlot()
 		.AutoHeight()
 		.Padding(0.0f, 2.0f)
 		[
@@ -906,7 +941,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 			.FillWidth(1.0f)
 			.Padding(0.0f, 0.0f, 5.0f, 0.0f)
 			[
-				BuildTexturePicker(ChannelRows[RowIndex].Texture)
+				bRepack ? SNullWidget::NullWidget : BuildTexturePicker(ChannelRows[RowIndex].Texture)
 			]
 
 			+ SHorizontalBox::Slot()
@@ -965,14 +1000,14 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildPackMappings()
 					.VAlign(VAlign_Center)
 					.Padding(5.0f, 0.0f, 0.0f, 0.0f)
 					[
-						BuildClearSourceTextureButton(ChannelRows[RowIndex].Texture)
+						bRepack ? SNullWidget::NullWidget : BuildClearSourceTextureButton(ChannelRows[RowIndex].Texture)
 					]
 				]
 			]
 		];
 	}
 
-	return Box;
+	return VerticalBox;
 	/* clang-format on */
 }
 
@@ -1002,7 +1037,7 @@ ECheckBoxState STextureChannelPackerWidget::GetUseConstantState(int32 RowIndex) 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildUnpackSettings()
 {
 	/* clang-format off */
-	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox)
+	TSharedRef<SVerticalBox> VerticalBox = SNew(SVerticalBox)
 	.Visibility(this, &STextureChannelPackerWidget::GetUnpackVisibility)
 	+ SVerticalBox::Slot()
 	.AutoHeight()
@@ -1034,7 +1069,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildUnpackSettings()
 	for (int32 Index = 0; Index < UnpackOutputs.Num(); ++Index)
 	{
 		const int32 OutputIndex = Index;
-		Box->AddSlot()
+		VerticalBox->AddSlot()
 		.AutoHeight()
 		.Padding(0.0f, 3.0f)
 		[
@@ -1089,7 +1124,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildUnpackSettings()
 		];
 	}
 
-	return Box;
+	return VerticalBox;
 	/* clang-format on */
 }
 
@@ -1127,7 +1162,7 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildTexturePicker(TWeakObjectP
 {
 	/* clang-format off */
 	TWeakObjectPtr<UTexture>* TextureSlotPtr = &TextureSlot;
-	return SNew(SObjectPropertyEntryBox)
+	TSharedRef<SWidget> TexturePicker = SNew(SObjectPropertyEntryBox)
 	.AllowedClass(UTexture::StaticClass())
 	.ObjectPath_Lambda([TextureSlotPtr]()
 	{
@@ -1141,13 +1176,14 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildTexturePicker(TWeakObjectP
 	.DisplayThumbnail(true)
 	.ThumbnailPool(UThumbnailManager::Get().GetSharedThumbnailPool());
 	/* clang-format on */
+	return TexturePicker;
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildClearSourceTextureButton(TWeakObjectPtr<UTexture>& TextureSlot)
 {
 	/* clang-format off */
 	TWeakObjectPtr<UTexture>* TextureSlotPtr = &TextureSlot;
-	return SNew(SButton)
+	TSharedRef<SWidget> Button = SNew(SButton)
 	.IsFocusable(false)
 	.ButtonStyle(FAppStyle::Get(), "SimpleButton")
 	.ContentPadding(0.0f)
@@ -1167,6 +1203,8 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildClearSourceTextureButton(T
 		.ColorAndOpacity(FSlateColor::UseForeground())
 	];
 	/* clang-format on */
+
+	return Button;
 }
 
 void STextureChannelPackerWidget::SetSourceTexture(TWeakObjectPtr<UTexture>& TextureSlot, UTexture* Texture)
@@ -1179,7 +1217,7 @@ void STextureChannelPackerWidget::SetSourceTexture(TWeakObjectPtr<UTexture>& Tex
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildChannelCombo(const int32 RowIndex)
 {
 	/* clang-format off */
-	return SNew(SComboBox<TSharedPtr<FString>>)
+	TSharedRef<SWidget> Combo = SNew(SComboBox<TSharedPtr<FString>>)
 	.OptionsSource(&ChannelOptions)
 	.OnGenerateWidget_Static(&BuildStringOptionWidget)
 	.OnSelectionChanged_Lambda([this, RowIndex](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
@@ -1200,13 +1238,14 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildChannelCombo(const int32 R
 		})
 	];
 	/* clang-format on */
+	return Combo;
 }
 
 TSharedRef<SWidget> STextureChannelPackerWidget::BuildStringCombo(TArray<TSharedPtr<FString>>& Options, TSharedPtr<FString>& CurrentOption)
 {
 	/* clang-format off */
 	TSharedPtr<FString>* CurrentOptionPtr = &CurrentOption;
-	return SNew(SComboBox<TSharedPtr<FString>>)
+	TSharedRef<SWidget> Combo = SNew(SComboBox<TSharedPtr<FString>>)
 	.OptionsSource(&Options)
 	.OnGenerateWidget_Static(&BuildStringOptionWidget)
 	.OnSelectionChanged_Lambda([CurrentOptionPtr](TSharedPtr<FString> NewSelection, ESelectInfo::Type)
@@ -1221,11 +1260,13 @@ TSharedRef<SWidget> STextureChannelPackerWidget::BuildStringCombo(TArray<TShared
 		.Text_Lambda([CurrentOptionPtr]() { return CurrentOptionPtr->IsValid() ? FText::FromString(**CurrentOptionPtr) : FText::GetEmpty(); })
 	];
 	/* clang-format on */
+	return Combo;
 }
 
 void STextureChannelPackerWidget::ApplyPreset(const FTextureChannelPackerPreset& Preset)
 {
-	Operation = Preset.Operation;
+	// Legacy Copy presets use the same channel mapping as Pack.
+	Operation = Preset.Operation == ETextureChannelPackerOperation::Copy ? ETextureChannelPackerOperation::Pack : Preset.Operation;
 	OutputSettings = Preset.OutputSettings;
 	OutputSuffix = Preset.OutputSuffix;
 
@@ -1341,13 +1382,26 @@ void STextureChannelPackerWidget::ApplySelectedContentBrowserTextures()
 		return;
 	}
 
+	if (Operation == ETextureChannelPackerOperation::Repack)
+	{
+		if (SelectedTextures.Num() != 1)
+		{
+			ShowNotification(LOCTEXT("RepackSingleTexture", "Repack requires exactly one selected source texture."), false);
+			return;
+		}
+		SetSourceTexture(RepackSourceTexture, SelectedTextures[0]);
+		RefreshDynamicPanels();
+		ShowNotification(LOCTEXT("RepackSourceApplied", "Repack source texture applied."), true);
+		return;
+	}
+
 	if (CurrentPresetOption.IsValid())
 	{
-		if (const FTextureChannelPackerPreset* Preset = UTextureChannelPackerSettings::Get()->FindPreset(*CurrentPresetOption))
+		if (const FTextureChannelPackerPreset* Preset = UTextureChannelPackerSettings::Get()->FindPreset(*CurrentPresetOption); Preset && (Preset->Operation == Operation || (Preset->Operation == ETextureChannelPackerOperation::Copy && Operation == ETextureChannelPackerOperation::Pack)))
 		{
 			FTextureChannelPackerRequest Request = BuildRequest();
 			FTextureChannelPackerPatternService::ApplyPresetPatterns(*Preset, SelectedTextures, Request);
-			Operation = Request.Operation;
+			Operation = Request.Operation == ETextureChannelPackerOperation::Copy ? ETextureChannelPackerOperation::Pack : Request.Operation;
 			OutputSettings = Request.OutputSettings;
 			OutputBaseName = Request.OutputBaseName;
 			bOutputNameManuallyEdited = false;
@@ -1448,25 +1502,12 @@ FTextureChannelPackerRequest STextureChannelPackerWidget::BuildRequest() const
 		return Request;
 	}
 
-	TWeakObjectPtr<UTexture> RepackSource;
-	if (Operation == ETextureChannelPackerOperation::Repack)
-	{
-		for (const FChannelRowState& Row : ChannelRows)
-		{
-			if (Row.Texture.IsValid())
-			{
-				RepackSource = Row.Texture;
-				break;
-			}
-		}
-	}
-
 	for (const FChannelRowState& Row : ChannelRows)
 	{
 		FTextureChannelPackerMapping Mapping;
 		Mapping.OutputChannel = Row.OutputChannel;
 		Mapping.Source.Channel = Row.SourceChannel;
-		Mapping.Source.Texture = Operation == ETextureChannelPackerOperation::Repack && RepackSource.IsValid() ? RepackSource : Row.Texture;
+		Mapping.Source.Texture = Operation == ETextureChannelPackerOperation::Repack ? RepackSourceTexture : Row.Texture;
 		Mapping.Source.bUseConstant = Row.bUseConstant;
 		Mapping.Source.ConstantValue = static_cast<uint8>(FMath::Clamp(Row.ConstantValue, 0, 255));
 		Mapping.SourcePattern = Row.SourcePattern;
@@ -1540,6 +1581,13 @@ void STextureChannelPackerWidget::AutoGenerateOutputName()
 		if (UnpackSourceTexture.IsValid())
 		{
 			Textures.Add(UnpackSourceTexture.Get());
+		}
+	}
+	else if (Operation == ETextureChannelPackerOperation::Repack)
+	{
+		if (RepackSourceTexture.IsValid())
+		{
+			Textures.Add(RepackSourceTexture.Get());
 		}
 	}
 	else

@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 	#include "Misc/AutomationTest.h"
+	#include "Engine/Texture2D.h"
 	#include "Framework/Application/SlateApplication.h"
 	#include "Widgets/Images/SImage.h"
 	#include "Widgets/Layout/SScrollBox.h"
@@ -36,6 +37,29 @@ bool FTextureChannelPackerRenderedPreviewTest::RunTest(const FString&)
 		return false;
 	}
 	const auto Widget = SNew(STextureChannelPackerWidget);
+	TestEqual(TEXT("Only Pack, Repack and Unpack are offered"), Widget->OperationOptions.Num(), 3);
+	FTextureChannelPackerPreset LegacyCopyPreset;
+	LegacyCopyPreset.Operation = ETextureChannelPackerOperation::Copy;
+	Widget->ApplyPreset(LegacyCopyPreset);
+	TestTrue(TEXT("Legacy Copy preset uses Pack"), Widget->Operation == ETextureChannelPackerOperation::Pack);
+	TestTrue(TEXT("Legacy Copy preset displays Pack"), Widget->CurrentOperationOption.IsValid() && *Widget->CurrentOperationOption == TEXT("Pack"));
+	TStrongObjectPtr<UTexture2D> RepackSource(NewObject<UTexture2D>());
+	TStrongObjectPtr<UTexture2D> PackSource(NewObject<UTexture2D>());
+	Widget->ChannelRows[0].Texture = PackSource.Get();
+	Widget->OnOperationSelectionChanged(Widget->OperationOptions[1], ESelectInfo::Direct);
+	Widget->SetSourceTexture(Widget->RepackSourceTexture, RepackSource.Get());
+	for (const FTextureChannelPackerMapping& Mapping : Widget->BuildRequest().Mappings)
+	{
+		TestTrue(TEXT("All Repack channels use the single selected texture"), Mapping.Source.Texture.Get() == RepackSource.Get());
+	}
+	Widget->SetSourceTexture(Widget->RepackSourceTexture, nullptr);
+	for (const FTextureChannelPackerMapping& Mapping : Widget->BuildRequest().Mappings)
+	{
+		TestFalse(TEXT("Clearing Repack source does not fall back to Pack textures"), Mapping.Source.Texture.IsValid());
+	}
+	Widget->OnOperationSelectionChanged(Widget->OperationOptions[0], ESelectInfo::Direct);
+	TestTrue(TEXT("Pack source survives mode switch"), Widget->BuildRequest().Mappings[0].Source.Texture.Get() == PackSource.Get());
+	Widget->ApplyPreset(LegacyCopyPreset);
 	const auto Window = SNew(SWindow).Title(FText::FromString(TEXT("Texture Packer Preview Regression"))).ClientSize(FVector2D(960, 580))[Widget];
 	FSlateApplication::Get().AddWindow(Window);
 	Widget->OutputSettings.bUseFirstInputResolution = false;

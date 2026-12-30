@@ -43,16 +43,16 @@ editor window while you select textures in the Content Browser.
 | **Pack** | Combine channels from several textures, for example AO, roughness, and metallic into one ORM mask. |
 | **Repack** | Reorder channels from a packed texture, for example ORM to RMO. |
 | **Unpack** | Extract enabled channels into separate grayscale textures. |
-| **Copy Channels** | Copy selected channels into a new texture. |
 
 ## Workflow
 
-1. Select **Pack**, **Repack**, **Unpack**, or **Copy Channels**.
+1. Select **Pack**, **Repack**, or **Unpack**.
 2. Choose a preset or configure the channel mappings. In Pack, each row can use a
    separate texture and source component. Initial source components are R/G/B/A.
 3. Alternatively, select textures in the Content Browser and click **Use Selected**.
-   Preset patterns select matching source names. For Repack, mappings share the
-   first supplied packed texture.
+   Preset patterns select matching source names in Pack. In Repack, select one
+   Source Texture (or select exactly one texture and click **Use Selected**), then
+   choose the source component or constant for each output channel.
 4. Choose a destination under `/Game`, or an absolute folder inside this project's
    `Content` directory. Enter an asset name and choose output settings.
 5. Click **Preview** and inspect RGB or an isolated component. Click **Generate**
@@ -61,7 +61,7 @@ editor window while you select textures in the Content Browser.
 **Const** replaces a sampled component with a byte value from 0 to 255. Missing RGB
 components use zero and missing alpha uses one. Initial alpha is Const 255.
 
-Pack, Repack and Copy Channels all create new assets. They do not overwrite the
+Pack and Repack create new assets. They do not overwrite the
 input or an existing destination asset; name collisions receive unique names.
 Unpack creates one asset per enabled output using its suffix. Its preview displays
 the first enabled output. Unpack applies grayscale compression and disables sRGB.
