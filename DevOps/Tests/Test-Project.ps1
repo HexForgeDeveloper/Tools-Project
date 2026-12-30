@@ -4,9 +4,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $EngineRoot) { $EngineRoot = 'C:\Program Files\Epic Games\UE_5.5' }
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $project = Join-Path $projectRoot 'ToolsProject.uproject'
+$association = (Get-Content -LiteralPath $project -Raw | ConvertFrom-Json).EngineAssociation
+if (-not $EngineRoot) {
+    if ($association -notmatch '^\d+\.\d+$') { throw 'Specify -EngineRoot for a custom engine association.' }
+    $EngineRoot = Join-Path $env:ProgramFiles "Epic Games\UE_$association"
+}
 $build = Join-Path $EngineRoot 'Engine\Build\BatchFiles\Build.bat'
 $editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 foreach ($required in @($build, $editor, $project)) {
