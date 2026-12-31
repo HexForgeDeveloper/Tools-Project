@@ -1,0 +1,168 @@
+name: CI - Tools Project
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Unreal Engine version (source branch)
+        type: choice
+        required: true
+        default: '5.8'
+        options:
+          - '5.5'
+          - '5.8'
+      render_tests:
+        description: Run rendered TextureChannelPacker tests
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-project-ci
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    # Only the owner's manual dispatch from the trusted default branch may use this runner.
+    if: github.ref == 'refs/heads/main' && github.actor == 'HexForgeDeveloper'
+    runs-on: [self-hosted, Windows, X64, unreal-5.5, unreal-5.8]
+    timeout-minutes: 90
+    env:
+      UE_VERSION: ${{ inputs.engine }}
+      EXPECTED_WORKSPACE: 'C:\Git\Tools-Project-Runner\_work\Tools-Project\Tools-Project'
+    steps:
+      - name: Verify runner workspace
+        shell: pwsh
+        run: |
+          $root = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          if ($root -ne $env:EXPECTED_WORKSPACE) { throw "Unexpected workspace: $root" }
+          if ($env:UE_VERSION -notin @('5.5', '5.8')) { throw 'Unsupported engine version.' }
+          $cursor = $root
+          while ($cursor) {
+            if ((Test-Path -LiteralPath $cursor) -and ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw "Filesystem link: $cursor"
+            }
+            $cursor = Split-Path -Parent $cursor
+          }
+          if (Test-Path -LiteralPath (Join-Path $root '.git')) {
+            $changes = git -C $root status --porcelain
+            if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Runner checkout is not clean.' }
+          }
+
+      - name: Checkout selected version
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/${{ inputs.engine }}
+          persist-credentials: false
+          clean: false
+
+      - name: Verify revision and toolchain
+        id: prepare
+        shell: pwsh
+        run: |
+          $started = [DateTime]::UtcNow.ToString('o')
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot identify checkout revision.' }
+          $expected = git rev-parse "refs/remotes/origin/$env:UE_VERSION"
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $expected) { throw 'Checkout does not match the selected remote branch.' }
+          $changes = git status --porcelain
+          if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Checkout is not clean.' }
+          $association = (Get-Content ToolsProject.uproject -Raw | ConvertFrom-Json).EngineAssociation
+          if ($association -ne $env:UE_VERSION) { throw 'Project EngineAssociation does not match the selected version.' }
+          $engine = Join-Path $env:ProgramFiles "Epic Games\UE_$association"
+          $version = Get-Content -LiteralPath (Join-Path $engine 'Engine\Build\Build.version') -Raw | ConvertFrom-Json
+          if ("$($version.MajorVersion).$($version.MinorVersion)" -ne $association) { throw 'Installed engine version mismatch.' }
+          $compiler = if ($association -eq '5.8') { '14.50.35717' } else { '' }
+          "UE_ROOT=$engine" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          "CI_STARTED_UTC=$started" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          "COMPILER_VERSION=$compiler" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8
+          $metadata = "Saved/CI/Run-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.json"
+          New-Item -ItemType Directory -Path 'Saved/CI' -Force | Out-Null
+          @{ Revision = $revision; Branch = $association; Engine = $version; CompilerVersion = $compiler; StartedUtc = $started } |
+            ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadata -Encoding utf8
+          "metadata-path=$metadata" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+          Write-Host "Validating $revision with UE $association"
+
+      - name: Build and run headless tests
+        shell: pwsh
+        run: |
+          if ($env:UE_VERSION -eq '5.8') {
+            ./DevOps/Tests/Test-Project.ps1 -EngineRoot $env:UE_ROOT -CompilerVersion $env:COMPILER_VERSION
+          } else {
+            ./DevOps/Tests/Test-Project.ps1 -EngineRoot $env:UE_ROOT
+          }
+
+      - name: Run rendered TextureChannelPacker tests
+        if: inputs.render_tests
+        shell: pwsh
+        run: ./DevOps/Tests/Test-TextureChannelPacker.ps1 -EngineRoot $env:UE_ROOT -SkipBuild
+
+      - name: Collect current run reports
+        id: reports
+        if: always() && steps.prepare.outcome == 'success'
+        shell: pwsh
+        env:
+          METADATA_PATH: ${{ steps.prepare.outputs.metadata-path }}
+        run: |
+          $started = [DateTimeOffset]::Parse($env:CI_STARTED_UTC).UtcDateTime
+          $paths = @($env:METADATA_PATH)
+          foreach ($directory in @('Saved/CI', 'Saved/TextureChannelPackerTests')) {
+            if (Test-Path -LiteralPath $directory -PathType Container) {
+              $paths += @(Get-ChildItem -LiteralPath $directory -Directory | Where-Object { $_.CreationTimeUtc -ge $started } | ForEach-Object { "$directory/$($_.Name)" })
+            }
+          }
+          $screenshot = 'Saved/Automation/TextureChannelPacker/RenderedPreview.png'
+          if ((Test-Path -LiteralPath $screenshot -PathType Leaf) -and (Get-Item -LiteralPath $screenshot).LastWriteTimeUtc -ge $started) {
+            $paths += $screenshot
+          }
+          $delimiter = [guid]::NewGuid().ToString('N')
+          "paths<<$delimiter" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+          $paths | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+          $delimiter | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
+
+      - name: Upload CI reports
+        id: upload
+        if: always() && steps.reports.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ue-${{ inputs.engine }}-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.reports.outputs.paths }}
+          if-no-files-found: error
+
+      - name: Clean generated runner files
+        if: always() && steps.upload.outcome == 'success'
+        shell: pwsh
+        run: |
+          $root = [IO.Path]::GetFullPath($env:GITHUB_WORKSPACE)
+          if ($root -ne $env:EXPECTED_WORKSPACE -or (Get-Location).Path -ne $root) { throw 'Unexpected cleanup workspace.' }
+          $cursor = $root
+          while ($cursor) {
+            if ((Get-Item -LiteralPath $cursor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Filesystem link: $cursor" }
+            $cursor = Split-Path -Parent $cursor
+          }
+          $targets = @('Binaries', 'Intermediate', 'Saved', 'DerivedDataCache')
+          if ((Get-Item -LiteralPath 'Plugins' -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Plugins is a filesystem link.' }
+          foreach ($plugin in Get-ChildItem -LiteralPath 'Plugins' -Directory) {
+            if ($plugin.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Filesystem link: $($plugin.FullName)" }
+            if ((Test-Path -LiteralPath (Join-Path $plugin.FullName 'Source')) -and @(Get-ChildItem -LiteralPath $plugin.FullName -Filter '*.uplugin' -File).Count) {
+              foreach ($name in @('Binaries', 'Intermediate', 'Saved', 'DerivedDataCache')) {
+                $targets += "Plugins/$($plugin.Name)/$name"
+              }
+            }
+          }
+          foreach ($target in $targets) {
+            $path = [IO.Path]::GetFullPath((Join-Path $root $target))
+            if (-not $path.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw "Outside runner workspace: $path" }
+            if (Test-Path -LiteralPath $path) {
+              $item = Get-Item -LiteralPath $path -Force
+              if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Filesystem link: $path" }
+              if (-not $item.PSIsContainer) { throw "Not a generated directory: $path" }
+              if (@(Get-ChildItem -LiteralPath $path -Recurse -Force -Attributes ReparsePoint).Count) { throw "Filesystem link inside $path" }
+            }
+          }
+          git clean -ndx -- @targets
+          if ($LASTEXITCODE -ne 0) { throw 'Cleanup preview failed.' }
+          git clean -fdx -- @targets
+          if ($LASTEXITCODE -ne 0) { throw 'Cleanup failed.' }
