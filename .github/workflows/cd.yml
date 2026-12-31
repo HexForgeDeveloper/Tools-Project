@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      destination-sha: ${{ steps.publish.outputs.destination-sha }}
+      destination-sha: ${{ steps.publish.outputs.destination-sha || steps.preview.outputs.destination-sha }}
       downstream-required: ${{ steps.publish.outputs.downstream-required }}
       standalone-plugins: ${{ steps.publish.outputs.standalone-plugins }}
     env:
@@ -156,6 +156,7 @@ jobs:
           git -C destination diff --cached --binary > "$RUNNER_TEMP/plugin-sync.diff"
           git -C destination diff --cached --stat
           git -C destination diff --cached --name-status
+          echo "destination-sha=$(git -C destination rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
           if git -C destination diff --cached --quiet; then
             echo 'No plugin changes to synchronize.'
@@ -249,15 +250,16 @@ jobs:
 
   downstream:
     needs: sync
-    if: inputs.publish && needs.sync.outputs.downstream-required == 'true'
+    if: inputs.publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       UE_VERSION: ${{ inputs.engine }}
       DESTINATION_SHA: ${{ needs.sync.outputs.destination-sha }}
       EXPECTED_PLUGINS: ${{ needs.sync.outputs.standalone-plugins }}
     steps:
       - name: Confirm standalone synchronization
+        if: needs.sync.outputs.downstream-required == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -304,3 +306,49 @@ jobs:
           echo "Tools-Plugins was published, but standalone synchronization was not confirmed: $DESTINATION_SHA" >&2
           exit 1
 
+      - name: Checkout synchronized collection revision
+        uses: actions/checkout@v6
+        with:
+          repository: HexForgeDeveloper/Tools-Plugins
+          ref: ${{ needs.sync.outputs.destination-sha }}
+          path: collection
+          persist-credentials: false
+
+      - name: Verify standalone payloads (including no-op publication)
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
+          [[ "$DESTINATION_SHA" =~ ^[0-9a-f]{40}$ && "$(git -C collection rev-parse HEAD)" == "$DESTINATION_SHA" ]] || { echo 'Collection revision mismatch' >&2; exit 1; }
+          collection_url="https://github.com/HexForgeDeveloper/Tools-Plugins.git"
+          collection_head() {
+            git ls-remote --heads "$collection_url" "refs/heads/$UE_VERSION" | awk '{print $1}'
+          }
+          [[ "$(collection_head)" == "$DESTINATION_SHA" ]] || { echo 'Tools-Plugins branch changed; retry CD' >&2; exit 1; }
+
+          # Run the existing exporter in disposable read-only checkouts; never push from this job.
+          verification_root=$(mktemp -d "$RUNNER_TEMP/standalone-check.XXXXXX")
+          failed=false
+          for plugin in CppTemplateGenerator TextureChannelPacker DataAssetManager; do
+            target="$verification_root/$plugin"
+            url="https://github.com/HexForgeDeveloper/$plugin.git"
+            GIT_LFS_SKIP_SMUDGE=1 git clone --quiet --single-branch --depth 1 --no-tags --branch "$UE_VERSION" "$url" "$target"
+            [[ "$(git -C "$target" rev-parse --abbrev-ref HEAD)" == "$UE_VERSION" ]] || { echo "Standalone branch mismatch: $plugin" >&2; exit 1; }
+            checked_sha=$(git -C "$target" rev-parse HEAD)
+            [[ -z "$(git -C "$target" status --porcelain)" ]] || { echo "Standalone checkout is not clean: $plugin" >&2; exit 1; }
+            python3 collection/DevOps/Sync-StandalonePlugin.py sync --source-root collection --destination-root "$target" --plugin "$plugin"
+            changes=$(git -C "$target" status --porcelain --untracked-files=all)
+            remote_sha=$(git ls-remote --heads "$url" "refs/heads/$UE_VERSION" | awk '{print $1}')
+            [[ "$remote_sha" == "$checked_sha" ]] || { echo "Standalone branch changed during verification: $plugin; retry CD" >&2; exit 1; }
+            if [[ -n "$changes" ]]; then
+              echo "::error::$plugin/$UE_VERSION is not synchronized with Tools-Plugins/$UE_VERSION"
+              printf '%s\n' "$changes"
+              echo "Recovery: gh workflow run sync-standalone-plugins.yml -R HexForgeDeveloper/Tools-Plugins --ref $UE_VERSION -f plugin=$plugin"
+              echo "- **Out of sync:** $plugin/$UE_VERSION. Run the standalone synchronization workflow for the current branch, then retry CD." >> "$GITHUB_STEP_SUMMARY"
+              failed=true
+            else
+              echo "- Verified standalone payload: $plugin/$UE_VERSION at $checked_sha" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          [[ "$(collection_head)" == "$DESTINATION_SHA" ]] || { echo 'Tools-Plugins branch changed during verification; retry CD' >&2; exit 1; }
+          [[ "$failed" == false ]] || exit 1

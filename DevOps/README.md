@@ -91,9 +91,13 @@ payloads to the corresponding standalone version branches using their own
 deploy keys. Standalone documentation and repository metadata are preserved.
 
 CD verifies the downstream run for the published revision and affected standalone
-plugins. Empty diffs report a no-op, without a commit or push. If downstream fails
-after the Tools-Plugins push, inspect and retry that downstream run; a new CD
-run may have an empty upstream diff and will not automatically retry it.
+plugins. Every publication run (`publish=true`), even when the upstream diff is
+empty, also checks the actual payloads of all three standalone version branches
+using the existing exporter in disposable read-only checkouts. A mismatch fails
+CD and identifies the plugin that needs synchronization. Retry the current
+version's `Sync standalone plugins` workflow in Tools-Plugins for that plugin,
+then retry CD. Do not replay an outdated source revision. Dry-runs never publish,
+and empty upstream diffs create no commit or push.
 
 Do not publish if the matching CI evidence is missing or stale. Run CI again.
 The legacy upstream workflows are disabled; keep them disabled until a real
