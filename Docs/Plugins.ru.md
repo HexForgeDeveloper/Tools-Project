@@ -16,7 +16,7 @@ ToolsProject — рабочая среда инструментов редакт
 | ContentBrowserToolkit | Фильтры Content Browser, связи ассетов, аудит папок и предварительный просмотр миграции. | [README](../Plugins/ContentBrowserToolkit/README.ru.md) |
 | DataAssetManager | Просмотр, массовое редактирование, валидация, сравнение Data Assets и анализ ссылок. | [README](../Plugins/DataAssetManager/README.ru.md) |
 | OutlinerToolkit | Столбцы акторов, фильтры, пакетные операции и аудит сцены. | [README](../Plugins/OutlinerToolkit/README.ru.md) |
-| PerformanceInspector | Графики времени, запись игровых сеансов, маркеры, бюджеты и отчёты. | [README](../Plugins/PerformanceInspector/PerformanceInspector/README.ru.md) |
+| PerformanceInspector | Графики времени, запись игровых сеансов, маркеры, бюджеты и отчёты. | [README](../Plugins/PerformanceInspector/README.ru.md) |
 | TextureChannelPacker | Упаковка, переупаковка, распаковка, preview и сохранение пресетов каналов текстур. | [README](../Plugins/TextureChannelPacker/README.ru.md) |
 | UNotepad | Редактирование кода, текста, JSON, CSV и Verse в закрепляемой вкладке. | [README](../Plugins/UNotepad/README.ru.md) |
 | ValidatorX | Панель валидации Blueprint и Material с поиском. | [README](../Plugins/ValidatorX/README.ru.md) |
