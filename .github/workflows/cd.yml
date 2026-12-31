@@ -122,14 +122,14 @@ jobs:
       SOURCE_SHA: ${{ needs.verify.outputs.source-sha }}
     steps:
       - name: Checkout validated source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ needs.verify.outputs.source-sha }}
           path: source
           persist-credentials: false
 
       - name: Checkout destination version
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: HexForgeDeveloper/Tools-Plugins
           ref: refs/heads/${{ inputs.engine }}
@@ -175,7 +175,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload synchronization diff
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ue-${{ inputs.engine }}-sync-preview-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/plugin-sync.diff
@@ -185,7 +185,7 @@ jobs:
 
       - name: Checkout writable destination
         if: inputs.publish && steps.preview.outputs.changed == 'true'
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: HexForgeDeveloper/Tools-Plugins
           ref: refs/heads/${{ inputs.engine }}
@@ -308,7 +308,7 @@ jobs:
           exit 1
 
       - name: Checkout synchronized collection revision
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: HexForgeDeveloper/Tools-Plugins
           ref: ${{ needs.sync.outputs.destination-sha }}
