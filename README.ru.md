@@ -24,7 +24,7 @@
 <p align="center">
   <a href="#быстрый-старт">Быстрый старт</a> •
   <a href="#один-проект-десять-инструментов">Инструменты</a> •
-  <a href="Docs/Plugins.md">Документация (EN)</a> •
+  <a href="Docs/Plugins.ru.md">Документация</a> •
   <a href="#тестирование">Тестирование</a>
 </p>
 
@@ -48,7 +48,7 @@ ToolsProject объединяет инструменты для повседне
 | [**IntelligentViewport — Experimental**](Plugins/IntelligentViewport/README.ru.md) | Поиск во вьюпорте | Поиск загруженных акторов по имени, тегу, имени компонента или материалу; просмотр совпадений, выделение и фокусировка. |
 
 <p align="center">
-  <a href="Docs/Plugins.md"><strong>Полное руководство по плагинам (EN)</strong></a>
+  <a href="Docs/Plugins.ru.md"><strong>Полное руководство по плагинам</strong></a>
 </p>
 
 **Экспериментальный плагин:** Intelligent Viewport доступен в ветках main и 5.8. Его API и поведение могут меняться; он не входит в текущую цепочку экспорта девяти основных плагинов.
@@ -101,11 +101,11 @@ cd Tools-Project
 
 Каждый плагин имеет собственный README, ссылки приведены в таблице выше.
 Устанавливаемый каталог Performance Inspector вложен в `Plugins/PerformanceInspector/PerformanceInspector`.
-Полное описание функций доступно в [руководстве по плагинам (EN)](Docs/Plugins.md).
+Полное описание функций доступно в [руководстве по плагинам](Docs/Plugins.ru.md).
 
 ### Использование отдельных плагинов
 
-Плагины синхронизируются с [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins). Выберите ветку `5.5` или `5.8`, соответствующую версии вашего движка, скопируйте нужную папку плагина в каталог `Plugins` своего проекта, перегенерируйте файлы проекта и соберите Editor target. CppTemplateGenerator, TextureChannelPacker и DataAssetManager также имеют отдельные репозитории, указанные в [руководстве по плагинам (EN)](Docs/Plugins.md#distribution-and-synchronization).
+Плагины синхронизируются с [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins). Выберите ветку `5.5` или `5.8`, соответствующую версии вашего движка, скопируйте нужную папку плагина в каталог `Plugins` своего проекта, перегенерируйте файлы проекта и соберите Editor target. CppTemplateGenerator, TextureChannelPacker и DataAssetManager также имеют отдельные репозитории, указанные в [руководстве по плагинам](Docs/Plugins.ru.md#распространение-и-синхронизация).
 
 ## Тестирование
 
@@ -129,7 +129,7 @@ CI и CD — отдельные ручные workflows из ветки `main`. �
 Подробный порядок работы описан в [руководстве CI/CD](DevOps/README.ru.md).
 
 Для локального статического анализа C++ выполните `./DevOps/Analysis/Analyze-Code.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -Plugin ContentBrowserToolkit`.
-См. [руководство по настройке clang-tidy и отчётам (EN)](Docs/StaticAnalysis.md) с требованиями LLVM, выбором файлов и кодами завершения диагностики.
+См. [руководство по настройке clang-tidy и отчётам](Docs/StaticAnalysis.ru.md) с требованиями LLVM, выбором файлов и кодами завершения диагностики.
 
 ## Состояние проекта
 
