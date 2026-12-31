@@ -1,0 +1,294 @@
+name: CD - Sync Plugins
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Unreal Engine version (source branch)
+        type: choice
+        required: true
+        default: '5.8'
+        options:
+          - '5.5'
+          - '5.8'
+      ci_run_id:
+        description: Successful CI run ID
+        type: string
+        required: true
+      publish:
+        description: Publish changes (unchecked = dry-run)
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: tools-project-cd
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == 'HexForgeDeveloper'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      source-sha: ${{ steps.proof.outputs.source-sha }}
+    env:
+      UE_VERSION: ${{ inputs.engine }}
+      CI_RUN_ID: ${{ inputs.ci_run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify successful CI and source revision
+        id: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
+          [[ "$CI_RUN_ID" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid CI run ID' >&2; exit 1; }
+
+          # The workflow run SHA identifies main, not the tested engine branch.
+          attempt=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" --jq '
+            select(.workflow_id == 475349933 and .path == ".github/workflows/ci.yml"
+              and .event == "workflow_dispatch" and .head_branch == "main"
+              and .head_repository.full_name == "HexForgeDeveloper/Tools-Project"
+              and .status == "completed" and .conclusion == "success")
+            | .run_attempt')
+          [[ "$attempt" =~ ^[1-9][0-9]*$ ]] || { echo 'CI run is not a successful trusted validation' >&2; exit 1; }
+
+          proof_dir=$(mktemp -d "$RUNNER_TEMP/ci-proof.XXXXXX")
+          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "ue-$UE_VERSION-ci-$CI_RUN_ID-$attempt" --dir "$proof_dir"
+
+          source_sha=$(python3 - "$proof_dir" "Run-$CI_RUN_ID-$attempt.json" "$UE_VERSION" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          root, metadata_name, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          metadata = json.loads((root / metadata_name).read_text(encoding="utf-8-sig"))
+          engine = metadata["Engine"]
+          if metadata["Branch"] != version or f"{engine['MajorVersion']}.{engine['MinorVersion']}" != version:
+              raise SystemExit("CI artifact belongs to another engine branch")
+          sha = metadata["Revision"]
+          if not re.fullmatch(r"[0-9a-f]{40}", sha):
+              raise SystemExit("Invalid validated source SHA")
+          reports = list(root.glob("*/index.json"))
+          if len(reports) != 1:
+              raise SystemExit("Expected exactly one headless test report")
+          report = json.loads(reports[0].read_text(encoding="utf-8-sig"))
+          tests = report["tests"]
+          if not tests or any(test["state"] != "Success" for test in tests):
+              raise SystemExit("CI report is incomplete or contains unsuccessful tests")
+          if any(report.get(key) != 0 for key in ("failed", "notRun", "inProcess")):
+              raise SystemExit("CI report has failed or unfinished tests")
+          if report["succeeded"] + report["succeededWithWarnings"] != len(tests):
+              raise SystemExit("CI report count mismatch")
+          print(sha)
+          PY
+          )
+
+          branch_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$UE_VERSION" --jq '.object.sha')
+          [[ "$source_sha" == "$branch_sha" ]] || { echo 'Branch has changed since CI; run validation again' >&2; exit 1; }
+          echo "source-sha=$source_sha" >> "$GITHUB_OUTPUT"
+          echo "Verified UE $UE_VERSION revision $source_sha from CI run $CI_RUN_ID"
+
+
+  sync:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      destination-sha: ${{ steps.publish.outputs.destination-sha }}
+      downstream-required: ${{ steps.publish.outputs.downstream-required }}
+      standalone-plugins: ${{ steps.publish.outputs.standalone-plugins }}
+    env:
+      UE_VERSION: ${{ inputs.engine }}
+      SOURCE_SHA: ${{ needs.verify.outputs.source-sha }}
+    steps:
+      - name: Checkout validated source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.verify.outputs.source-sha }}
+          path: source
+          persist-credentials: false
+
+      - name: Checkout destination version
+        uses: actions/checkout@v6
+        with:
+          repository: HexForgeDeveloper/Tools-Plugins
+          ref: refs/heads/${{ inputs.engine }}
+          path: destination
+          persist-credentials: false
+
+      - name: Prepare plugin synchronization preview
+        id: preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
+          [[ "$(git -C source rev-parse HEAD)" == "$SOURCE_SHA" ]] || { echo 'Source revision mismatch' >&2; exit 1; }
+          association=$(python3 -c 'import json; print(json.load(open("source/ToolsProject.uproject", encoding="utf-8-sig"))["EngineAssociation"])')
+          [[ "$association" == "$UE_VERSION" ]] || { echo 'Source engine mismatch' >&2; exit 1; }
+          [[ "$(git -C destination rev-parse --abbrev-ref HEAD)" == "$UE_VERSION" ]] || { echo 'Destination branch mismatch' >&2; exit 1; }
+          [[ -z "$(git -C destination status --porcelain)" ]] || { echo 'Destination is not clean' >&2; exit 1; }
+
+          # Prepare the exact patch in the hosted runner checkout, never in the remote repository.
+          bash source/DevOps/Sync/Sync-Plugins.sh source destination
+          git -C destination add -A -- ContentBrowserToolkit CppTemplateGenerator DataAssetManager OutlinerToolkit PerformanceInspector TextureChannelPacker UNotepad ValidatorX WireBundle
+          git -C destination diff --quiet
+          [[ -z "$(git -C destination ls-files --others --exclude-standard)" ]] || { echo 'Unexpected untracked files' >&2; exit 1; }
+          git -C destination diff --cached --check
+          git -C destination diff --cached --binary > "$RUNNER_TEMP/plugin-sync.diff"
+          git -C destination diff --cached --stat
+          git -C destination diff --cached --name-status
+
+          if git -C destination diff --cached --quiet; then
+            echo 'No plugin changes to synchronize.'
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "## Plugin synchronization preview (UE $UE_VERSION)"
+            echo "Source: $SOURCE_SHA"
+            echo "Destination: $(git -C destination rev-parse HEAD)"
+            printf '\n\x60\x60\x60text\n'
+            git -C destination diff --cached --stat
+            printf '\x60\x60\x60\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload synchronization diff
+        uses: actions/upload-artifact@v6
+        with:
+          name: ue-${{ inputs.engine }}-sync-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/plugin-sync.diff
+          if-no-files-found: error
+
+
+
+      - name: Checkout writable destination
+        if: inputs.publish && steps.preview.outputs.changed == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: HexForgeDeveloper/Tools-Plugins
+          ref: refs/heads/${{ inputs.engine }}
+          ssh-key: ${{ secrets.TOOLS_PLUGINS_DEPLOY_KEY }}
+          path: publisher
+
+      - name: Publish verified synchronization patch
+        id: publish
+        if: inputs.publish && steps.preview.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
+          destination_base=$(git -C destination rev-parse HEAD)
+          [[ "$(git -C publisher rev-parse HEAD)" == "$destination_base" ]] || { echo 'Destination changed after preview; retry CD' >&2; exit 1; }
+          [[ "$(git -C publisher rev-parse --abbrev-ref HEAD)" == "$UE_VERSION" ]] || { echo 'Publisher branch mismatch' >&2; exit 1; }
+          [[ -z "$(git -C publisher status --porcelain)" ]] || { echo 'Publisher is not clean' >&2; exit 1; }
+
+          # Apply the same patch uploaded by the preview, not a second export.
+          git -C publisher apply --index --binary "$RUNNER_TEMP/plugin-sync.diff"
+          expected_tree=$(git -C destination write-tree)
+          [[ "$(git -C publisher write-tree)" == "$expected_tree" ]] || { echo 'Publication tree differs from preview' >&2; exit 1; }
+          if git -C publisher diff --cached --quiet; then
+            echo 'Unexpected empty publication patch' >&2
+            exit 1
+          fi
+          standalone_plugins=()
+          for plugin in CppTemplateGenerator TextureChannelPacker DataAssetManager; do
+            if [[ -n "$(git -C publisher diff --cached --name-only -- "$plugin/")" ]]; then
+              standalone_plugins+=("$plugin")
+            fi
+          done
+          downstream_required=false
+          standalone_list=""
+          if (( ${#standalone_plugins[@]} > 0 )); then
+            downstream_required=true
+            standalone_list=$(IFS=,; echo "${standalone_plugins[*]}")
+          fi
+
+          git -C publisher config user.name "github-actions[bot]"
+          git -C publisher config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C publisher commit -m "Sync UE $UE_VERSION plugins from Tools-Project $SOURCE_SHA" \
+            -m "Source: https://github.com/HexForgeDeveloper/Tools-Project/commit/$SOURCE_SHA"
+          [[ "$(git -C publisher rev-parse 'HEAD^{tree}')" == "$expected_tree" ]] || { echo 'Committed tree differs from preview' >&2; exit 1; }
+
+          branch_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$UE_VERSION" --jq '.object.sha')
+          [[ "$branch_sha" == "$SOURCE_SHA" ]] || { echo 'Source branch changed since validation; run CI again' >&2; exit 1; }
+          remote_sha=$(git -C publisher ls-remote origin "refs/heads/$UE_VERSION" | awk '{print $1}')
+          [[ "$remote_sha" == "$destination_base" ]] || { echo 'Destination branch changed; retry CD' >&2; exit 1; }
+
+          git -C publisher push origin "HEAD:refs/heads/$UE_VERSION"
+          published_sha=$(git -C publisher rev-parse HEAD)
+          remote_sha=$(git -C publisher ls-remote origin "refs/heads/$UE_VERSION" | awk '{print $1}')
+          [[ "$published_sha" == "$remote_sha" ]] || { echo 'Published revision is not the remote branch head' >&2; exit 1; }
+          echo "destination-sha=$published_sha" >> "$GITHUB_OUTPUT"
+          echo "downstream-required=$downstream_required" >> "$GITHUB_OUTPUT"
+          echo "standalone-plugins=$standalone_list" >> "$GITHUB_OUTPUT"
+          echo "Published Tools-Plugins/$UE_VERSION at $published_sha" >> "$GITHUB_STEP_SUMMARY"
+
+
+
+  downstream:
+    needs: sync
+    if: inputs.publish && needs.sync.outputs.downstream-required == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      UE_VERSION: ${{ inputs.engine }}
+      DESTINATION_SHA: ${{ needs.sync.outputs.destination-sha }}
+      EXPECTED_PLUGINS: ${{ needs.sync.outputs.standalone-plugins }}
+    steps:
+      - name: Confirm standalone synchronization
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
+          [[ "$DESTINATION_SHA" =~ ^[0-9a-f]{40}$ && -n "$EXPECTED_PLUGINS" ]] || { echo 'Missing publication evidence' >&2; exit 1; }
+
+          # Tools-Plugins is public; no cross-repository write token is needed.
+          api="https://api.github.com/repos/HexForgeDeveloper/Tools-Plugins/actions"
+          query="$api/workflows/407648404/runs?head_sha=$DESTINATION_SHA&branch=$UE_VERSION&event=push&per_page=10"
+          for attempt in $(seq 1 30); do
+            response=$(curl -fsS --retry 2 --max-time 15 -H 'Accept: application/vnd.github+json' "$query")
+            run=$(jq -c --arg sha "$DESTINATION_SHA" --arg branch "$UE_VERSION" '
+              [.workflow_runs[] | select(.head_sha == $sha and .head_branch == $branch and .event == "push")]
+              | sort_by(.id) | last // empty' <<< "$response")
+            if [[ -n "$run" ]]; then
+              run_id=$(jq -r '.id' <<< "$run")
+              status=$(jq -r '.status' <<< "$run")
+              [[ "$run_id" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid downstream run ID' >&2; exit 1; }
+              echo "Downstream run $run_id: $status"
+              if [[ "$status" == completed ]]; then
+                link="https://github.com/HexForgeDeveloper/Tools-Plugins/actions/runs/$run_id"
+                echo "Standalone synchronization: $link" >> "$GITHUB_STEP_SUMMARY"
+                [[ "$(jq -r '.conclusion' <<< "$run")" == success ]] || { echo "Downstream failed: $link" >&2; exit 1; }
+                jobs=$(curl -fsS --retry 2 --max-time 15 -H 'Accept: application/vnd.github+json' "$api/runs/$run_id/jobs?filter=latest&per_page=100")
+                IFS=, read -ra plugins <<< "$EXPECTED_PLUGINS"
+                for plugin in "${plugins[@]}"; do
+                  case "$plugin" in CppTemplateGenerator|TextureChannelPacker|DataAssetManager) ;; *) echo 'Unexpected standalone plugin' >&2; exit 1 ;; esac
+                  jq -e --arg plugin "$plugin" '
+                    [.jobs[] | select(.name | startswith("sync (" + $plugin + ","))] as $matches
+                    | ($matches | length) == 1
+                      and $matches[0].conclusion == "success"
+                      and any($matches[0].steps[]; .name == "Synchronize tracked plugin payload" and .conclusion == "success")
+                      and any($matches[0].steps[]; .name == "Commit only changed payloads" and .conclusion == "success")
+                  ' <<< "$jobs" > /dev/null || { echo "Standalone export was not confirmed for $plugin: $link" >&2; exit 1; }
+                  echo "Confirmed: $plugin" >> "$GITHUB_STEP_SUMMARY"
+                done
+                exit 0
+              fi
+            else
+              echo 'Waiting for the downstream push workflow.'
+            fi
+            sleep 20
+          done
+          echo "Tools-Plugins was published, but standalone synchronization was not confirmed: $DESTINATION_SHA" >&2
+          exit 1
+
