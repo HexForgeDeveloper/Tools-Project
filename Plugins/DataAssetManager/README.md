@@ -1,5 +1,7 @@
 # Data Asset Manager
 
+**English** | [Русский](README.ru.md)
+
 Browse, edit, and validate Data Asset instances in Unreal Editor. Configure the folders to scan, then edit properties or compare two assets without opening them individually.
 
 ![Data Asset Manager workspace](Resources/DataAssetManagerImage.jpg)

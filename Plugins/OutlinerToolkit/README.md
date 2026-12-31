@@ -1,12 +1,25 @@
 # Outliner Toolkit
 
+**English** | [Русский](README.ru.md)
+
 Inspect and edit actors directly in the Unreal Editor Scene Outliner. Use the audit panel to find scene setup issues across an entire level or a smaller selection.
 
 ![Outliner Toolkit audit panel](Resources/OutlinerToolkitImage.jpg)
 
+## Compatibility
+
+This branch targets Unreal Engine **5.5** on Windows x64. Use the **5.8** branch for UE 5.8.
+Build the host project's Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE 5.5 editor build and selected headless automation tests passed in the
+[verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
 ## Getting started
 
-For a source installation, copy the complete plugin folder into your project's `Plugins` directory, regenerate project files, and build the Editor target. Enable **Outliner Toolkit** in **Edit > Plugins** and restart when prompted. The ToolsProject configuration targets Unreal Engine 5.5 on Windows.
+For a source installation, copy the complete plugin folder into your project's `Plugins` directory, regenerate project files, and build the Editor target. Enable **Outliner Toolkit** in **Edit > Plugins** and restart when prompted.
 
 1. Open **Tools > Outliner Toolkit Audit** in the **Outliner Toolkit** section.
 2. Choose a scope such as selected actors, current level, visible actors, or the world.

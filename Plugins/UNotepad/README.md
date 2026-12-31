@@ -1,12 +1,25 @@
 # UNotepad
 
+**English** | [Русский](README.ru.md)
+
 Edit source and data files in a dockable Unreal Editor tab. Open multiple documents, split the workspace, and browse project sources from the built-in Solution Explorer.
 
 ![UNotepad in Unreal Editor](Resources/UNotepadImage.jpg)
 
+## Compatibility
+
+This branch targets Unreal Engine **5.5** on Windows x64. Use the **5.8** branch for UE 5.8.
+Build the host project's Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE 5.5 editor build and selected headless automation tests passed in the
+[verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
 ## Getting started
 
-Copy the complete `UNotepad` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **UNotepad** in **Edit > Plugins** and restart when prompted. The ToolsProject configuration targets Unreal Engine 5.5 on Windows.
+Copy the complete `UNotepad` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **UNotepad** in **Edit > Plugins** and restart when prompted.
 
 Open **Tools > UNotepad** or use the Level Editor toolbar. Create an untitled document, open a file from disk, or double-click a file in the Solution Explorer. Use **Save** or **Save As** to write the document. Unsaved documents prompt on close.
 

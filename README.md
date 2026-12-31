@@ -4,12 +4,14 @@
 
 <h1 align="center">ToolsProject</h1>
 
+<p align="center"><strong>English</strong> | <a href="README.ru.md">Русский</a></p>
+
 <p align="center">
   <strong>A focused collection of Unreal Engine 5.5 editor tools for faster, cleaner production workflows.</strong>
 </p>
 
 <p align="center">
-  Nine standalone plugins for content management, editor productivity, validation, performance analysis, and graph organization.
+  Nine established plugins for content management, editor productivity, validation, performance analysis, and graph organization.
 </p>
 
 <p align="center">
@@ -21,7 +23,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick Start</a> •
-  <a href="#the-toolkit">The Toolkit</a> •
+  <a href="#one-workspace-nine-focused-tools">The Toolkit</a> •
   <a href="Docs/Plugins.md">Full Documentation</a> •
   <a href="#testing">Testing</a>
 </p>
@@ -48,62 +50,99 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
   <a href="Docs/Plugins.md"><strong>Explore the complete plugin guide</strong></a>
 </p>
 
+
 ## A closer look
 
 <table>
   <tr>
     <td width="50%">
-      <a href="Docs/Plugins.md#dataassetmanager"><img src="Plugins/DataAssetManager/Resources/DataAssetManagerImage.jpg" alt="Data Asset Manager"></a>
+      <a href="Plugins/DataAssetManager/README.md"><img src="Plugins/DataAssetManager/Resources/DataAssetManagerImage.jpg" alt="Data Asset Manager"></a>
     </td>
     <td width="50%">
-      <a href="Docs/Plugins.md#outlinertoolkit"><img src="Plugins/OutlinerToolkit/Resources/OutlinerToolkitImage.jpg" alt="Outliner Toolkit"></a>
+      <a href="Plugins/OutlinerToolkit/README.md"><img src="Plugins/OutlinerToolkit/Resources/OutlinerToolkitImage.jpg" alt="Outliner Toolkit"></a>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <a href="Docs/Plugins.md#performanceinspector"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
+      <a href="Plugins/PerformanceInspector/PerformanceInspector/README.md"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
     </td>
     <td width="50%">
-      <a href="Docs/Plugins.md#texturechannelpacker"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
+      <a href="Plugins/TextureChannelPacker/README.md"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
     </td>
   </tr>
 </table>
 
 ## Quick Start
 
-### Requirements
+### Choose an engine branch
 
-- Unreal Engine **5.5**
-- Windows
-- Visual Studio toolchain compatible with Unreal Engine 5.5
+| Branch | Engine | Verification |
+| --- | --- | --- |
+| [`5.5`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.5) | UE 5.5 | [266 headless tests passed](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347) at `73238d8`. |
+| [`main`](https://github.com/HexForgeDeveloper/Tools-Project/tree/main) | UE 5.8 | Primary development branch; manual CI selects the engine-version branch. |
+| [`5.8`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.8) | UE 5.8 | [266 headless tests passed](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52933362059) at `8c3efe5`. |
+
+Use Windows x64, the matching Unreal Engine installation, a compatible Visual Studio
+C++ toolchain and Windows SDK. The verified UE 5.8 CI configuration explicitly selects
+MSVC `14.50.35717`; see [development scripts](DevOps/README.md) for CI setup.
 
 ### Open the workspace
 
 ```powershell
-git clone https://github.com/HexForgeDeveloper/Tools-Project.git
+git clone --branch 5.5 https://github.com/HexForgeDeveloper/Tools-Project.git
+cd Tools-Project
 ```
 
-1. Open `ToolsProject.uproject` in Unreal Engine 5.5.
-2. Build the `ToolsProjectEditor` target in the **Development Editor** configuration.
-3. Launch the project and open the required tools from the editor menus or toolbar.
+For UE 5.8, use `--branch 5.8` or `--branch main` instead. Close the editor before switching
+engine branches. Regenerate project files and rebuild with the selected engine;
+previously generated binaries and project files may need cleaning after a switch.
 
-Each plugin is self-contained under [`Plugins/`](Plugins/). See the [plugin guide](Docs/Plugins.md) for entry points, settings, controls, and limitations.
+1. Generate Visual Studio project files for `ToolsProject.uproject` using the matching engine.
+2. Build `ToolsProjectEditor` for **Win64 / Development Editor**.
+3. Open `ToolsProject.uproject` with that engine and launch the tools from the editor menus or toolbar.
+
+Each plugin has its own README linked in the table above. Performance Inspector's
+installable folder is nested at `Plugins/PerformanceInspector/PerformanceInspector`.
+See the [plugin guide](Docs/Plugins.md) for the full feature reference.
 
 ### Use individual plugins
 
-The plugins are also synchronized to the separate [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins) repository. Copy the required plugin into your project's `Plugins` directory, regenerate project files, and build your editor target.
+The plugins are synchronized to [Tools-Plugins](https://github.com/HexForgeDeveloper/Tools-Plugins). Select the same `5.5` or `5.8` branch as your host engine, copy the required plugin folder into your project's `Plugins` directory, regenerate project files, and build the Editor target. CppTemplateGenerator, TextureChannelPacker and DataAssetManager also have standalone repositories linked from the [plugin guide](Docs/Plugins.md#distribution-and-synchronization).
 
 ## Testing
 
-The repository includes dedicated automation test modules and a project-wide test runner:
+The project-wide runner builds the editor and verifies the selected headless tests
+from all nine plugin groups. Run from the repository root with an explicit engine:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File DevOps/Tests/Test-Project.ps1
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.5'
 ```
 
-The script builds `ToolsProjectEditor`, discovers the supported headless test suites, runs them, and writes reports to `Saved/CI`.
+Without `-EngineRoot` or `UE_ROOT`, the script
+selects the installed engine from the project's EngineAssociation.
 
-For local C++ static analysis, run `./DevOps/Analysis/Analyze-Code.ps1 -Plugin ContentBrowserToolkit`.
+Reports are saved to a unique directory under `Saved/CI`. CI excludes `.UI` tests
+and WireBundle Material scenarios. The verified [UE 5.5 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347)
+and [UE 5.8 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52933362059)
+each passed 266 headless tests. These runs cover the specific validated revisions,
+not full UI coverage or packaged-plugin installation readiness.
+
+For rendered TextureChannelPacker tests, see its [test instructions](Plugins/TextureChannelPacker/Tests/README.md).
+For WireBundle's rendered graph scenarios, see its [README](Plugins/WireBundle/README.md).
+
+### GitHub Actions
+
+CI and CD are separate manual workflows defined on `main`. In GitHub Actions,
+select **CI - Tools Project**, choose the main workflow branch and engine version,
+and run validation on the dedicated Windows self-hosted runner. After a successful
+CI for the current version-branch SHA, run **CD - Sync Plugins** on GitHub-hosted
+Ubuntu. CD defaults to dry-run; enable **publish** only after reviewing the diff.
+The collection exports changed CppTemplateGenerator, TextureChannelPacker and
+DataAssetManager payloads to their matching standalone branches.
+
+See [CI/CD setup and commands](DevOps/README.md#cicd-workflows) for the full process.
+
+For local C++ static analysis, run `./DevOps/Analysis/Analyze-Code.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.5' -Plugin ContentBrowserToolkit`.
 See the [clang-tidy setup and report guide](Docs/StaticAnalysis.md) for LLVM requirements,
 file selection, and diagnostic exit status.
 

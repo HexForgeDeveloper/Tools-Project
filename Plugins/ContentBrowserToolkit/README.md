@@ -1,12 +1,25 @@
 # Content Browser Toolkit
 
+**English** | [Русский](README.ru.md)
+
 Content Browser Toolkit adds filters and read-only reports to the Unreal Editor Content Browser. Use it to trace references, review a folder before moving it, or compare the settings of selected assets.
 
 ![Content Browser Toolkit in Unreal Editor](Resources/ContentBrowserToolkitImage.jpg)
 
+## Compatibility
+
+This branch targets Unreal Engine **5.5** on Windows x64. Use the **5.8** branch for UE 5.8.
+Build the host project's Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE 5.5 editor build and selected headless automation tests passed in the
+[verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
 ## Getting started
 
-This source plugin has been verified with **Unreal Engine 5.5**. It runs in the editor.
+This is a source plugin for the Unreal Editor Content Browser.
 
 1. Copy the `ContentBrowserToolkit` folder into your project's `Plugins` directory so the descriptor is at `Plugins/ContentBrowserToolkit/ContentBrowserToolkit.uplugin`.
 2. Build the project editor target, then open the project. Enable **Content Browser Toolkit** in **Edit > Plugins** if needed and restart the editor when prompted.
@@ -26,7 +39,7 @@ For quick triage, open **Filters > Content Browser Toolkit**. Examples include *
 
 ## Content Browser filters
 
-Open **Filters → Content Browser Toolkit**. Hover over a filter's menu entry to see its tooltip. Most filters read saved Asset Registry tags or Content Browser item attributes. The menu replaces `{0}` with the threshold from **Project Settings → Plugins → Content Browser Toolkit**.
+Open **Filters → Content Browser Toolkit**. Hover over a filter's menu entry to see its tooltip. Most filters read saved Asset Registry tags or Content Browser item attributes. The menu replaces `{0}` with the threshold from **Project Settings → Content Browser Toolkit**.
 
 ### Import and asset management
 

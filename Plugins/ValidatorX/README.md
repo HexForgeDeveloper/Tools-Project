@@ -1,12 +1,25 @@
 # ValidatorX
 
+**English** | [Русский](README.ru.md)
+
 Manage additional Blueprint and Material rules for Unreal Editor's Data Validation system.
 
 ![ValidatorX dashboard](Resources/ValidatorXImage.jpg)
 
+## Compatibility
+
+This branch targets Unreal Engine **5.5** on Windows x64. Use the **5.8** branch for UE 5.8.
+Build the host project's Editor target with a compatible Visual Studio C++ toolchain and Windows SDK.
+
+The Tools-Project UE 5.5 editor build and selected headless automation tests passed in the
+[verified CI run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347).
+That run does not establish complete UI coverage or validate a packaged plugin in
+another project. Other platforms and versions require separate verification.
+Rebuild source plugins for the target engine; compiled binaries are engine-specific.
+
 ## Getting started
 
-Copy the complete `ValidatorX` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **ValidatorX** in **Edit > Plugins** and restart when prompted. The ToolsProject configuration targets Unreal Engine 5.5 on Windows.
+Copy the complete `ValidatorX` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **ValidatorX** in **Edit > Plugins** and restart when prompted.
 
 1. Open **Tools > Open ValidatorX**.
 2. Search the dashboard and enable the rules you want to apply. Use the bulk controls to enable or disable all listed rules. The enabled states are saved to config.
