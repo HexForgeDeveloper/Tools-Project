@@ -11,10 +11,6 @@ on:
         options:
           - '5.5'
           - '5.8'
-      render_tests:
-        description: Run rendered TextureChannelPacker tests
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -94,11 +90,6 @@ jobs:
             ./DevOps/Tests/Test-Project.ps1 -EngineRoot $env:UE_ROOT
           }
 
-      - name: Run rendered TextureChannelPacker tests
-        if: inputs.render_tests
-        shell: pwsh
-        run: ./DevOps/Tests/Test-TextureChannelPacker.ps1 -EngineRoot $env:UE_ROOT -SkipBuild
-
       - name: Collect current run reports
         id: reports
         if: always() && steps.prepare.outcome == 'success'
@@ -108,15 +99,7 @@ jobs:
         run: |
           $started = [DateTimeOffset]::Parse($env:CI_STARTED_UTC).UtcDateTime
           $paths = @($env:METADATA_PATH)
-          foreach ($directory in @('Saved/CI', 'Saved/TextureChannelPackerTests')) {
-            if (Test-Path -LiteralPath $directory -PathType Container) {
-              $paths += @(Get-ChildItem -LiteralPath $directory -Directory | Where-Object { $_.CreationTimeUtc -ge $started } | ForEach-Object { "$directory/$($_.Name)" })
-            }
-          }
-          $screenshot = 'Saved/Automation/TextureChannelPacker/RenderedPreview.png'
-          if ((Test-Path -LiteralPath $screenshot -PathType Leaf) -and (Get-Item -LiteralPath $screenshot).LastWriteTimeUtc -ge $started) {
-            $paths += $screenshot
-          }
+          $paths += @(Get-ChildItem -LiteralPath 'Saved/CI' -Directory | Where-Object { $_.CreationTimeUtc -ge $started } | ForEach-Object { "Saved/CI/$($_.Name)" })
           $delimiter = [guid]::NewGuid().ToString('N')
           "paths<<$delimiter" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
           $paths | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding utf8
