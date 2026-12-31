@@ -1,5 +1,7 @@
 # Performance Inspector
 
+**English** | [Русский](README.ru.md)
+
 Monitor frame timing in Unreal Editor, record sessions, and compare the results against performance budgets.
 
 ![Performance Inspector graph and capture controls](Resources/PIImage.jpg)

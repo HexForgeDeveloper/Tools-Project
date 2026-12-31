@@ -36,16 +36,16 @@ ToolsProject объединяет инструменты для повседне
 
 | Инструмент | Назначение | Возможности |
 | --- | --- | --- |
-| [**CppTemplateGenerator**](Plugins/CppTemplateGenerator/README.md) | Работа с C++ | Создание нативных подклассов от настроенных базовых классов или обычных классов C++ через шаблон None. |
-| [**ContentBrowserToolkit**](Plugins/ContentBrowserToolkit/README.md) | Аудит контента | Поиск использования ассетов в картах, предварительный просмотр миграции папок и сравнение настроек ассетов прямо в Content Browser. |
-| [**DataAssetManager**](Plugins/DataAssetManager/README.md) | Data Assets | Просмотр, фильтрация, валидация, сравнение и массовое обслуживание Data Assets. |
-| [**OutlinerToolkit**](Plugins/OutlinerToolkit/README.md) | Организация сцены | Дополнительные столбцы Outliner, пакетные операции с акторами, фильтры и аудит мира. |
-| [**PerformanceInspector**](Plugins/PerformanceInspector/PerformanceInspector/README.md) | Производительность | Сбор метрик кадров, просмотр графиков в реальном времени, маркеры и экспорт отчётов. |
-| [**TextureChannelPacker**](Plugins/TextureChannelPacker/README.md) | Текстуры | Упаковка, переупаковка, распаковка и предварительный просмотр каналов текстур с использованием пресетов. |
-| [**UNotepad**](Plugins/UNotepad/README.md) | Редактирование | Редактирование текста, исходного кода, JSON, CSV и Verse без выхода из Unreal Editor. |
-| [**ValidatorX**](Plugins/ValidatorX/README.md) | Валидация | Управление валидаторами проекта через панель Data Validation с поиском. |
-| [**WireBundle**](Plugins/WireBundle/README.md) | Графы | Организация связей Blueprint и Material с использованием нативных узлов перенаправления (reroute). |
-| [**IntelligentViewport — Experimental**](Plugins/IntelligentViewport/README.md) | Поиск во вьюпорте | Поиск загруженных акторов по имени, тегу, имени компонента или материалу; просмотр совпадений, выделение и фокусировка. |
+| [**CppTemplateGenerator**](Plugins/CppTemplateGenerator/README.ru.md) | Работа с C++ | Создание нативных подклассов от настроенных базовых классов или обычных классов C++ через шаблон None. |
+| [**ContentBrowserToolkit**](Plugins/ContentBrowserToolkit/README.ru.md) | Аудит контента | Поиск использования ассетов в картах, предварительный просмотр миграции папок и сравнение настроек ассетов прямо в Content Browser. |
+| [**DataAssetManager**](Plugins/DataAssetManager/README.ru.md) | Data Assets | Просмотр, фильтрация, валидация, сравнение и массовое обслуживание Data Assets. |
+| [**OutlinerToolkit**](Plugins/OutlinerToolkit/README.ru.md) | Организация сцены | Дополнительные столбцы Outliner, пакетные операции с акторами, фильтры и аудит мира. |
+| [**PerformanceInspector**](Plugins/PerformanceInspector/PerformanceInspector/README.ru.md) | Производительность | Сбор метрик кадров, просмотр графиков в реальном времени, маркеры и экспорт отчётов. |
+| [**TextureChannelPacker**](Plugins/TextureChannelPacker/README.ru.md) | Текстуры | Упаковка, переупаковка, распаковка и предварительный просмотр каналов текстур с использованием пресетов. |
+| [**UNotepad**](Plugins/UNotepad/README.ru.md) | Редактирование | Редактирование текста, исходного кода, JSON, CSV и Verse без выхода из Unreal Editor. |
+| [**ValidatorX**](Plugins/ValidatorX/README.ru.md) | Валидация | Управление валидаторами проекта через панель Data Validation с поиском. |
+| [**WireBundle**](Plugins/WireBundle/README.ru.md) | Графы | Организация связей Blueprint и Material с использованием нативных узлов перенаправления (reroute). |
+| [**IntelligentViewport — Experimental**](Plugins/IntelligentViewport/README.ru.md) | Поиск во вьюпорте | Поиск загруженных акторов по имени, тегу, имени компонента или материалу; просмотр совпадений, выделение и фокусировка. |
 
 <p align="center">
   <a href="Docs/Plugins.md"><strong>Полное руководство по плагинам (EN)</strong></a>
@@ -58,18 +58,18 @@ ToolsProject объединяет инструменты для повседне
 <table>
   <tr>
     <td width="50%">
-      <a href="Plugins/DataAssetManager/README.md"><img src="Plugins/DataAssetManager/Resources/DataAssetManagerImage.jpg" alt="Data Asset Manager"></a>
+      <a href="Plugins/DataAssetManager/README.ru.md"><img src="Plugins/DataAssetManager/Resources/DataAssetManagerImage.jpg" alt="Data Asset Manager"></a>
     </td>
     <td width="50%">
-      <a href="Plugins/OutlinerToolkit/README.md"><img src="Plugins/OutlinerToolkit/Resources/OutlinerToolkitImage.jpg" alt="Outliner Toolkit"></a>
+      <a href="Plugins/OutlinerToolkit/README.ru.md"><img src="Plugins/OutlinerToolkit/Resources/OutlinerToolkitImage.jpg" alt="Outliner Toolkit"></a>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <a href="Plugins/PerformanceInspector/PerformanceInspector/README.md"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
+      <a href="Plugins/PerformanceInspector/PerformanceInspector/README.ru.md"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
     </td>
     <td width="50%">
-      <a href="Plugins/TextureChannelPacker/README.md"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
+      <a href="Plugins/TextureChannelPacker/README.ru.md"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
     </td>
   </tr>
 </table>
@@ -119,8 +119,8 @@ cd Tools-Project
 
 Отчёты сохраняются в уникальном каталоге внутри `Saved/CI`. CI исключает тесты `.UI` и сценарии WireBundle Material. Проверенные [прогон UE 5.5](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347) и [прогон UE 5.8](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52933362059) завершились с 266 пройденными headless-тестами каждый. Это подтверждает конкретные протестированные ревизии, но не полное покрытие UI или готовность пакетов плагинов к установке.
 
-Для тестов TextureChannelPacker с рендерингом см. [инструкции тестирования (EN)](Plugins/TextureChannelPacker/Tests/README.md).
-Для сценариев WireBundle с рендерингом см. [README (EN)](Plugins/WireBundle/README.md).
+Для тестов TextureChannelPacker с рендерингом см. [инструкции тестирования](Plugins/TextureChannelPacker/Tests/README.ru.md).
+Для сценариев WireBundle с рендерингом см. [README](Plugins/WireBundle/README.ru.md).
 
 ### GitHub Actions
 

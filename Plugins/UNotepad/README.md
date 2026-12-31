@@ -1,5 +1,7 @@
 # UNotepad
 
+**English** | [Русский](README.ru.md)
+
 Edit source and data files in a dockable Unreal Editor tab. Open multiple documents, split the workspace, and browse project sources from the built-in Solution Explorer.
 
 ![UNotepad in Unreal Editor](Resources/UNotepadImage.jpg)

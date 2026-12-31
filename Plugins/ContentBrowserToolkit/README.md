@@ -1,5 +1,7 @@
 # Content Browser Toolkit
 
+**English** | [Русский](README.ru.md)
+
 Content Browser Toolkit adds filters and read-only reports to the Unreal Editor Content Browser. Use it to trace references, review a folder before moving it, or compare the settings of selected assets.
 
 ![Content Browser Toolkit in Unreal Editor](Resources/ContentBrowserToolkitImage.jpg)

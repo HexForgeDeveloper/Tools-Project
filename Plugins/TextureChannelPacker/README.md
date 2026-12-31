@@ -1,5 +1,7 @@
 # Texture Channel Packer
 
+**English** | [Русский](README.ru.md)
+
 Unreal Engine editor plugin for packing, remapping and extracting texture channels.
 It reads editor source pixels and creates uniquely named texture assets.
 

@@ -1,5 +1,7 @@
 # ValidatorX
 
+**English** | [Русский](README.ru.md)
+
 Manage additional Blueprint and Material rules for Unreal Editor's Data Validation system.
 
 ![ValidatorX dashboard](Resources/ValidatorXImage.jpg)

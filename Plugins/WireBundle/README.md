@@ -1,5 +1,7 @@
 # Wire Bundle
 
+**English** | [Русский](README.ru.md)
+
 Organize connections in Blueprint and Material graphs with native Unreal reroute nodes. Bundle several wires into a shared route, then adjust the shape without reconnecting pins by hand.
 
 ![Four Wire Bundle screenshots in Unreal Editor](Resources/WireBundleCollage.jpg)
