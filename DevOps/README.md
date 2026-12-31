@@ -8,13 +8,94 @@
 .\DevOps\Tests\Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.5'
 ```
 
-The `Sync plugins` workflow requires a dedicated Windows x64 self-hosted runner with the custom label `unreal-5.5`, PowerShell 7 (`pwsh`), Git, UE 5.5, Visual Studio C++ tools, and the Windows SDK. Register the runner through repository Settings > Actions > Runners > New self-hosted runner. Keep it online for validation jobs. Set the repository Actions variable `UE_ROOT` if the engine is outside `C:\Program Files\Epic Games\UE_5.5`.
+## CI/CD workflows
 
-Pushes to `5.5` trigger this workflow. For manual dispatch, select the `5.5` branch; runs selected on other branches are skipped. Do not enable untrusted pull-request execution on this runner. Use an isolated runner machine or VM rather than a workstation holding unrelated credentials. Synchronization waits for successful validation and uses exactly the triggering commit, rather than a later revision of another branch. Until a matching runner is online, jobs wait in the queue and synchronization does not run.
+The `main` branch defines two manual GitHub Actions workflows for the `5.5` and
+`5.8` source branches. Pushes do not automatically run upstream CI or CD.
+Use GitHub Actions > the desired workflow > Run workflow, select `main` as the
+workflow branch, and choose the Unreal Engine version. The version input selects
+the source branch independently of the workflow branch.
 
-The UE 5.5 synchronization chain is `Tools-Project/5.5` -> `Tools-Plugins/5.5` ->
-the standalone plugin repositories' `5.5` branches. Pushes to `main` do not export
-plugin changes. Other engine versions need a separate explicit branch mapping.
+### Continuous integration (CI)
+
+`.github/workflows/ci.yml` (CI - Tools Project) builds and runs the headless
+automation suite on a dedicated Windows x64 self-hosted runner. It requires:
+
+- Labels: `self-hosted`, `Windows`, `X64`, `unreal-5.5`, `unreal-5.8`.
+- PowerShell 7 (`pwsh`), Git, Visual Studio C++ tools and the Windows SDK.
+- Both engine installations under `C:\Program Files\Epic Games\UE_5.5` and
+  `C:\Program Files\Epic Games\UE_5.8`; UE 5.8 uses MSVC `14.50.35717`.
+- The configured runner workspace:
+  `C:\Git\Tools-Project-Runner\_work\Tools-Project\Tools-Project`.
+
+Start the runner listener before dispatching CI. Use an isolated runner machine
+or VM rather than a workstation holding unrelated credentials. The workflow
+only accepts manual dispatches by the repository owner from `main`; it does not
+run pull requests.
+
+CI verifies the clean workspace, source revision, project EngineAssociation and
+installed engine version. It uploads current-run logs, test reports and source
+metadata as `ue-<version>-ci-<run-id>-<attempt>`. After a successful artifact upload,
+it cleans generated files in the dedicated runner checkout, not the development
+working copy or engine installation.
+
+From the repository root, with GitHub CLI installed and authenticated:
+
+```powershell
+.\DevOps\GitWorkflow\Run-CI.ps1 -EngineVersion 5.5
+.\DevOps\GitWorkflow\Run-CI.ps1 -EngineVersion 5.8
+```
+
+Omit `-EngineVersion` for the interactive version selector. Use `-WhatIf` to preview
+the dispatch command without starting a workflow.
+
+### Continuous delivery (CD)
+
+`.github/workflows/cd.yml` (CD - Sync Plugins) runs on GitHub-hosted Ubuntu
+24.04; the Windows runner is not required. Run CI first for the desired version.
+CD automatically discovers a successful CI run whose report and tested SHA
+match the current version branch. No manual CI run ID is required.
+
+```powershell
+.\DevOps\GitWorkflow\Run-CD.ps1 -EngineVersion 5.5
+.\DevOps\GitWorkflow\Run-CD.ps1 -EngineVersion 5.8
+```
+
+By default, CD prepares a dry-run and uploads
+`ue-<version>-sync-preview-<run-id>-<attempt>` containing the synchronization
+diff. It makes no remote changes. Review the diff before publishing:
+
+```powershell
+.\DevOps\GitWorkflow\Run-CD.ps1 -EngineVersion 5.5 -Publish
+.\DevOps\GitWorkflow\Run-CD.ps1 -EngineVersion 5.8 -Publish
+```
+
+The launcher asks for explicit `PUBLISH` confirmation. The equivalent GitHub
+Actions input is `publish=true`. Each publication run checks the current source
+and destination again and prepares its own verified patch.
+
+The synchronization chain is:
+
+```text
+Tools-Project/<version> -> Tools-Plugins/<version> -> standalone/<version>
+```
+
+Only the nine managed plugin directories are exported; generated files and local
+assistant materials are excluded. IntelligentViewport is experimental and not
+exported by this workflow. The existing `TOOLS_PLUGINS_DEPLOY_KEY` is used only
+when publishing a non-empty patch to Tools-Plugins. The downstream workflow
+exports changed CppTemplateGenerator, DataAssetManager and TextureChannelPacker
+payloads to the corresponding standalone version branches using their own
+deploy keys. Standalone documentation and repository metadata are preserved.
+
+CD verifies the downstream run for the published revision and affected standalone
+plugins. Empty diffs report a no-op, without a commit or push. If downstream fails
+after the Tools-Plugins push, inspect and retry that downstream run; a new CD
+run may have an empty upstream diff and will not automatically retry it.
+
+Do not publish if the matching CI evidence is missing or stale. Run CI again.
+The legacy upstream workflows are disabled; keep them disabled until a real
+publication and downstream verification have succeeded.
 
 ## Formatting
 
@@ -67,49 +148,3 @@ Close project editors and builds first. Links and junctions in deletion paths ar
 rejected. `Content`, `Source`, `Config`, `Build` and global engine caches are not targets.
 After cleanup, regenerate project files and rebuild. Set `CLEAN_PROJECT_NO_PAUSE=1`
 to prevent the BAT wrapper from pausing after completion.
-
-## UE 5.8 validation and synchronization
-
-`.github/workflows/validate-ue58.yml` validates pushes and trusted same-repository
-pull requests targeting `main` or `5.8`, and supports manual dispatch on either branch. Fork PRs and
-PR authors without OWNER/MEMBER/COLLABORATOR association are skipped on the persistent
-self-hosted runner. A maintainer must review those contributions before running them.
-The checkout is pinned to the event SHA (the merge revision for pull requests),
-verified before execution, and recorded with the engine version in `Source.json`.
-
-Use a Windows X64 runner labeled `unreal-5.8`. The existing local Tools-Project runner
-can carry both engine labels when both installations are available; one runner executes
-one job at a time. The listener must be online. A manually started listener does not
-restart automatically after reboot.
-
-Repository variables `UE_ROOT_5_8` and `UE58_MSVC_VERSION` override the defaults
-`C:\Program Files\Epic Games\UE_5.8` and `14.50.35717`. These defaults match the verified
-local installation. The compiler is explicit because a fresh CI checkout has no local
-Saved/UnrealBuildTool configuration. Select a toolchain installed on the runner.
-
-```powershell
-./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.50.35717'
-```
-
-Missing or failed tests fail validation. The step exposes its unique report directory
-before the build starts, so failure logs can be uploaded without including stale reports
-from earlier runs. Artifacts include build/automation logs, selected test names and
-source metadata. The validation job has read-only repository permissions. The existing
-`5.5` synchronization workflow is unchanged.
-
-After successful validation, pushes to `5.8` publish the same source SHA to
-`Tools-Plugins/5.8` using the existing `TOOLS_PLUGINS_DEPLOY_KEY`. Pull requests
-never publish. The `main` branch is the primary UE 5.8 development line: push, PR
-and manual runs validate without export, even when **publish** is enabled.
-On `5.8`, manual dispatch publishes only when **publish** is explicitly enabled.
-Only the nine managed plugin directories are staged; generated/local files are excluded.
-The downstream collection workflow exports changed payloads to the three standalone
-`5.8` branches. A `5.8` run never pushes to `5.5` or `main`; no-op exports create no commits.
-
-Before enabling publication, create `5.8` branches in Tools-Plugins,
-CppTemplateGenerator, TextureChannelPacker and DataAssetManager from their existing
-`5.5` branches, and install the version-aware downstream workflow in Tools-Plugins/5.8.
-The downstream job skips the branch-creation event so the old bootstrap payload is
-not exported; the first validated upstream update starts normal synchronization.
-The deploy keys must have write access to their matching repositories. Version `5.5`
-continues using its existing independent publication chain.
