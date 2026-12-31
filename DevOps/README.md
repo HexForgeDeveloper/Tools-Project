@@ -1,5 +1,7 @@
 # Development scripts
 
+**English** | [Русский](README.ru.md)
+
 ## Build and automation tests
 
 `Tests/Test-Project.ps1` builds `ToolsProjectEditor` for Win64 Development and runs headless tests from the nine existing plugin automation groups with NullRHI. Test names containing `.UI` and WireBundle Material tests are excluded because they can require native editor windows; these scenarios require a separate run with rendering. A missing report, missing selected test, unsuccessful test, or build error fails validation. Reports and logs are written to a unique directory under `Saved/CI`.

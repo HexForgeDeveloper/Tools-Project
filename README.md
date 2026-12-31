@@ -4,6 +4,8 @@
 
 <h1 align="center">ToolsProject</h1>
 
+<p align="center"><strong>English</strong> | <a href="README.ru.md">Русский</a></p>
+
 <p align="center">
   <strong>A focused collection of Unreal Engine editor tools for faster, cleaner production workflows.</strong>
 </p>
@@ -78,13 +80,13 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
 
 | Branch | Engine | Verification |
 | --- | --- | --- |
-| [`5.5`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.5) | UE 5.5 | Existing development line; see that branch's CI history for the tested revision. |
-| [`main`](https://github.com/HexForgeDeveloper/Tools-Project/tree/main) | UE 5.8 | Primary development branch; validated on UE 5.8 before merging changes. |
-| [`5.8`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.8) | UE 5.8 | Editor build and 245 selected headless automation cases passed on UE 5.8.4 / Windows x64 at `e86e01e`. |
+| [`5.5`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.5) | UE 5.5 | [266 headless tests passed](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347) at `73238d8`. |
+| [`main`](https://github.com/HexForgeDeveloper/Tools-Project/tree/main) | UE 5.8 | Primary development branch; manual CI selects the engine-version branch. |
+| [`5.8`](https://github.com/HexForgeDeveloper/Tools-Project/tree/5.8) | UE 5.8 | [266 headless tests passed](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52933362059) at `8c3efe5`. |
 
 Use Windows x64, the matching Unreal Engine installation, a compatible Visual Studio
 C++ toolchain and Windows SDK. The verified UE 5.8 CI configuration explicitly selects
-MSVC `14.52.37025`; see [development scripts](DevOps/README.md) for overrides.
+MSVC `14.50.35717`; see [development scripts](DevOps/README.md) for CI setup.
 
 ### Open the workspace
 
@@ -115,34 +117,33 @@ The project-wide runner builds the editor and verifies the selected headless tes
 from all nine plugin groups. Run from the repository root with an explicit engine:
 
 ```powershell
-./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.52.37025'
+./DevOps/Tests/Test-Project.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -CompilerVersion '14.50.35717'
 ```
 
 For branch `5.5`, pass its UE 5.5 installation to `-EngineRoot` and omit the
 5.8-specific compiler argument. Without `-EngineRoot` or `UE_ROOT`, the script
-still defaults to UE 5.5.
+selects the installed engine from the project's EngineAssociation.
 
 Reports are saved to a unique directory under `Saved/CI`. CI excludes `.UI` tests
-and WireBundle Material scenarios. The verified [UE 5.8 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/46699692122)
-completed 245 cases: 211 succeeded and 34 succeeded with warnings. This does not
-establish full UI coverage or packaged-plugin installation readiness.
+and WireBundle Material scenarios. The verified [UE 5.5 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52932927347)
+and [UE 5.8 run](https://github.com/HexForgeDeveloper/Tools-Project/actions/runs/52933362059)
+each passed 266 headless tests. These runs cover the specific validated revisions,
+not full UI coverage or packaged-plugin installation readiness.
 
 For rendered TextureChannelPacker tests, see its [test instructions](Plugins/TextureChannelPacker/Tests/README.md).
 For WireBundle's rendered graph scenarios, see its [README](Plugins/WireBundle/README.md).
 
 ### GitHub Actions
 
-Pushes and trusted pull requests to `main` or `5.8` run **Validate and sync UE 5.8**; pushes to `5.5` run **Sync plugins**.
-Only version-branch pushes export the successfully validated revision to the matching
-Tools-Plugins branch; `main` is validated without publication. The collection then exports changed CppTemplateGenerator, TextureChannelPacker
-and DataAssetManager payloads to their matching standalone branches.
+CI and CD are separate manual workflows defined on `main`. In GitHub Actions,
+select **CI - Tools Project**, choose the main workflow branch and engine version,
+and run validation on the dedicated Windows self-hosted runner. After a successful
+CI for the current version-branch SHA, run **CD - Sync Plugins** on GitHub-hosted
+Ubuntu. CD defaults to dry-run; enable **publish** only after reviewing the diff.
+The collection exports changed CppTemplateGenerator, TextureChannelPacker and
+DataAssetManager payloads to their matching standalone branches.
 
-To run UE 5.8 manually, open **Actions > Validate and sync UE 5.8 > Run workflow**,
-select **5.8**, and leave **publish** off for validation only. Enable it to synchronize
-after successful validation on `5.8`. Selecting `main` always validates only, even
-if **publish** is enabled. Pull requests do not publish; pushes to `main` do not
-start plugin synchronization. A matching self-hosted Windows runner must be online.
-See [CI setup and commands](DevOps/README.md#ue-58-validation-and-synchronization).
+See [CI/CD setup and commands](DevOps/README.md#cicd-workflows) for the full process.
 
 For local C++ static analysis, run `./DevOps/Analysis/Analyze-Code.ps1 -EngineRoot 'C:\Program Files\Epic Games\UE_5.8' -Plugin ContentBrowserToolkit`.
 See the [clang-tidy setup and report guide](Docs/StaticAnalysis.md) for LLVM requirements,
