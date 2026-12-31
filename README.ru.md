@@ -40,7 +40,7 @@ ToolsProject объединяет инструменты для повседне
 | [**ContentBrowserToolkit**](Plugins/ContentBrowserToolkit/README.ru.md) | Аудит контента | Поиск использования ассетов в картах, предварительный просмотр миграции папок и сравнение настроек ассетов прямо в Content Browser. |
 | [**DataAssetManager**](Plugins/DataAssetManager/README.ru.md) | Data Assets | Просмотр, фильтрация, валидация, сравнение и массовое обслуживание Data Assets. |
 | [**OutlinerToolkit**](Plugins/OutlinerToolkit/README.ru.md) | Организация сцены | Дополнительные столбцы Outliner, пакетные операции с акторами, фильтры и аудит мира. |
-| [**PerformanceInspector**](Plugins/PerformanceInspector/PerformanceInspector/README.ru.md) | Производительность | Сбор метрик кадров, просмотр графиков в реальном времени, маркеры и экспорт отчётов. |
+| [**PerformanceInspector**](Plugins/PerformanceInspector/README.ru.md) | Производительность | Сбор метрик кадров, просмотр графиков в реальном времени, маркеры и экспорт отчётов. |
 | [**TextureChannelPacker**](Plugins/TextureChannelPacker/README.ru.md) | Текстуры | Упаковка, переупаковка, распаковка и предварительный просмотр каналов текстур с использованием пресетов. |
 | [**UNotepad**](Plugins/UNotepad/README.ru.md) | Редактирование | Редактирование текста, исходного кода, JSON, CSV и Verse без выхода из Unreal Editor. |
 | [**ValidatorX**](Plugins/ValidatorX/README.ru.md) | Валидация | Управление валидаторами проекта через панель Data Validation с поиском. |
@@ -64,7 +64,7 @@ ToolsProject объединяет инструменты для повседне
   </tr>
   <tr>
     <td width="50%">
-      <a href="Plugins/PerformanceInspector/PerformanceInspector/README.ru.md"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
+      <a href="Plugins/PerformanceInspector/README.ru.md"><img src="Plugins/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
     </td>
     <td width="50%">
       <a href="Plugins/TextureChannelPacker/README.ru.md"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
@@ -98,7 +98,7 @@ cd Tools-Project
 3. Откройте `ToolsProject.uproject` тем же движком и запускайте инструменты из меню или панели редактора.
 
 Каждый плагин имеет собственный README, ссылки приведены в таблице выше.
-Устанавливаемый каталог Performance Inspector вложен в `Plugins/PerformanceInspector/PerformanceInspector`.
+Устанавливаемый каталог Performance Inspector расположен в `Plugins/PerformanceInspector`.
 Полное описание функций доступно в [руководстве по плагинам](Docs/Plugins.ru.md).
 
 ### Использование отдельных плагинов

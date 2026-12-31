@@ -16,7 +16,7 @@ ToolsProject is an Unreal Engine editor tooling workspace. Its nine established 
 | ContentBrowserToolkit | Content Browser filters, asset relationships, folder audits and migration previews. | [README](../Plugins/ContentBrowserToolkit/README.md) |
 | DataAssetManager | Data Asset browsing, bulk editing, validation, comparison and references. | [README](../Plugins/DataAssetManager/README.md) |
 | OutlinerToolkit | Actor columns, filters, batch operations and scene audits. | [README](../Plugins/OutlinerToolkit/README.md) |
-| PerformanceInspector | Live timing graphs, gameplay captures, markers, budgets and reports. | [README](../Plugins/PerformanceInspector/PerformanceInspector/README.md) |
+| PerformanceInspector | Live timing graphs, gameplay captures, markers, budgets and reports. | [README](../Plugins/PerformanceInspector/README.md) |
 | TextureChannelPacker | Pack, repack, unpack, preview and save texture-channel presets. | [README](../Plugins/TextureChannelPacker/README.md) |
 | UNotepad | Dockable source, text, JSON, CSV and Verse editing. | [README](../Plugins/UNotepad/README.md) |
 | ValidatorX | Searchable Blueprint and Material validation dashboard. | [README](../Plugins/ValidatorX/README.md) |

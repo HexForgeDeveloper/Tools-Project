@@ -11,13 +11,11 @@ plugins=(ContentBrowserToolkit CppTemplateGenerator DataAssetManager OutlinerToo
 # Validate every source before modifying any destination.
 for plugin in "${plugins[@]}"; do
   directory="$source_root/Plugins/$plugin"
-  if [[ "$plugin" == PerformanceInspector ]]; then directory="$directory/PerformanceInspector"; fi
   [[ -f "$directory/$plugin.uplugin" ]] || { echo "Missing descriptor: $directory/$plugin.uplugin" >&2; exit 1; }
 done
 
 for plugin in "${plugins[@]}"; do
   directory="$source_root/Plugins/$plugin"
-  if [[ "$plugin" == PerformanceInspector ]]; then directory="$directory/PerformanceInspector"; fi
   echo "Synchronizing $plugin"
   # Deletions propagate only inside these explicitly managed plugin directories.
   # Excluded local files are preserved and never copied from the source.
