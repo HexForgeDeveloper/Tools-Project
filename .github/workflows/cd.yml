@@ -11,10 +11,6 @@ on:
         options:
           - '5.5'
           - '5.8'
-      ci_run_id:
-        description: Successful CI run ID
-        type: string
-        required: true
       publish:
         description: Publish changes (unchecked = dry-run)
         type: boolean
@@ -37,7 +33,6 @@ jobs:
       source-sha: ${{ steps.proof.outputs.source-sha }}
     env:
       UE_VERSION: ${{ inputs.engine }}
-      CI_RUN_ID: ${{ inputs.ci_run_id }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Verify successful CI and source revision
@@ -46,28 +41,33 @@ jobs:
         run: |
           set -euo pipefail
           case "$UE_VERSION" in 5.5|5.8) ;; *) echo 'Unsupported engine version' >&2; exit 1 ;; esac
-          [[ "$CI_RUN_ID" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid CI run ID' >&2; exit 1; }
-
           # The workflow run SHA identifies main, not the tested engine branch.
-          attempt=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" --jq '
-            select(.workflow_id == 475349933 and .path == ".github/workflows/ci.yml"
+          branch_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$UE_VERSION" --jq '.object.sha')
+          [[ "$branch_sha" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid current branch SHA' >&2; exit 1; }
+
+          # Search recent successful CI runs; use only the artifact for the selected version.
+          candidates=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/475349933/runs?branch=main&event=workflow_dispatch&status=success&per_page=50" --jq '
+            [.workflow_runs[] | select(.workflow_id == 475349933 and .path == ".github/workflows/ci.yml"
               and .event == "workflow_dispatch" and .head_branch == "main"
               and .head_repository.full_name == "HexForgeDeveloper/Tools-Project"
-              and .status == "completed" and .conclusion == "success")
-            | .run_attempt')
-          [[ "$attempt" =~ ^[1-9][0-9]*$ ]] || { echo 'CI run is not a successful trusted validation' >&2; exit 1; }
+              and .status == "completed" and .conclusion == "success")]
+            | sort_by(.created_at) | reverse[] | [.id, .run_attempt] | @tsv')
+          found=false
+          while read -r CI_RUN_ID attempt; do
+            [[ "$CI_RUN_ID" =~ ^[1-9][0-9]*$ && "$attempt" =~ ^[1-9][0-9]*$ ]] || continue
+            artifact="ue-$UE_VERSION-ci-$CI_RUN_ID-$attempt"
+            available=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
+            if ! grep -Fxq "$artifact" <<< "$available"; then continue; fi
 
-          proof_dir=$(mktemp -d "$RUNNER_TEMP/ci-proof.XXXXXX")
-          gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name "ue-$UE_VERSION-ci-$CI_RUN_ID-$attempt" --dir "$proof_dir"
-
-          source_sha=$(python3 - "$proof_dir" "Run-$CI_RUN_ID-$attempt.json" "$UE_VERSION" <<'PY'
+            proof_dir=$(mktemp -d "$RUNNER_TEMP/ci-proof.XXXXXX")
+            gh run download "$CI_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$proof_dir"
+            if ! source_sha=$(python3 - "$proof_dir" "Run-$CI_RUN_ID-$attempt.json" "$UE_VERSION" "$branch_sha" <<'PY'
           import json
           import re
           import sys
           from pathlib import Path
 
-          root, metadata_name, version = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          root, metadata_name, version, expected_sha = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
           metadata = json.loads((root / metadata_name).read_text(encoding="utf-8-sig"))
           engine = metadata["Engine"]
           if metadata["Branch"] != version or f"{engine['MajorVersion']}.{engine['MinorVersion']}" != version:
@@ -75,6 +75,8 @@ jobs:
           sha = metadata["Revision"]
           if not re.fullmatch(r"[0-9a-f]{40}", sha):
               raise SystemExit("Invalid validated source SHA")
+          if sha != expected_sha:
+              raise SystemExit("CI tested an older revision")
           reports = list(root.glob("*/index.json"))
           if len(reports) != 1:
               raise SystemExit("Expected exactly one headless test report")
@@ -88,12 +90,22 @@ jobs:
               raise SystemExit("CI report count mismatch")
           print(sha)
           PY
-          )
+            ); then
+              echo "Skipping CI run $CI_RUN_ID: proof does not match the current revision."
+              continue
+            fi
+            found=true
+            break
+          done <<< "$candidates"
 
-          branch_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$UE_VERSION" --jq '.object.sha')
-          [[ "$source_sha" == "$branch_sha" ]] || { echo 'Branch has changed since CI; run validation again' >&2; exit 1; }
+          [[ "$found" == true ]] || { echo "No successful CI with valid reports for current UE $UE_VERSION revision; run CI first" >&2; exit 1; }
+          current_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$UE_VERSION" --jq '.object.sha')
+          [[ "$source_sha" == "$current_sha" ]] || { echo 'Branch changed during CI lookup; run validation again' >&2; exit 1; }
           echo "source-sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "Verified UE $UE_VERSION revision $source_sha from CI run $CI_RUN_ID"
+          echo "CI evidence: https://github.com/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
+
+
 
 
   sync:
