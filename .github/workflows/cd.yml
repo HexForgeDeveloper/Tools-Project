@@ -23,6 +23,7 @@ permissions:
 concurrency:
   group: tools-project-cd
   cancel-in-progress: false
+  queue: max
 
 jobs:
   verify:
