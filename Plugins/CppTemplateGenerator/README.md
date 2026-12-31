@@ -1,5 +1,7 @@
 # CppTemplateGenerator
 
+**English** | [Русский](README.ru.md)
+
 [![C++ Template Generator Demo](https://img.youtube.com/vi/bXFA1NqigD4/maxresdefault.jpg)](https://www.youtube.com/watch?v=bXFA1NqigD4)
 
 Create native Unreal subclasses from configured parents, or an ordinary C++ class through Unreal's None template. The **New C++ Template...** submenu sits directly below **New C++ Class...** in the Tools menu.

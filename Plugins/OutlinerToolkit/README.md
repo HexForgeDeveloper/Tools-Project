@@ -1,5 +1,7 @@
 # Outliner Toolkit
 
+**English** | [Русский](README.ru.md)
+
 Inspect and edit actors directly in the Unreal Editor Scene Outliner. Use the audit panel to find scene setup issues across an entire level or a smaller selection.
 
 ![Outliner Toolkit audit panel](Resources/OutlinerToolkitImage.jpg)

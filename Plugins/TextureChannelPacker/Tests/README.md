@@ -1,5 +1,7 @@
 # Texture Channel Packer tests
 
+**English** | [Русский](README.ru.md)
+
 The separate `TextureChannelPackerTests` editor module contains automation tests
 under `Source/TextureChannelPackerTests/Private/Tests`:
 

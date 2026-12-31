@@ -1,5 +1,7 @@
 # Data Asset Manager
 
+**English** | [Русский](README.ru.md)
+
 Data Asset Manager is an Unreal Editor plugin that brings Data Asset browsing, editing, comparison, and validation into one workspace.
 
 When a project contains many Data Assets, opening them individually makes it harder to review settings, compare variants, and track unsaved changes. Data Asset Manager provides a searchable list across configured project folders and enabled project plugin content roots, with embedded Details panels for editing selected assets.

@@ -1,5 +1,7 @@
 # Intelligent Viewport
 
+**English** | [Русский](README.ru.md)
+
 ![Search Actors panel in the Unreal Editor Level Viewport](Resources/ActorSearch.png)
 
 **Experimental — UE 5.8 editor plugin, version 0.1.0.**
