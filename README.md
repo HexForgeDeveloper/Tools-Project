@@ -40,7 +40,7 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
 | [**ContentBrowserToolkit**](Plugins/ContentBrowserToolkit/README.md) | Content audit | Trace map usage, preview folder migration, and compare asset settings directly in the Content Browser. |
 | [**DataAssetManager**](Plugins/DataAssetManager/README.md) | Data Assets | Browse, filter, validate, compare, and maintain Data Assets in bulk. |
 | [**OutlinerToolkit**](Plugins/OutlinerToolkit/README.md) | Scene organization | Add useful Outliner columns, actor batch actions, filters, and world audits. |
-| [**PerformanceInspector**](Plugins/PerformanceInspector/PerformanceInspector/README.md) | Performance | Capture frame metrics, inspect live graphs, add markers, and export reports. |
+| [**PerformanceInspector**](Plugins/PerformanceInspector/README.md) | Performance | Capture frame metrics, inspect live graphs, add markers, and export reports. |
 | [**TextureChannelPacker**](Plugins/TextureChannelPacker/README.md) | Textures | Pack, repack, unpack, and preview texture channels through reusable presets. |
 | [**UNotepad**](Plugins/UNotepad/README.md) | Editing | Edit text, source code, JSON, CSV, and Verse without leaving Unreal Editor. |
 | [**ValidatorX**](Plugins/ValidatorX/README.md) | Validation | Manage project validators from a searchable Data Validation dashboard. |
@@ -66,7 +66,7 @@ ToolsProject brings everyday Unreal Editor improvements into one coherent worksp
   </tr>
   <tr>
     <td width="50%">
-      <a href="Plugins/PerformanceInspector/PerformanceInspector/README.md"><img src="Plugins/PerformanceInspector/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
+      <a href="Plugins/PerformanceInspector/README.md"><img src="Plugins/PerformanceInspector/Resources/PIImage.jpg" alt="Performance Inspector"></a>
     </td>
     <td width="50%">
       <a href="Plugins/TextureChannelPacker/README.md"><img src="Plugins/TextureChannelPacker/Resources/TextureChannelPackerImage.jpg" alt="Texture Channel Packer"></a>
@@ -104,7 +104,7 @@ previously generated binaries and project files may need cleaning after a switch
 3. Open `ToolsProject.uproject` with that engine and launch the tools from the editor menus or toolbar.
 
 Each plugin has its own README linked in the table above. Performance Inspector's
-installable folder is nested at `Plugins/PerformanceInspector/PerformanceInspector`.
+installable folder is at `Plugins/PerformanceInspector`.
 See the [plugin guide](Docs/Plugins.md) for the full feature reference.
 
 ### Use individual plugins
