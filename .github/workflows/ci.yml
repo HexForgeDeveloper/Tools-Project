@@ -127,11 +127,24 @@ jobs:
           }
           $targets = @('Binaries', 'Intermediate', 'Saved', 'DerivedDataCache')
           if ((Get-Item -LiteralPath 'Plugins' -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Plugins is a filesystem link.' }
-          foreach ($plugin in Get-ChildItem -LiteralPath 'Plugins' -Directory) {
-            if ($plugin.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Filesystem link: $($plugin.FullName)" }
-            if ((Test-Path -LiteralPath (Join-Path $plugin.FullName 'Source')) -and @(Get-ChildItem -LiteralPath $plugin.FullName -Filter '*.uplugin' -File).Count) {
+          # Inspect tracked descriptors so nested source plugins are included without scanning generated trees.
+          $descriptors = @(git -c core.quotepath=false ls-files -- ':(glob)Plugins/**/*.uplugin')
+          if ($LASTEXITCODE -ne 0 -or -not $descriptors.Count) { throw 'Cannot identify plugin descriptors.' }
+          foreach ($descriptor in $descriptors) {
+            $relative = (Split-Path -Parent $descriptor).Replace('\', '/')
+            $pluginRoot = [IO.Path]::GetFullPath((Join-Path $root $relative))
+            if (-not $pluginRoot.StartsWith($root + '\Plugins\', [StringComparison]::OrdinalIgnoreCase)) { throw "Outside plugin workspace: $pluginRoot" }
+            $cursor = $pluginRoot
+            while ($cursor -ne $root) {
+              $item = Get-Item -LiteralPath $cursor -Force -ErrorAction Stop
+              if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Unsafe plugin directory: $cursor" }
+              $cursor = Split-Path -Parent $cursor
+            }
+            $source = Join-Path $pluginRoot 'Source'
+            if (Test-Path -LiteralPath $source -PathType Container) {
+              if ((Get-Item -LiteralPath $source -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Filesystem link: $source" }
               foreach ($name in @('Binaries', 'Intermediate', 'Saved', 'DerivedDataCache')) {
-                $targets += "Plugins/$($plugin.Name)/$name"
+                $targets += "$relative/$name"
               }
             }
           }
