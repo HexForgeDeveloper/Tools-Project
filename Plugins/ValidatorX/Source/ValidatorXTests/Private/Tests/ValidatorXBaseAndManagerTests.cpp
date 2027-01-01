@@ -13,6 +13,10 @@
 	#include "Misc/ConfigCacheIni.h"
 	#include "Misc/Paths.h"
 	#include "Settings/ValidatorXDeveloperSettings.h"
+	#include "Settings/ValidatorXProjectSettings.h"
+	#include "Materials/MaterialExpressionTextureSample.h"
+	#include "Validators/LongFunctionValidator.h"
+	#include "Validators/TextureSampleCountMaterialValidator.h"
 	#include "UObject/UObjectHash.h"
 	#include "UObject/UnrealType.h"
 	#include "Tests\ValidatorXTestHelpers.h"
@@ -69,6 +73,9 @@ bool FValidatorXBaseCanValidateAssetTest::RunTest(const FString& Parameters)
 	UBlueprint* Blueprint = NewTransientBlueprint();
 	UMaterial* Material = NewTransientMaterial();
 	FDataValidationContext Context;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->IgnoredFolders)> RestoreFolders(Settings->IgnoredFolders, {});
+	const TGuardValue<decltype(Settings->IgnoredAssets)> RestoreAssets(Settings->IgnoredAssets, {});
 
 	TestEqual(TEXT("Blueprint validators report their type"), BlueprintValidator->GetTypeValidator(), FString(TEXT("Blueprint")));
 	TestEqual(TEXT("Material validators report their type"), MaterialValidator->GetTypeValidator(), FString(TEXT("Material")));
@@ -242,6 +249,181 @@ bool FValidatorXConfigurationLockTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Blocked toggle does not change preference"), Settings->IsValidatorEnabled(Validator->GetClass()));
 
 	ConfigDisabled->SetPropertyValue_InContainer(CDO, bOriginal);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXProjectLimitsTest,
+	"ValidatorX.ProjectSettings.Limits",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXProjectLimitsTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<int32> RestoreNodes(Settings->MaxBlueprintGraphNodes, 2);
+	const TGuardValue<int32> RestoreSamples(Settings->MaxMaterialTextureSamples, 2);
+	const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
+
+	ULongFunctionValidator* BlueprintValidator = NewValidator<ULongFunctionValidator>();
+	UBlueprint* Blueprint = NewTransientBlueprint();
+	UEdGraph* Graph = AddGraph(Blueprint, Blueprint->FunctionGraphs, TEXT("ConfiguredLimit"));
+	AddNode<UEdGraphNode>(Graph);
+	AddNode<UEdGraphNode>(Graph);
+	FDataValidationContext BlueprintContext;
+	TestEqual(TEXT("Blueprint at configured limit passes"), BlueprintValidator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, BlueprintContext), EDataValidationResult::Valid);
+	AddNode<UEdGraphNode>(Graph);
+	FDataValidationContext BlueprintViolationContext;
+	TestEqual(TEXT("Blueprint above configured limit fails"), BlueprintValidator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, BlueprintViolationContext), EDataValidationResult::Invalid);
+
+	UTextureSampleCountMaterialValidator* MaterialValidator = NewValidator<UTextureSampleCountMaterialValidator>();
+	UMaterial* Material = NewTransientMaterial();
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		UMaterialExpressionTextureSample* Sample = NewObject<UMaterialExpressionTextureSample>(Material);
+		Sample->Material = Material;
+		Material->GetExpressionCollection().AddExpression(Sample);
+	}
+	FDataValidationContext MaterialViolationContext;
+	TestEqual(TEXT("Material above configured limit fails"), MaterialValidator->ValidateLoadedAsset_Implementation(MakeAssetData(Material), Material, MaterialViolationContext), EDataValidationResult::Invalid);
+	Settings->MaxMaterialTextureSamples = 3;
+	FDataValidationContext MaterialContext;
+	TestEqual(TEXT("Material at updated limit passes"), MaterialValidator->ValidateLoadedAsset_Implementation(MakeAssetData(Material), Material, MaterialContext), EDataValidationResult::Valid);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXProjectExclusionsTest,
+	"ValidatorX.ProjectSettings.Exclusions",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXProjectExclusionsTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->IgnoredFolders)> RestoreFolders(Settings->IgnoredFolders, {});
+	const TGuardValue<decltype(Settings->IgnoredAssets)> RestoreAssets(Settings->IgnoredAssets, {});
+	FDirectoryPath& Folder = Settings->IgnoredFolders.AddDefaulted_GetRef();
+	Folder.Path = TEXT("/Game/ThirdParty/");
+	Settings->IgnoredFolders.AddDefaulted();
+
+	auto MakeMetadata = [](const TCHAR* FolderPath, const TCHAR* Name, const UClass* AssetClass)
+	{
+		return FAssetData(FName(*(FString(FolderPath) / Name)), FName(FolderPath), FName(Name), AssetClass->GetClassPathName());
+	};
+	const FAssetData InFolder = MakeMetadata(TEXT("/Game/ThirdParty"), TEXT("BP_Test"), UBlueprint::StaticClass());
+	const FAssetData InChild = MakeMetadata(TEXT("/Game/ThirdParty/Sub"), TEXT("BP_Test"), UBlueprint::StaticClass());
+	const FAssetData SimilarFolder = MakeMetadata(TEXT("/Game/ThirdPartyTools"), TEXT("BP_Test"), UBlueprint::StaticClass());
+	const FAssetData ExactAsset = MakeMetadata(TEXT("/Game/Art"), TEXT("M_Ignore"), UMaterial::StaticClass());
+	const FAssetData OtherAsset = MakeMetadata(TEXT("/Game/Art"), TEXT("M_Other"), UMaterial::StaticClass());
+	const FAssetData SameNameElsewhere = MakeMetadata(TEXT("/Game/Other"), TEXT("M_Ignore"), UMaterial::StaticClass());
+	Settings->IgnoredAssets.Add(TSoftObjectPtr<UObject>(ExactAsset.GetSoftObjectPath()));
+
+	TestTrue(TEXT("Folder itself is excluded"), Settings->IsAssetExcluded(InFolder));
+	TestTrue(TEXT("Descendant folder is excluded"), Settings->IsAssetExcluded(InChild));
+	TestFalse(TEXT("Similar sibling folder remains eligible"), Settings->IsAssetExcluded(SimilarFolder));
+	TestTrue(TEXT("Exact asset path excluded"), Settings->IsAssetExcluded(ExactAsset));
+	TestFalse(TEXT("Different asset remains eligible"), Settings->IsAssetExcluded(OtherAsset));
+	TestFalse(TEXT("Same asset name elsewhere remains eligible"), Settings->IsAssetExcluded(SameNameElsewhere));
+	TestFalse(TEXT("Invalid metadata is not excluded"), Settings->IsAssetExcluded(FAssetData()));
+
+	UBranchConditionValidator* BlueprintValidator = NewValidator<UBranchConditionValidator>();
+	UBlueprint* Blueprint = NewTransientBlueprint();
+	UTwoSidedMaterialValidator* MaterialValidator = NewValidator<UTwoSidedMaterialValidator>();
+	UMaterial* Material = NewTransientMaterial();
+	Material->TwoSided = true;
+	FDataValidationContext Context;
+	TestFalse(TEXT("Blueprint base applies project folder exclusions"), BlueprintValidator->CanValidateAsset_Implementation(InChild, Blueprint, Context));
+	TestTrue(TEXT("Blueprint base accepts sibling folders"), BlueprintValidator->CanValidateAsset_Implementation(SimilarFolder, Blueprint, Context));
+	TestFalse(TEXT("Material base applies exact asset exclusions"), MaterialValidator->CanValidateAsset_Implementation(ExactAsset, Material, Context));
+	TestTrue(TEXT("Material base accepts other assets"), MaterialValidator->CanValidateAsset_Implementation(OtherAsset, Material, Context));
+	TestEqual(TEXT("Engine validation skips the excluded material"), MaterialValidator->ValidateLoadedAsset(ExactAsset, Material, Context), EDataValidationResult::NotValidated);
+	TestEqual(TEXT("Excluded asset emits no diagnostics"), Context.GetIssues().Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXProjectSeverityTest,
+	"ValidatorX.ProjectSettings.Severity",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXProjectSeverityTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
+	const TGuardValue<decltype(Settings->IgnoredFolders)> RestoreFolders(Settings->IgnoredFolders, {});
+	const TGuardValue<decltype(Settings->IgnoredAssets)> RestoreAssets(Settings->IgnoredAssets, {});
+
+	UTwoSidedMaterialValidator* Validator = NewValidator<UTwoSidedMaterialValidator>();
+	UMaterial* Material = NewTransientMaterial();
+	Material->TwoSided = true;
+	const TSoftClassPtr<UValidatorXBase> Rule(Validator->GetClass());
+	const FAssetData AssetData = MakeAssetData(Material);
+
+	FDataValidationContext DefaultContext;
+	TestEqual(TEXT("Default preserves blocking result"), Validator->ValidateLoadedAsset(AssetData, Material, DefaultContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("Default preserves historical warning"), DefaultContext.GetNumWarnings(), 1u);
+	TestEqual(TEXT("Default warning is not an error message"), DefaultContext.GetNumErrors(), 0u);
+
+	Settings->SeverityOverrides.Add(Rule, EValidatorXSeverity::Warning);
+	FDataValidationContext WarningContext;
+	TestEqual(TEXT("Warning keeps asset valid"), Validator->ValidateLoadedAsset(AssetData, Material, WarningContext), EDataValidationResult::Valid);
+	TestEqual(TEXT("Warning still reports a diagnostic"), WarningContext.GetNumWarnings(), 1u);
+	TestEqual(TEXT("Warning emits no errors"), WarningContext.GetNumErrors(), 0u);
+
+	Settings->SeverityOverrides.Add(Rule, EValidatorXSeverity::Error);
+	FDataValidationContext ErrorContext;
+	TestEqual(TEXT("Error invalidates asset"), Validator->ValidateLoadedAsset(AssetData, Material, ErrorContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("Error emits an error diagnostic"), ErrorContext.GetNumErrors(), 1u);
+	TestEqual(TEXT("Error emits no warnings"), ErrorContext.GetNumWarnings(), 0u);
+	TestEqual(TEXT("Override does not affect other rules"), Settings->GetValidatorSeverity(UBranchConditionValidator::StaticClass()), EValidatorXSeverity::Default);
+
+	Material->TwoSided = false;
+	FDataValidationContext CleanContext;
+	TestEqual(TEXT("Error mode does not reject a clean asset"), Validator->ValidateLoadedAsset(AssetData, Material, CleanContext), EDataValidationResult::Valid);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXProjectSettingsPersistenceTest,
+	"ValidatorX.ProjectSettings.Persistence",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXProjectSettingsPersistenceTest::RunTest(const FString& Parameters)
+{
+	UValidatorXProjectSettings* Settings = NewObject<UValidatorXProjectSettings>();
+	Settings->MaxBlueprintGraphNodes = 25;
+	Settings->MaxMaterialTextureSamples = 3;
+	Settings->IgnoredFolders.Reset();
+	Settings->IgnoredFolders.AddDefaulted_GetRef().Path = TEXT("/Game/ThirdParty");
+	Settings->IgnoredAssets = { TSoftObjectPtr<UObject>(FSoftObjectPath(TEXT("/Game/Art/M_Ignore.M_Ignore"))) };
+	Settings->SeverityOverrides.Reset();
+	const TSoftClassPtr<UValidatorXBase> Rule(UTwoSidedMaterialValidator::StaticClass());
+	Settings->SeverityOverrides.Add(Rule, EValidatorXSeverity::Warning);
+	TestEqual(TEXT("Project policy uses Game config"), Settings->GetClass()->ClassConfigName, FName(TEXT("Game")));
+	TestTrue(TEXT("Project policy uses default config"), Settings->GetClass()->HasAnyClassFlags(CLASS_DefaultConfig));
+
+	const FString ConfigPath = FPaths::CreateTempFilename(*FPaths::ProjectSavedDir(), TEXT("ValidatorXProjectSettings-"), TEXT(".ini"));
+	Settings->SaveConfig(CPF_Config, *ConfigPath, GConfig, false);
+	GConfig->UnloadFile(ConfigPath);
+	TestTrue(TEXT("Project settings were written"), IFileManager::Get().FileExists(*ConfigPath));
+
+	UValidatorXProjectSettings* Reloaded = NewObject<UValidatorXProjectSettings>();
+	Reloaded->MaxBlueprintGraphNodes = 200;
+	Reloaded->MaxMaterialTextureSamples = 16;
+	Reloaded->IgnoredFolders.Reset();
+	Reloaded->IgnoredAssets.Reset();
+	Reloaded->SeverityOverrides.Reset();
+	GConfig->LoadFile(ConfigPath);
+	Reloaded->LoadConfig(nullptr, *ConfigPath);
+	TestEqual(TEXT("Blueprint limit survives reload"), Reloaded->MaxBlueprintGraphNodes, 25);
+	TestEqual(TEXT("Material limit survives reload"), Reloaded->MaxMaterialTextureSamples, 3);
+	TestTrue(TEXT("Folder exclusion survives reload"), Reloaded->IgnoredFolders.Num() == 1 && Reloaded->IgnoredFolders[0].Path == TEXT("/Game/ThirdParty"));
+	TestTrue(TEXT("Asset exclusion survives reload"), Reloaded->IgnoredAssets == Settings->IgnoredAssets);
+	TestEqual(TEXT("Severity override survives reload"), Reloaded->GetValidatorSeverity(UTwoSidedMaterialValidator::StaticClass()), EValidatorXSeverity::Warning);
+	GConfig->UnloadFile(ConfigPath);
+	IFileManager::Get().Delete(*ConfigPath);
 	return true;
 }
 

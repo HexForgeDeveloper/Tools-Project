@@ -56,7 +56,7 @@ EDataValidationResult UCircularDependencyValidator::ValidateLoadedAsset_Implemen
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }
 
 bool UCircularDependencyValidator::HasCircularDependency(UBlueprint* Blueprint, FDataValidationContext& Context)
@@ -139,7 +139,7 @@ bool UCircularDependencyValidator::HasCircularDependency(UBlueprint* Blueprint, 
 			FString CycleStr = FString::JoinBy(CyclePath, TEXT(" - "), [](const FName& Name) { return Name.ToString(); });
 			const FText MessageText = FText::FromString(FString::Printf(TEXT("Circular call detected: %s"), *CycleStr));
 
-			TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Error, MessageText);
+			TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Error, MessageText);
 			if (UEdGraph* TargetGraph = FindGraphByName(Blueprint, CyclePath[0]))
 			{
 				ValidatorX::Actions::AddJumpToGraphAction(

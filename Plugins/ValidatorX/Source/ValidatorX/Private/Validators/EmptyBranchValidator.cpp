@@ -43,7 +43,7 @@ EDataValidationResult UEmptyBranchValidator::ValidateLoadedAsset_Implementation(
 							INVTEXT("Branch node in graph '{0}' has both 'Then' and 'Else' execution pins unconnected."),
 							FText::FromString(Graph->GetName()));
 
-						TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+						TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 						ValidatorX::Actions::AddJumpToNodeAction(Message, FText::FromString("Jump to Branch"), Blueprint, Graph, Branch);
 
 						bIsError = true;
@@ -53,5 +53,5 @@ EDataValidationResult UEmptyBranchValidator::ValidateLoadedAsset_Implementation(
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

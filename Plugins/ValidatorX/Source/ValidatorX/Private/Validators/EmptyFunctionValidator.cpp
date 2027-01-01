@@ -47,7 +47,7 @@ EDataValidationResult UEmptyFunctionValidator::ValidateLoadedAsset_Implementatio
 					FText::FromString(FunctionGraph->GetName()),
 					FText::FromString(Blueprint->GetName()));
 
-				const TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				const TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 
 				const FText JumpToFunctionText = FText::Format(
 					INVTEXT("Jump to Function - '{0}'"),
@@ -94,5 +94,5 @@ EDataValidationResult UEmptyFunctionValidator::ValidateLoadedAsset_Implementatio
 			}
 		}
 	}
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

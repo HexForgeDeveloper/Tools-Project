@@ -54,7 +54,7 @@ EDataValidationResult UDefaultAssignmentValidator::ValidateLoadedAsset_Implement
 									FText::FromString(Graph->GetName()),
 									FText::FromString(Blueprint->GetName()));
 
-								TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+								TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 								ValidatorX::Actions::AddJumpToNodeAction(Message, FText::FromString("Jump to Node"), Blueprint, Graph, VarSetNode);
 
 								bIsError = true;
@@ -66,5 +66,5 @@ EDataValidationResult UDefaultAssignmentValidator::ValidateLoadedAsset_Implement
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

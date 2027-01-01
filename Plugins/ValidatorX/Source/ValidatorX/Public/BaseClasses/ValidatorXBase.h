@@ -30,6 +30,15 @@ public:
 	 */
 	virtual bool IsEnabled() const override;
 
+	/**
+	 * @brief Applies shared project asset exclusions to all ValidatorX rules.
+	 * @param InAssetData Asset metadata supplied by the validation framework.
+	 * @param InAsset Loaded asset; null assets are not eligible.
+	 * @param InContext Validation context supplied by the framework.
+	 * @return True when the asset is loaded and not excluded.
+	 */
+	virtual bool CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const override;
+
 #pragma region IValidatorToggleInterface
 	/**
 	 * @brief Requests the opposite of the current effective enable state.
@@ -43,6 +52,21 @@ public:
 #pragma endregion
 
 protected:
+	/**
+	 * @brief Adds a violation using the project severity override, preserving message tokens.
+	 * @param Context Validation context receiving the issue.
+	 * @param DefaultSeverity Historical diagnostic severity of this rule.
+	 * @param MessageText Human-readable violation description.
+	 * @return Message for attaching the existing navigation actions.
+	 */
+	TSharedRef<FTokenizedMessage> AddViolationMessage(FDataValidationContext& Context, EMessageSeverity::Type DefaultSeverity, const FText& MessageText) const;
+
+	/**
+	 * @brief Resolves the result from detected violations and project Severity.
+	 * @return Invalid for a blocking violation, Valid otherwise.
+	 */
+	[[nodiscard]] EDataValidationResult GetViolationResult() const;
+
 	/**
 	 * @brief Tracks whether the current validation found a violation.
 	 */

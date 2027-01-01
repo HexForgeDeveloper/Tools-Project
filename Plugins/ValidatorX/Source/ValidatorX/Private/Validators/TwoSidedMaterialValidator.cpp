@@ -21,10 +21,10 @@ EDataValidationResult UTwoSidedMaterialValidator::ValidateLoadedAsset_Implementa
 			INVTEXT("Material '{0}' is two-sided. Review whether double-sided shading is required for this asset."),
 			FText::FromString(Material->GetName()));
 
-		TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+		TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 		ValidatorX::Actions::AddOpenAssetAction(Message, FText::FromString("Open Material"), Material);
 		bIsError = true;
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

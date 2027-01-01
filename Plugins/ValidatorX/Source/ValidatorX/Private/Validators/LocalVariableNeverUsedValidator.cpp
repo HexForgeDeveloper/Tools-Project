@@ -80,7 +80,7 @@ EDataValidationResult ULocalVariableNeverUsedValidator::ValidateLoadedAsset_Impl
 						FText::FromName(LocalVar.VarName),
 						FText::FromString(Graph->GetName()));
 
-					const TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+					const TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 					const FText JumpToVariableText = FText::Format(INVTEXT("Jump to variable  - '{0}'"), FText::FromName(LocalVar.VarName));
 					ValidatorX::Actions::AddJumpToGraphItemAction(Message, JumpToVariableText, Blueprint, Graph, LocalVar.VarName);
 
@@ -137,5 +137,5 @@ EDataValidationResult ULocalVariableNeverUsedValidator::ValidateLoadedAsset_Impl
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

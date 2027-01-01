@@ -49,7 +49,7 @@ EDataValidationResult ULocalGlobalNameConflictValidator::ValidateLoadedAsset_Imp
 							FText::FromName(LocalVar.VarName),
 							FText::FromString(Graph->GetName()));
 
-						const TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+						const TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 
 						const FText JumpToVariableText = FText::Format(
 							INVTEXT("Jump to variable - '{0}'"),
@@ -130,5 +130,5 @@ EDataValidationResult ULocalGlobalNameConflictValidator::ValidateLoadedAsset_Imp
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }
