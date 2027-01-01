@@ -18,4 +18,7 @@ private:
 	void OpenDataAssetManager();
 	void OpenOutlinerToolkitAudit();
 	void OpenTextureChannelPacker();
+
+	/** @brief Opens or focuses the ValidatorX manager tab. */
+	void OpenValidatorX();
 };
