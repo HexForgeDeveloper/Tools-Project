@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "BlueprintEditor.h"
@@ -27,9 +25,17 @@ public:
 	[[nodiscard]] static FString AddSpacesBeforeUppercase(const FString& Input);
 };
 
+/**
+ * @brief Legacy inline helpers for opening Blueprint editors and navigating graphs.
+ */
 class FBlueprintHelper final
 {
 public:
+	/**
+	 * @brief Requests opening the Blueprint editor through the asset editor subsystem.
+	 * @param Blueprint Blueprint asset to open.
+	 * @return Editor subsystem if available, or nullptr.
+	 */
 	FORCEINLINE static UAssetEditorSubsystem* OpenBlueprintEditor(UBlueprint* Blueprint)
 	{
 		if (!IsValid(Blueprint) || !GEditor)
@@ -46,6 +52,11 @@ public:
 		return nullptr;
 	}
 
+	/**
+	 * @brief Opens the specified Blueprint graph in its editor.
+	 * @param Blueprint Non-null Blueprint with an available editor subsystem.
+	 * @param Graph Graph to open.
+	 */
 	FORCEINLINE static void OpenGraphEditor(UBlueprint* Blueprint, UEdGraph* Graph)
 	{
 		if (!Blueprint || !Graph)
@@ -66,6 +77,11 @@ public:
 		}
 	}
 
+	/**
+	 * @brief Opens a graph and selects its name in the My Blueprint widget.
+	 * @param Blueprint Blueprint asset.
+	 * @param Graph Graph to open and select.
+	 */
 	FORCEINLINE static void OpenGraphAndSelectItem(UBlueprint* Blueprint, UEdGraph* Graph)
 	{
 		if (!Blueprint || !Graph)
@@ -92,6 +108,11 @@ public:
 		}
 	}
 
+	/**
+	 * @brief Opens the Blueprint and selects a named item in My Blueprint.
+	 * @param Blueprint Blueprint asset.
+	 * @param GraphName Item name to select.
+	 */
 	FORCEINLINE static void OpenBlueprintAndSelectItemByName(UBlueprint* Blueprint, FName GraphName)
 	{
 		if (!Blueprint)
@@ -117,6 +138,12 @@ public:
 		}
 	}
 
+	/**
+	 * @brief Opens the Blueprint graph and moves the view to the specified node.
+	 * @param Blueprint Blueprint asset.
+	 * @param Graph Graph containing the node.
+	 * @param Node Node to navigate to.
+	 */
 	FORCEINLINE static void JumpToNode(UBlueprint* Blueprint, UEdGraph* Graph, UEdGraphNode* Node)
 	{
 		if (!Blueprint || !Graph)

@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #include "Library/BPUtilsNodeFunctionLibrary.h"
 #include "EdGraphNode_Comment.h"
 #include "K2Node_Event.h"
@@ -88,7 +86,7 @@ void UBPUtilsNodeFunctionLibrary::GetDerivedBlueprintClasses(const UClass* Paren
 
 bool UBPUtilsNodeFunctionLibrary::IsEmptyEvent(const UK2Node_Event* EventNode)
 {
-	/** Placed Ghost Node */
+	// Automatically placed ghost events do not count as empty user-authored events.
 	if (!EventNode || EventNode->IsAutomaticallyPlacedGhostNode() /*|| EventNode->bOverrideFunction*/)
 		return false;
 

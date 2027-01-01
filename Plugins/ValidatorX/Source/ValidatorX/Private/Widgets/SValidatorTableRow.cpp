@@ -1,6 +1,4 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#include "Widgets/SValidatorTableRow.h"
+﻿#include "Widgets/SValidatorTableRow.h"
 #include "Library/UtilsFunctionLibrary.h"
 #include "ValidatorXTypes.h"
 #include "Styling/AppStyle.h"

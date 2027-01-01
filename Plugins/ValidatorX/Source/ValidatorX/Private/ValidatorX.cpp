@@ -13,7 +13,6 @@ DEFINE_LOG_CATEGORY_STATIC(LogValidatorX, All, All);
 
 const FName FValidatorXModule::ValidatorXTabName = "ValidatorX";
 
-/** @brief Registers editor integrations and subscribes to engine initialization. */
 void FValidatorXModule::StartupModule()
 {
 	PostEngineInitHandle = FCoreDelegates::GetOnPostEngineInit().AddRaw(this, &FValidatorXModule::HandlePostEngineInit);
@@ -39,7 +38,6 @@ void FValidatorXModule::RegisterMenus()
 	}
 }
 
-/** @brief Removes editor registrations and the engine initialization callback. */
 void FValidatorXModule::ShutdownModule()
 {
 	if (PostEngineInitHandle.IsValid())

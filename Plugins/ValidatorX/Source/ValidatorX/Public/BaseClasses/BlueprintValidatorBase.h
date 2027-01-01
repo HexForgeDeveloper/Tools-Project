@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,19 +5,29 @@
 #include "BlueprintValidatorBase.generated.h"
 
 /**
- *
+ * @brief Common base for validators operating on loaded UBlueprint assets.
  */
 UCLASS(Abstract)
-
 class VALIDATORX_API UBlueprintValidatorBase : public UValidatorXBase
 {
 	GENERATED_BODY()
 
 public:
+	/**
+	 * @brief Returns the Blueprint category shown in the validator manager.
+	 * @return Blueprint.
+	 */
 	virtual FString GetTypeValidator() const override
 	{
 		return TEXT("Blueprint");
 	}
 
+	/**
+	 * @brief Filters loaded assets by UBlueprint type.
+	 * @param InAssetData Asset metadata supplied by the validation framework.
+	 * @param InAsset Loaded object to inspect.
+	 * @param InContext Validation context supplied by the framework.
+	 * @return True if InAsset is non-null and is a UBlueprint; false otherwise.
+	 */
 	virtual bool CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const override;
 };
