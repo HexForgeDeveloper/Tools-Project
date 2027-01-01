@@ -311,6 +311,37 @@ bool FValidatorXCircularDependencyValidatorTest::RunTest(const FString& Paramete
 
 	TestEqual(TEXT("Mutual function calls are invalid"), Validate(NewValidator<UCircularDependencyValidator>(), Blueprint), EDataValidationResult::Invalid);
 
+	UBlueprint* Acyclic = NewTransientBlueprint(TEXT("ValidatorX_AcyclicBlueprint"));
+	UEdGraph* AcyclicA = AddGraph(Acyclic, Acyclic->FunctionGraphs, TEXT("FunctionA"));
+	UEdGraph* AcyclicB = AddGraph(Acyclic, Acyclic->FunctionGraphs, TEXT("FunctionB"));
+	AddNamedCallFunctionNode(AcyclicA, AcyclicB->GetFName());
+	TestEqual(TEXT("Acyclic function chain is valid"), Validate(NewValidator<UCircularDependencyValidator>(), Acyclic), EDataValidationResult::Valid);
+
+	UBlueprint* External = NewTransientBlueprint(TEXT("ValidatorX_ExternalFunctionBlueprint"));
+	UEdGraph* Caller = AddGraph(External, External->FunctionGraphs, TEXT("FunctionA"));
+	UEdGraph* LocalPrint = AddGraph(External, External->FunctionGraphs, TEXT("PrintString"));
+	AddNamedCallFunctionNode(LocalPrint, Caller->GetFName());
+	UFunction* PrintFunction = UKismetSystemLibrary::StaticClass()->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UKismetSystemLibrary, PrintString));
+	if (TestNotNull(TEXT("Engine PrintString function exists"), PrintFunction))
+	{
+		AddExternalCallFunctionNode(Caller, PrintFunction);
+		TestEqual(TEXT("External function with a local graph name is valid"), Validate(NewValidator<UCircularDependencyValidator>(), External), EDataValidationResult::Valid);
+	}
+
+	UBlueprint* MacroBlueprint = NewTransientBlueprint(TEXT("ValidatorX_MacroDependencyBlueprint"));
+	UEdGraph* MacroCaller = AddGraph(MacroBlueprint, MacroBlueprint->FunctionGraphs, TEXT("FunctionA"));
+	UEdGraph* LocalMacro = AddGraph(MacroBlueprint, MacroBlueprint->MacroGraphs, TEXT("SharedMacro"));
+	AddNamedCallFunctionNode(LocalMacro, MacroCaller->GetFName());
+
+	UBlueprint* OtherBlueprint = NewTransientBlueprint(TEXT("ValidatorX_OtherMacroBlueprint"));
+	UEdGraph* ExternalMacro = AddGraph(OtherBlueprint, OtherBlueprint->MacroGraphs, TEXT("SharedMacro"));
+	AddMacroInstanceNode(MacroCaller, ExternalMacro);
+	MacroCaller->AddNode(NewObject<UK2Node_MacroInstance>(MacroCaller), false, false);
+	TestEqual(TEXT("External and unresolved macros are valid"), Validate(NewValidator<UCircularDependencyValidator>(), MacroBlueprint), EDataValidationResult::Valid);
+
+	AddMacroInstanceNode(MacroCaller, LocalMacro);
+	TestEqual(TEXT("Cycle involving a local macro is invalid"), Validate(NewValidator<UCircularDependencyValidator>(), MacroBlueprint), EDataValidationResult::Invalid);
+
 	return true;
 }
 

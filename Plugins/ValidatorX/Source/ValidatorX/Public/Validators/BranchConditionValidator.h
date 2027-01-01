@@ -1,13 +1,14 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "BaseClasses/BlueprintValidatorBase.h"
 #include "BranchConditionValidator.generated.h"
 
+/**
+ * @brief Flags Branch nodes whose condition input is not connected.
+ * @details Checks all Blueprint graphs, regardless of execution reachability; the node default may be intentional.
+ */
 UCLASS()
-
 class VALIDATORX_API UBranchConditionValidator : public UBlueprintValidatorBase
 {
 	GENERATED_BODY()
@@ -15,5 +16,13 @@ class VALIDATORX_API UBranchConditionValidator : public UBlueprintValidatorBase
 public:
 	UBranchConditionValidator();
 
+	/**
+	 * @brief Finds Branch nodes with an unconnected condition pin.
+	 *
+	 * @param InAssetData Metadata supplied by the validation framework.
+	 * @param InAsset Loaded asset expected to be a Blueprint.
+	 * @param Context Validation context for reporting findings and actions.
+	 * @return EDataValidationResult::Invalid if a violation is detected; EDataValidationResult::Valid otherwise.
+	 */
 	virtual EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context) override;
 };

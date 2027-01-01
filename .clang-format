@@ -51,5 +51,5 @@ UseTab: Always
 
 AlignConsecutiveDeclarations: false
 # Separate function/type definitions; declaration spacing is authored explicitly.
-SeparateDefinitionBlocks: Always
+SeparateDefinitionBlocks: Leave
 IndentAccessModifiers: false

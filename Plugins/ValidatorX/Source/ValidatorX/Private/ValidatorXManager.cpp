@@ -1,5 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #include "ValidatorXManager.h"
 
 void FValidatorXManager::RegisterValidator(UValidatorXBase* Validator)
