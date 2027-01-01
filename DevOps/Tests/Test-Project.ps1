@@ -1,6 +1,19 @@
+<#
+.SYNOPSIS Builds the editor and verifies every selected headless automation case.
+.PARAMETER EngineRoot
+Engine installation matching the project's EngineAssociation. Defaults to UE_ROOT or the associated Epic Games installation.
+.PARAMETER Filter
+Optional plugin, dot-delimited test group, or full automation test path. Omit for all headless tests.
+.EXAMPLE
+./Test-Project.ps1 -Filter ValidatorX
+.EXAMPLE
+./Test-Project.ps1 -Filter ValidatorX.Utils.Node.NullCases
+#>
 [CmdletBinding()]
 param(
-    [string]$EngineRoot = $env:UE_ROOT
+    [string]$EngineRoot = $env:UE_ROOT,
+    [ValidatePattern('^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$')]
+    [string]$Filter
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,13 +30,6 @@ foreach ($required in @($build, $editor, $project)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Not found: $required" }
 }
 
-# A unique report directory prevents old results from satisfying a new run.
-$reportRoot = Join-Path $projectRoot ('Saved\CI\' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
-& $build ToolsProjectEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE 2>&1 |
-    Tee-Object -FilePath (Join-Path $reportRoot 'Build.log')
-if ($LASTEXITCODE -ne 0) { throw "Editor build failed: $LASTEXITCODE" }
-
 $groups = @('ContentBrowserToolkit', 'CppTemplateGenerator', 'DataAssetManager', 'OutlinerToolkit', 'PerformanceInspector', 'TextureChannelPacker', 'UNotepad', 'ValidatorX', 'WireBundle')
 $namePattern = '(?:IMPLEMENT_\w*AUTOMATION_TEST|BEGIN_DEFINE_SPEC)\s*\(\s*\w+\s*,\s*"((?:' + ($groups -join '|') + ')\.[A-Za-z0-9_.]+)"'
 $names = @(Get-ChildItem (Join-Path $projectRoot 'Plugins') -Recurse -File -Filter '*.cpp' |
@@ -32,15 +38,42 @@ $names = @(Get-ChildItem (Join-Path $projectRoot 'Plugins') -Recurse -File -Filt
         $text = [IO.File]::ReadAllText($_.FullName)
         foreach ($match in [regex]::Matches($text, $namePattern)) { $match.Groups[1].Value }
     } | Where-Object { $_ -notmatch '\.(h|cpp)$' -and $_ -notmatch '\.UI' -and $_ -notmatch '^WireBundle\..*Material' } | Sort-Object -Unique)
-foreach ($group in $groups) {
-    if (-not @($names | Where-Object { $_.StartsWith("$group.") }).Count) {
-        throw "No headless tests discovered for $group"
+
+if ($Filter) {
+    if ($Filter -match '\.(h|cpp)$|\.UI|^WireBundle\..*Material') {
+        throw "Filter is not eligible for headless tests: $Filter"
+    }
+    $selected = @($names | Where-Object {
+        $_ -eq $Filter -or $_.StartsWith("$Filter.", [StringComparison]::OrdinalIgnoreCase)
+    })
+    if (-not $selected.Count) {
+        # A complex test or spec can expose a child case only at runtime.
+        if (@($names | Where-Object { $Filter.StartsWith("$_.", [StringComparison]::OrdinalIgnoreCase) }).Count) {
+            $selected = @($Filter)
+        } else {
+            throw "No headless tests match filter '$Filter'."
+        }
+    }
+    $names = $selected
+} else {
+    foreach ($group in $groups) {
+        if (-not @($names | Where-Object { $_.StartsWith("$group.") }).Count) {
+            throw "No headless tests discovered for $group"
+        }
     }
 }
+
+# A unique report directory prevents old results from satisfying a new run.
+$reportRoot = Join-Path $projectRoot ('Saved\CI\' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
+& $build ToolsProjectEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE 2>&1 |
+    Tee-Object -FilePath (Join-Path $reportRoot 'Build.log')
+if ($LASTEXITCODE -ne 0) { throw "Editor build failed: $LASTEXITCODE" }
+
 $names | Set-Content -LiteralPath (Join-Path $reportRoot 'SelectedTests.txt')
-$filter = $names -join '+'
+$automationFilter = $names -join '+'
 & $editor $project '-unattended' '-nopause' '-nosplash' '-nosound' '-NullRHI' `
-    "-ExecCmds=Automation RunTests $filter" '-TestExit=Automation Test Queue Empty' `
+    "-ExecCmds=Automation RunTests $automationFilter" '-TestExit=Automation Test Queue Empty' `
     "-ReportExportPath=$reportRoot" "-abslog=$(Join-Path $reportRoot 'Automation.log')"
 if ($LASTEXITCODE -ne 0) { throw "Automation process failed: $LASTEXITCODE" }
 
@@ -49,6 +82,11 @@ if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Automation did not produ
 $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 $results = @($report.tests)
 if (-not $results.Count) { throw 'Automation report contains no tests.' }
+if ($Filter -and @($results | Where-Object {
+    $_.fullTestPath -ne $Filter -and -not $_.fullTestPath.StartsWith("$Filter.", [StringComparison]::OrdinalIgnoreCase)
+}).Count) {
+    throw "Automation report contains tests outside filter '$Filter': $reportPath"
+}
 foreach ($name in $names) {
     # Complex tests and specs report child cases under the declared prefix.
     $result = @($results | Where-Object { $_.fullTestPath -eq $name -or $_.fullTestPath.StartsWith("$name.") })
