@@ -56,7 +56,7 @@ EDataValidationResult UDebugCallValidator::ValidateLoadedAsset_Implementation(co
 					FText::FromString(Blueprint->GetName()),
 					FText::FromString(Graph->GetName()));
 
-				TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 				ValidatorX::Actions::AddJumpToNodeAction(Message, FText::FromString("Jump to Debug Call"), Blueprint, Graph, CallFunction);
 
 				bIsError = true;
@@ -64,5 +64,5 @@ EDataValidationResult UDebugCallValidator::ValidateLoadedAsset_Implementation(co
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

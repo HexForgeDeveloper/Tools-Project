@@ -24,7 +24,8 @@ public class ToolsProjectEditor : ModuleRules
                 "AssetRegistry",
                 "DataAssetManager",
                 "OutlinerToolkit",
-                "TextureChannelPacker"
+                "TextureChannelPacker",
+                "ValidatorX"
             });
         }
 

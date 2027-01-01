@@ -10,6 +10,7 @@
 #include "ToolMenus.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectIterator.h"
+#include "ValidatorX.h"
 
 DEFINE_LOG_CATEGORY(ToolsProjectEditor);
 
@@ -22,6 +23,7 @@ namespace ToolsProjectEditorModule
 	const FName OutlinerToolkitAuditTabId(TEXT("OutlinerToolkitAudit"));
 	const FName OutlinerToolkitModuleName(TEXT("OutlinerToolkit"));
 	const FName TextureChannelPackerModuleName(TEXT("TextureChannelPacker"));
+	const FName ValidatorXModuleName(TEXT("ValidatorX"));
 
 	/**
 	 * @brief Runs a project commandlet in a separate Unreal process with its default arguments.
@@ -152,6 +154,13 @@ void FToolsProjectEditor::RegisterMenus()
 		LOCTEXT("OpenOutlinerToolkitAuditToolbar", "Outliner Audit"),
 		LOCTEXT("OpenOutlinerToolkitAuditToolbarTooltip", "Open Outliner Toolkit Audit"),
 		FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Warning")));
+
+	ToolbarSection.AddEntry(FToolMenuEntry::InitToolBarButton(
+		"OpenValidatorXToolbar",
+		FUIAction(FExecuteAction::CreateRaw(this, &FToolsProjectEditor::OpenValidatorX)),
+		LOCTEXT("OpenValidatorXToolbar", "ValidatorX"),
+		LOCTEXT("OpenValidatorXToolbarTooltip", "Open ValidatorX"),
+		FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Validate")));
 }
 
 void FToolsProjectEditor::OpenDataAssetManager()
@@ -172,6 +181,13 @@ void FToolsProjectEditor::OpenTextureChannelPacker()
 	ITextureChannelPackerModule& TextureChannelPackerModule =
 		FModuleManager::LoadModuleChecked<ITextureChannelPackerModule>(ToolsProjectEditorModule::TextureChannelPackerModuleName);
 	TextureChannelPackerModule.OpenPluginWindow();
+}
+
+void FToolsProjectEditor::OpenValidatorX()
+{
+	IValidatorXModule& ValidatorXModule =
+		FModuleManager::LoadModuleChecked<IValidatorXModule>(ToolsProjectEditorModule::ValidatorXModuleName);
+	ValidatorXModule.OpenManagerTab();
 }
 
 #undef LOCTEXT_NAMESPACE

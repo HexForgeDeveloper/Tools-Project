@@ -62,7 +62,7 @@ EDataValidationResult UUnusedMacroValidator::ValidateLoadedAsset_Implementation(
 					INVTEXT("Macro '{0}' is never used."),
 					FText::FromName(MacroName));
 
-				TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 				ValidatorX::Actions::AddJumpToGraphItemAction(Message, FText::FromString("Jump to macro"), Blueprint, MacroGraph, MacroGraph->GetFName());
 
 				const FText DeleteMacroText = FText::Format(
@@ -104,5 +104,5 @@ EDataValidationResult UUnusedMacroValidator::ValidateLoadedAsset_Implementation(
 			}
 		}
 	}
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

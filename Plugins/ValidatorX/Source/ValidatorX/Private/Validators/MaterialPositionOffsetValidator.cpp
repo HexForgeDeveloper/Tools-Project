@@ -35,10 +35,10 @@ EDataValidationResult UMaterialPositionOffsetValidator::ValidateLoadedAsset_Impl
 			bUsesWorldPositionOffset ? INVTEXT("World Position Offset") : FText::GetEmpty(),
 			bUsesWorldPositionOffset && bUsesPixelDepthOffset ? INVTEXT(" and Pixel Depth Offset") : (bUsesPixelDepthOffset ? INVTEXT("Pixel Depth Offset") : FText::GetEmpty()));
 
-		TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+		TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 		ValidatorX::Actions::AddOpenAssetAction(Message, FText::FromString("Open Material"), Material);
 		bIsError = true;
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

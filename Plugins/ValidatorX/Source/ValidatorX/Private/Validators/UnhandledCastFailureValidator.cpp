@@ -49,7 +49,7 @@ EDataValidationResult UUnhandledCastFailureValidator::ValidateLoadedAsset_Implem
 					FText::FromString(Blueprint->GetName()),
 					FText::FromString(Graph->GetName()));
 
-				TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 				ValidatorX::Actions::AddJumpToNodeAction(Message, FText::FromString("Jump to Dynamic Cast"), Blueprint, Graph, DynamicCast);
 
 				bIsError = true;
@@ -57,5 +57,5 @@ EDataValidationResult UUnhandledCastFailureValidator::ValidateLoadedAsset_Implem
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

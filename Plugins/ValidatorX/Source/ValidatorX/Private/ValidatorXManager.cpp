@@ -7,6 +7,7 @@ void FValidatorXManager::RegisterValidator(UValidatorXBase* Validator)
 		return;
 	}
 
+	Validator = Validator->GetClass()->GetDefaultObject<UValidatorXBase>();
 	CompactValidators();
 
 	const bool bAlreadyRegistered = Validators.ContainsByPredicate(

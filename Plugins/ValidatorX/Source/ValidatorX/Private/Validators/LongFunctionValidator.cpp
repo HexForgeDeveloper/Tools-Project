@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Validators/LongFunctionValidator.h"
+#include "Settings/ValidatorXProjectSettings.h"
 #include "K2Node_FunctionEntry.h"
 #include "K2Node_FunctionResult.h"
 #include "Subsystems/AssetEditorSubsystem.h"
@@ -15,7 +16,7 @@ ULongFunctionValidator::ULongFunctionValidator()
 
 EDataValidationResult ULongFunctionValidator::ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context)
 {
-	constexpr int32 NodeLimit = 200;
+	const int32 NodeLimit = FMath::Max(1, GetDefault<UValidatorXProjectSettings>()->MaxBlueprintGraphNodes);
 	bIsError = false;
 
 	if (UBlueprint* Blueprint = Cast<UBlueprint>(InAsset))
@@ -52,12 +53,12 @@ EDataValidationResult ULongFunctionValidator::ValidateLoadedAsset_Implementation
 					FText::AsNumber(NodeLimit));
 				const FText JumpText = FText::Format(INVTEXT("Jump to '{0}' - {1}"), FText::FromString(Graph->GetName()), FText::FromString(GraphType));
 
-				TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 				ValidatorX::Actions::AddJumpToGraphAction(Message, JumpText, Blueprint, Graph);
 				bIsError = true;
 			}
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }
