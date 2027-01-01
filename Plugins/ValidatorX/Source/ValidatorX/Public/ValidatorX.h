@@ -36,8 +36,8 @@ public:
 
 protected:
 	/**
-	 * @brief Registers currently enabled ValidatorX validators after engine initialization.
-	 * @note The current implementation disables each discovered validator after registration.
+	 * @brief Discovers all concrete native ValidatorX classes after engine initialization.
+	 * @details Registers class default objects for the manager independently of saved preferences.
 	 */
 	void HandlePostEngineInit();
 

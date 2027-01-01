@@ -4,7 +4,7 @@
 #include "BaseClasses/ValidatorXBase.h"
 #include "ValidatorXManager.h"
 #include "Widgets/SValidatorWidget.h"
-#include "EditorValidatorSubsystem.h"
+#include "UObject/UObjectHash.h"
 
 #include "Layout/WidgetPath.h"
 DEFINE_LOG_CATEGORY_STATIC(LogValidatorX, All, All);
@@ -52,35 +52,21 @@ void FValidatorXModule::ShutdownModule()
 
 void FValidatorXModule::HandlePostEngineInit()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Startup Begin"));
+	TArray<UClass*> ValidatorClasses;
+	GetDerivedClasses(UValidatorXBase::StaticClass(), ValidatorClasses);
 
-	if (GEditor)
+	for (UClass* ValidatorClass : ValidatorClasses)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("GEditor is valid"));
-
-		UEditorValidatorSubsystem* ValidatorSubsystem = GEditor->GetEditorSubsystem<UEditorValidatorSubsystem>();
-		if (ValidatorSubsystem)
+		if (!ValidatorClass->HasAnyClassFlags(CLASS_Native) ||
+			ValidatorClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("ValidatorSubsystem is valid"));
-
-			ValidatorSubsystem->ForEachEnabledValidator(
-				[this](UEditorValidatorBase* Validator) {
-					UE_LOG(LogTemp, Warning, TEXT("Validator found: %s"), *Validator->GetName());
-
-					if (UValidatorXBase* ValidatorX = Cast<UValidatorXBase>(Validator))
-					{
-						UE_LOG(LogTemp, Warning, TEXT("Registering ValidatorX validator: %s"), *ValidatorX->GetName());
-						FValidatorXManager::Get().RegisterValidator(ValidatorX);
-						ValidatorX->SetValidationEnabled(false);
-					}
-					return true;
-				});
+			continue;
 		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("ValidatorSubsystem is nullptr"));
-		}
+
+		FValidatorXManager::Get().RegisterValidator(ValidatorClass->GetDefaultObject<UValidatorXBase>());
 	}
+
+	UE_LOG(LogValidatorX, Log, TEXT("Registered %d ValidatorX validators."), FValidatorXManager::Get().GetValidators().Num());
 }
 
 TSharedRef<SDockTab> FValidatorXModule::OnSpawnValidatorXTab(const FSpawnTabArgs& Args)

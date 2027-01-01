@@ -1,14 +1,11 @@
 #include "BaseClasses/ValidatorXBase.h"
-
-UValidatorXBase::UValidatorXBase()
-{
-	bIsEnabled = true;
-}
+#include "Settings/ValidatorXDeveloperSettings.h"
 
 bool UValidatorXBase::IsEnabled() const
 {
 	const UValidatorXBase* CDO = GetClass()->GetDefaultObject<UValidatorXBase>();
-	return CDO && CDO->bIsEnabled && !bIsConfigDisabled;
+	return CDO && !CDO->bIsConfigDisabled && !bIsConfigDisabled &&
+		GetDefault<UValidatorXDeveloperSettings>()->IsValidatorEnabled(GetClass());
 }
 
 void UValidatorXBase::ToggleValidationEnabled()
@@ -18,15 +15,16 @@ void UValidatorXBase::ToggleValidationEnabled()
 
 void UValidatorXBase::SetValidationEnabled(bool bEnabled)
 {
-	if (bIsConfigDisabled)
+	const UValidatorXBase* CDO = GetClass()->GetDefaultObject<UValidatorXBase>();
+	if (!CDO || CDO->bIsConfigDisabled || bIsConfigDisabled)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Validator is disabled by config!"));
 		return;
 	}
 
-	if (UValidatorXBase* CDO = GetClass()->GetDefaultObject<UValidatorXBase>())
+	UValidatorXDeveloperSettings* Settings = GetMutableDefault<UValidatorXDeveloperSettings>();
+	if (Settings->SetValidatorEnabled(GetClass(), bEnabled))
 	{
-		CDO->bIsEnabled = bEnabled;
-		CDO->SaveConfig();
+		Settings->SaveConfig();
 	}
 }

@@ -6,8 +6,8 @@
 #include "ValidatorXBase.generated.h"
 
 /**
- * @brief Common editor validator base with class-wide enable state.
- * @details All instances of a concrete validator read the state from its class default object (CDO).
+ * @brief Common editor validator base with class-wide user preferences.
+ * @details All instances share the preference of their concrete class; the engine config lock takes precedence.
  */
 UCLASS(Abstract)
 class VALIDATORX_API UValidatorXBase : public UEditorValidatorBase, public IValidatorToggleInterface
@@ -15,11 +15,6 @@ class VALIDATORX_API UValidatorXBase : public UEditorValidatorBase, public IVali
 	GENERATED_BODY()
 
 public:
-	/**
-	 * @brief Initializes the validator as enabled.
-	 */
-	UValidatorXBase();
-
 	/**
 	 * @brief Returns the validator category displayed in the manager.
 	 * @return Asset by default; derived bases may override the category.
@@ -30,8 +25,8 @@ public:
 	}
 
 	/**
-	 * @brief Tests the class-wide enable state and the instance configuration lock.
-	 * @return True when the CDO is enabled and configuration does not disable this validator.
+	 * @brief Tests the saved class preference and the engine configuration lock.
+	 * @return True when the class is enabled in preferences and configuration permits validation.
 	 */
 	virtual bool IsEnabled() const override;
 
@@ -41,9 +36,8 @@ public:
 	 */
 	virtual void ToggleValidationEnabled() override;
 	/**
-	 * @brief Updates the CDO enable state unless configuration disables the validator.
+	 * @brief Updates and saves the class preference unless configuration disables the validator.
 	 * @param bEnabled Desired enable state for all instances of this validator class.
-	 * @note The current implementation calls SaveConfig, but bIsEnabled is not a config property in UE 5.8.
 	 */
 	virtual void SetValidationEnabled(bool bEnabled) override;
 #pragma endregion
