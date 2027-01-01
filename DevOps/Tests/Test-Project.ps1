@@ -4,16 +4,21 @@
 Engine installation matching the project's EngineAssociation. Defaults to UE_ROOT or the associated Epic Games installation.
 .PARAMETER Filter
 Optional plugin, dot-delimited test group, or full automation test path. Omit for all headless tests.
+.PARAMETER HtmlReport
+Prepare the native Unreal HTML viewer using the local DevOps/Tests/data bower cache. Optional; CI needs no viewer dependencies.
 .EXAMPLE
 ./Test-Project.ps1 -Filter ValidatorX
 .EXAMPLE
 ./Test-Project.ps1 -Filter ValidatorX.Utils.Node.NullCases
+.EXAMPLE
+./Test-Project.ps1 -Filter ValidatorX -HtmlReport
 #>
 [CmdletBinding()]
 param(
     [string]$EngineRoot = $env:UE_ROOT,
     [ValidatePattern('^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*$')]
-    [string]$Filter
+    [string]$Filter,
+    [switch]$HtmlReport
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,6 +68,34 @@ if ($Filter) {
     }
 }
 
+if ($HtmlReport) {
+    $viewerCache = Join-Path $PSScriptRoot 'data'
+    $engineViewer = Join-Path $EngineRoot 'Engine\Content\Automation'
+    $viewerComponents = Join-Path $viewerCache 'bower_components'
+    $viewerImages = Join-Path $engineViewer 'img'
+    $cachedManifest = Join-Path $viewerCache 'bower.json'
+    $engineManifest = Join-Path $engineViewer 'bower.json'
+    $viewerTemplate = Join-Path $engineViewer 'Report-Template.html'
+
+    if (-not (Test-Path -LiteralPath $viewerComponents -PathType Container) -or
+        -not (Test-Path -LiteralPath $cachedManifest -PathType Leaf)) {
+        throw 'HTML viewer cache missing. Copy the selected engine Automation/bower.json to DevOps/Tests/data and run bower install there.'
+    }
+    if ((Get-FileHash -LiteralPath $cachedManifest).Hash -ne (Get-FileHash -LiteralPath $engineManifest).Hash) {
+        throw 'HTML viewer cache does not match the selected engine. Refresh the local bower.json and dependencies.'
+    }
+
+    $assetReferences = [regex]::Matches((Get-Content -Raw -LiteralPath $viewerTemplate),
+        '(?i)(?:src|href)\s*=\s*["'']/?((?:bower_components|img)/[^"''?#]+)')
+    foreach ($asset in $assetReferences) {
+        $relativePath = $asset.Groups[1].Value
+        $assetRoot = if ($relativePath.StartsWith('bower_components/')) { $viewerCache } else { $engineViewer }
+        if (-not (Test-Path -LiteralPath (Join-Path $assetRoot $relativePath) -PathType Leaf)) {
+            throw "Missing HTML viewer asset: $relativePath. Refresh local viewer dependencies."
+        }
+    }
+}
+
 # A unique report directory prevents old results from satisfying a new run.
 $reportRoot = Join-Path $projectRoot ('Saved\CI\' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $reportRoot -Force | Out-Null
@@ -75,7 +108,19 @@ $automationFilter = $names -join '+'
 & $editor $project '-unattended' '-nopause' '-nosplash' '-nosound' '-NullRHI' `
     "-ExecCmds=Automation RunTests $automationFilter" '-TestExit=Automation Test Queue Empty' `
     "-ReportExportPath=$reportRoot" "-abslog=$(Join-Path $reportRoot 'Automation.log')"
-if ($LASTEXITCODE -ne 0) { throw "Automation process failed: $LASTEXITCODE" }
+$automationExitCode = $LASTEXITCODE
+if ($HtmlReport) {
+    $htmlPath = Join-Path $reportRoot 'index.html'
+    if (Test-Path -LiteralPath $htmlPath -PathType Leaf) {
+        Copy-Item -LiteralPath $viewerComponents -Destination $reportRoot -Recurse
+        Copy-Item -LiteralPath $viewerImages -Destination $reportRoot -Recurse
+        Write-Host "HTML report: $htmlPath"
+        Write-Host "Serve from project root: http-server `"$reportRoot`" -a 127.0.0.1 -p 8081 -c-1"
+    } elseif ($automationExitCode -eq 0) {
+        throw 'Automation did not produce index.html.'
+    }
+}
+if ($automationExitCode -ne 0) { throw "Automation process failed: $automationExitCode" }
 
 $reportPath = Join-Path $reportRoot 'index.json'
 if (-not (Test-Path -LiteralPath $reportPath)) { throw 'Automation did not produce index.json.' }
