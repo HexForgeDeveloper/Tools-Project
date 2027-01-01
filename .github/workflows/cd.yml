@@ -12,7 +12,7 @@ on:
           - '5.5'
           - '5.8'
       publish:
-        description: Publish changes (unchecked = dry-run)
+        description: Publish changes and promote UE 5.8 to main (unchecked = dry-run)
         type: boolean
         default: false
 
@@ -353,3 +353,64 @@ jobs:
           done
           [[ "$(collection_head)" == "$DESTINATION_SHA" ]] || { echo 'Tools-Plugins branch changed during verification; retry CD' >&2; exit 1; }
           [[ "$failed" == false ]] || exit 1
+
+  promote-main:
+    name: Promote UE 5.8 to main
+    needs: [verify, sync, downstream]
+    if: inputs.publish && inputs.engine == '5.8' && github.ref == 'refs/heads/main' && github.actor == 'HexForgeDeveloper'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      SOURCE_SHA: ${{ needs.verify.outputs.source-sha }}
+      MAIN_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout main for promotion
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+
+      - name: Promote validated source without changing workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$MAIN_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid promotion revision' >&2; exit 1; }
+          [[ "$(git rev-parse HEAD)" == "$MAIN_SHA" ]] || { echo 'main changed since CD was dispatched; retry CD' >&2; exit 1; }
+          [[ "$(git rev-parse --abbrev-ref HEAD)" == main && -z "$(git status --porcelain)" ]] || { echo 'Promotion checkout is invalid or dirty' >&2; exit 1; }
+
+          remote_head() {
+            git ls-remote --heads origin "refs/heads/$1" | awk '{print $1}'
+          }
+          assert_current_heads() {
+            [[ "$(remote_head 5.8)" == "$SOURCE_SHA" ]] || { echo 'UE 5.8 changed after CI; run validation again' >&2; exit 1; }
+            [[ "$(remote_head main)" == "$MAIN_SHA" ]] || { echo 'main changed during promotion; retry CD' >&2; exit 1; }
+          }
+          assert_current_heads
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # The orchestration workflows belong to main, not the tested engine branch.
+          git merge --no-ff --no-commit "$SOURCE_SHA"
+          git diff --cached --exit-code "$SOURCE_SHA" -- . ':(exclude,top).github/workflows/**'
+          git diff --cached --exit-code "$MAIN_SHA" -- .github/workflows/
+          git diff --cached --check
+          git diff --quiet
+
+          if ! git rev-parse --verify -q MERGE_HEAD >/dev/null; then
+            git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+            assert_current_heads
+            echo "main already contains validated UE 5.8 revision $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git commit -m "Promote validated UE 5.8 revision $SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          git diff --exit-code "$SOURCE_SHA" HEAD -- . ':(exclude,top).github/workflows/**'
+          git diff --exit-code "$MAIN_SHA" HEAD -- .github/workflows/
+          assert_current_heads
+          git push origin HEAD:refs/heads/main
+          promoted_sha=$(git rev-parse HEAD)
+          [[ "$(remote_head main)" == "$promoted_sha" ]] || { echo 'Published main revision could not be verified' >&2; exit 1; }
+          echo "Promoted UE 5.8 revision $SOURCE_SHA to main at $promoted_sha" >> "$GITHUB_STEP_SUMMARY"
