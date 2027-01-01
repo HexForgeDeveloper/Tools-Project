@@ -23,6 +23,7 @@ public class ValidatorXTests : ModuleRules
 				"Core",
 				"CoreUObject",
 				"DataValidation",
+				"DeveloperSettings",
 				"Engine",
 				"Kismet",
 				"BlueprintGraph",

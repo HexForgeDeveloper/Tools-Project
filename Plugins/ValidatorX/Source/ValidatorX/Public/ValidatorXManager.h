@@ -4,7 +4,7 @@
 #include "BaseClasses/ValidatorXBase.h"
 
 /**
- * @brief Maintains weak references to registered ValidatorX editor validators.
+ * @brief Maintains weak references to registered ValidatorX class default objects.
  * @details Registration does not own validators; expired references are removed during access.
  */
 class VALIDATORX_API FValidatorXManager
@@ -24,8 +24,8 @@ public:
 	}
 
 	/**
-	 * @brief Registers a valid validator instance if it is not already registered.
-	 * @param Validator Instance supplied by the editor validator subsystem.
+	 * @brief Registers a validator class default object once per concrete class.
+	 * @param Validator Any instance of the validator class to register.
 	 */
 	void RegisterValidator(UValidatorXBase* Validator);
 	/**
@@ -35,7 +35,7 @@ public:
 	void SetAllValidatorsEnabled(bool bEnabled);
 
 	/**
-	 * @brief Returns the registered instances after removing expired references.
+	 * @brief Returns the registered class default objects after removing expired references.
 	 * @return Reference to the manager-owned list; callers must not retain it across mutations.
 	 */
 	const TArray<TWeakObjectPtr<UValidatorXBase>>& GetValidators();
