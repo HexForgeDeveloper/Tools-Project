@@ -3,6 +3,7 @@
 #include "Validators/CircularDependencyValidator.h"
 #include "EdGraph/EdGraph.h"
 #include "K2Node_CallFunction.h"
+#include "K2Node_CallParentFunction.h"
 #include "K2Node_MacroInstance.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Editor/EditorEngine.h"
@@ -27,9 +28,14 @@ UEdGraph* UCircularDependencyValidator::FindGraphByName(UBlueprint* Blueprint, c
 	};
 
 	if (UEdGraph* Found = FindInArray(Blueprint->FunctionGraphs))
+	{
 		return Found;
+	}
+
 	if (UEdGraph* Found = FindInArray(Blueprint->MacroGraphs))
+	{
 		return Found;
+	}
 
 	return nullptr;
 }
@@ -72,11 +78,45 @@ bool UCircularDependencyValidator::HasCircularDependency(UBlueprint* Blueprint, 
 			{
 				if (UK2Node_CallFunction* const CallFunction = Cast<UK2Node_CallFunction>(Node))
 				{
-					Called.Add(CallFunction->FunctionReference.GetMemberName());
+					// Super calls are not calls to the current Blueprint's implementation.
+					if (CallFunction->IsA<UK2Node_CallParentFunction>())
+					{
+						continue;
+					}
+
+					// Self-context references or members owned by this Blueprint may resolve locally.
+					// A matching name alone is insufficient: an external function may share that name.
+					const FMemberReference& Reference = CallFunction->FunctionReference;
+					const UClass* OwnerClass = Reference.GetMemberParentClass();
+					const bool bLocalOwner = Reference.IsSelfContext()
+						|| (OwnerClass && UBlueprint::GetBlueprintFromClass(OwnerClass) == Blueprint);
+					if (!bLocalOwner)
+					{
+						continue;
+					}
+
+					// The target must also exist in FunctionGraphs; inherited/native self calls
+					// without a local implementation cannot create an edge.
+					const FName FunctionName = Reference.GetMemberName();
+					const bool bLocalFunction = Blueprint->FunctionGraphs.ContainsByPredicate(
+						[FunctionName](const UEdGraph* FunctionGraph)
+						{
+							return FunctionGraph && FunctionGraph->GetFName() == FunctionName;
+						});
+
+					if (bLocalFunction)
+					{
+						Called.AddUnique(FunctionName);
+					}
 				}
 				else if (UK2Node_MacroInstance* const Macro = Cast<UK2Node_MacroInstance>(Node))
 				{
-					Called.Add(Macro->GetMacroGraph()->GetFName());
+					// A missing or external macro graph cannot form an edge in this local call graph.
+					// Compare graph identity, not its name, to exclude same-named external macros.
+					if (UEdGraph* MacroGraph = Macro->GetMacroGraph(); MacroGraph && Blueprint->MacroGraphs.Contains(MacroGraph))
+					{
+						Called.AddUnique(MacroGraph->GetFName());
+					}
 				}
 			}
 		}
@@ -85,6 +125,8 @@ bool UCircularDependencyValidator::HasCircularDependency(UBlueprint* Blueprint, 
 	CollectGraphCalls(Blueprint->FunctionGraphs);
 	CollectGraphCalls(Blueprint->MacroGraphs);
 
+	// Start a DFS at each local graph so disconnected components are checked as well.
+	// Visited and Stack are separate: only a return to the active path proves a cycle.
 	for (const auto& Pair : CallGraph)
 	{
 		const FName& Start = Pair.Key;
@@ -117,12 +159,14 @@ bool UCircularDependencyValidator::HasCircularDependency(UBlueprint* Blueprint, 
 
 bool UCircularDependencyValidator::DetectCycle(const FName& StartName, TMap<FName, TArray<FName>>& GraphMap, TSet<FName>& Visited, TSet<FName>& Stack, TArray<FName>& OutCyclePath)
 {
+	// Revisiting an active ancestor closes a cycle (for example A -> B -> A).
 	if (Stack.Contains(StartName))
 	{
 		OutCyclePath.Add(StartName);
 		return true;
 	}
 
+	// A previously completed branch is not a cycle merely because another path reaches it.
 	if (Visited.Contains(StartName))
 	{
 		return false;
@@ -143,6 +187,7 @@ bool UCircularDependencyValidator::DetectCycle(const FName& StartName, TMap<FNam
 		}
 	}
 
+	// This branch is complete; remove it from the active path but keep it in Visited.
 	Stack.Remove(StartName);
 	return false;
 }
