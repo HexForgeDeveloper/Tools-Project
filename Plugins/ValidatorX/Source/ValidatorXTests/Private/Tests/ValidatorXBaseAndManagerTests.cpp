@@ -27,6 +27,16 @@
 
 namespace ValidatorX::Tests
 {
+	/** @brief Registers an isolated config file before saving on all supported engine versions. */
+	FString CreatePersistenceTestConfig(const TCHAR* Prefix)
+	{
+		const FString ConfigPath = FConfigCacheIni::NormalizeConfigIniPath(FPaths::CreateTempFilename(*FPaths::ProjectSavedDir(), Prefix, TEXT(".ini")));
+		const FConfigFile TempConfig;
+		// UE 5.5 does not automatically add a new config cache entry when SaveConfig is called.
+		GConfig->SetFile(ConfigPath, &TempConfig);
+		return ConfigPath;
+	}
+
 	class FScopedValidatorStateRestore
 	{
 	public:
@@ -201,7 +211,7 @@ bool FValidatorXSettingsPersistenceTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Other class is independent"), Settings->IsValidatorEnabled(UTwoSidedMaterialValidator::StaticClass()));
 	TestEqual(TEXT("Settings use per-project user config"), Settings->GetClass()->ClassConfigName, FName(TEXT("EditorPerProjectUserSettings")));
 
-	const FString ConfigPath = FPaths::CreateTempFilename(*FPaths::ProjectSavedDir(), TEXT("ValidatorXSettings-"), TEXT(".ini"));
+	const FString ConfigPath = ValidatorX::Tests::CreatePersistenceTestConfig(TEXT("ValidatorXSettings-"));
 	Settings->SaveConfig(CPF_Config, *ConfigPath, GConfig, false);
 	GConfig->UnloadFile(ConfigPath);
 	TestTrue(TEXT("Preferences were written to disk"), IFileManager::Get().FileExists(*ConfigPath));
@@ -404,7 +414,7 @@ bool FValidatorXProjectSettingsPersistenceTest::RunTest(const FString& Parameter
 	TestEqual(TEXT("Project policy uses Game config"), Settings->GetClass()->ClassConfigName, FName(TEXT("Game")));
 	TestTrue(TEXT("Project policy uses default config"), Settings->GetClass()->HasAnyClassFlags(CLASS_DefaultConfig));
 
-	const FString ConfigPath = FPaths::CreateTempFilename(*FPaths::ProjectSavedDir(), TEXT("ValidatorXProjectSettings-"), TEXT(".ini"));
+	const FString ConfigPath = ValidatorX::Tests::CreatePersistenceTestConfig(TEXT("ValidatorXProjectSettings-"));
 	Settings->SaveConfig(CPF_Config, *ConfigPath, GConfig, false);
 	GConfig->UnloadFile(ConfigPath);
 	TestTrue(TEXT("Project settings were written"), IFileManager::Get().FileExists(*ConfigPath));
