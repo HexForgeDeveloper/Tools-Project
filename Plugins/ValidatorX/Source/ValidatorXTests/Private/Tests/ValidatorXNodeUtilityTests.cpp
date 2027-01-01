@@ -40,6 +40,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FValidatorXNodeUtilityNullCasesTest::RunTest(const FString& Parameters)
 {
+	AddExpectedMessagePlain(TEXT("[GetDerivedBlueprintClasses] ParentClass is nullptr."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	AddExpectedMessagePlain(TEXT("[IsBoolVariableSet] Blueprint is nullptr."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+
 	TArray<UClass*> DerivedClasses;
 	UBPUtilsNodeFunctionLibrary::GetDerivedBlueprintClasses(nullptr, DerivedClasses);
 	TestEqual(TEXT("GetDerivedBlueprintClasses ignores null parent"), DerivedClasses.Num(), 0);
