@@ -88,7 +88,7 @@ EDataValidationResult UUnboundEventDispatcherValidator::ValidateLoadedAsset_Impl
 					FText::FromName(Dispatcher),
 					FText::FromString(Blueprint->GetName()));
 
-				TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 				FText JumpToDispatcherText = FText::Format(INVTEXT("Jump to Dispatcher - '{0}'    "), FText::FromName(Dispatcher));
 				ValidatorX::Actions::AddJumpToBlueprintItemAction(Message, JumpToDispatcherText, Blueprint, Dispatcher);
 
@@ -142,5 +142,5 @@ EDataValidationResult UUnboundEventDispatcherValidator::ValidateLoadedAsset_Impl
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

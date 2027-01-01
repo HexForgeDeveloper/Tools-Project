@@ -120,7 +120,7 @@ EDataValidationResult UDeadBranchValidator::ValidateLoadedAsset_Implementation(c
 							FText::FromString(Graph->GetName()),
 							FText::FromString(Info));
 
-						const TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, Msg);
+						const TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, Msg);
 
 						ValidatorX::Actions::AddJumpToNodeAction(Message, INVTEXT("Jump to Branch"), Blueprint, Graph, Node);
 
@@ -152,7 +152,7 @@ EDataValidationResult UDeadBranchValidator::ValidateLoadedAsset_Implementation(c
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }
 
 #undef LOCTEXT_NAMESPACE

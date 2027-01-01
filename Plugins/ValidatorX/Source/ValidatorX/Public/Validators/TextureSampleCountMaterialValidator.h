@@ -6,7 +6,7 @@
 
 /**
  * @brief Flags materials exceeding the recommended texture sample expression count.
- * @details Counts UMaterialExpressionTextureSample expressions; the limit is 16. This is a graph-level heuristic, not a platform-specific sampler or shader instruction count.
+ * @details Counts UMaterialExpressionTextureSample expressions; the default project limit is 16. This is a graph-level heuristic, not a platform-specific sampler or shader instruction count.
  */
 UCLASS()
 class VALIDATORX_API UTextureSampleCountMaterialValidator : public UMaterialValidatorBase
@@ -17,12 +17,12 @@ public:
 	UTextureSampleCountMaterialValidator();
 
 	/**
-	 * @brief Reports materials containing more than 16 texture sample expressions.
+	 * @brief Reports materials exceeding the configured texture sample expression limit.
 	 *
 	 * @param InAssetData Metadata supplied by the validation framework.
 	 * @param InAsset Loaded asset expected to be a UMaterial.
 	 * @param Context Validation context for reporting findings and material navigation.
-	 * @return EDataValidationResult::Invalid if a violation is detected; EDataValidationResult::Valid otherwise.
+	 * @return EDataValidationResult::Invalid for a blocking violation; EDataValidationResult::Valid otherwise.
 	 */
 	virtual EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context) override;
 };

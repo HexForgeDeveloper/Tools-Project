@@ -10,6 +10,8 @@
 #include "K2Node.h"
 #include "Materials/Material.h"
 #include "Misc/DataValidation.h"
+#include "Settings/ValidatorXProjectSettings.h"
+#include "BaseClasses/ValidatorXBase.h"
 #include "Templates/UnrealTemplate.h"
 #include "UObject/Package.h"
 
@@ -34,6 +36,10 @@ namespace ValidatorX::Tests
 	template <typename TValidator>
 	EDataValidationResult Validate(TValidator* Validator, UObject* Asset)
 	{
+		UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+		const TGuardValue<int32> RestoreNodes(Settings->MaxBlueprintGraphNodes, 200);
+		const TGuardValue<int32> RestoreSamples(Settings->MaxMaterialTextureSamples, 16);
+		const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
 		FDataValidationContext Context;
 		return Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Asset), Asset, Context);
 	}

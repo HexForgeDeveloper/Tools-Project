@@ -45,7 +45,7 @@ EDataValidationResult UEmptyMacroValidator::ValidateLoadedAsset_Implementation(c
 					FText::FromString(MacroGraph->GetName()),
 					FText::FromString(Blueprint->GetName()));
 
-				const TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+				const TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 
 				const FText JumpToMacroText = FText::Format(
 					INVTEXT("Jump to Macro - '{0}'"),
@@ -117,5 +117,5 @@ EDataValidationResult UEmptyMacroValidator::ValidateLoadedAsset_Implementation(c
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

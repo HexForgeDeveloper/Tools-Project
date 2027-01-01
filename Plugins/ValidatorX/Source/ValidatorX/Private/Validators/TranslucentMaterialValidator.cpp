@@ -48,10 +48,10 @@ EDataValidationResult UTranslucentMaterialValidator::ValidateLoadedAsset_Impleme
 			FText::FromString(Material->GetName()),
 			FText::FromString(GetBlendModeName(Material->GetBlendMode())));
 
-		TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+		TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 		ValidatorX::Actions::AddOpenAssetAction(Message, FText::FromString("Open Material"), Material);
 		bIsError = true;
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

@@ -23,11 +23,11 @@ public:
 	}
 
 	/**
-	 * @brief Filters loaded assets by UMaterial type.
+	 * @brief Filters loaded assets by UMaterial type and project exclusions.
 	 * @param InAssetData Asset metadata supplied by the validation framework.
 	 * @param InAsset Loaded object to inspect.
 	 * @param InContext Validation context supplied by the framework.
-	 * @return True if InAsset is non-null and is a UMaterial; false otherwise.
+	 * @return True for non-excluded loaded UMaterial assets; false otherwise.
 	 */
 	virtual bool CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const override;
 };

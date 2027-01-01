@@ -87,7 +87,7 @@ EDataValidationResult UUnusedNodeValidator::ValidateLoadedAsset_Implementation(c
 						FText::FromString(Node->GetNodeTitle(ENodeTitleType::FullTitle).ToString()),
 						FText::FromString(Graph->GetName()));
 
-					TSharedRef<FTokenizedMessage> Message = Context.AddMessage(EMessageSeverity::Warning, MessageText);
+					TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
 
 					ValidatorX::Actions::AddJumpToNodeAction(
 						Message,
@@ -121,5 +121,5 @@ EDataValidationResult UUnusedNodeValidator::ValidateLoadedAsset_Implementation(c
 		}
 	}
 
-	return bIsError ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+	return GetViolationResult();
 }

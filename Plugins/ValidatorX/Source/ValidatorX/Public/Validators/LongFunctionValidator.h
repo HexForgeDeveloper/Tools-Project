@@ -6,7 +6,7 @@
 
 /**
  * @brief Flags Blueprint graphs exceeding the recommended node count.
- * @details Checks event, function, macro, delegate signature and intermediate generated graphs; counts non-null nodes except function entry and result. The current limit is 200.
+ * @details Checks event, function, macro, delegate signature and intermediate generated graphs; counts non-null nodes except function entry and result. The default project limit is 200.
  */
 UCLASS()
 class VALIDATORX_API ULongFunctionValidator : public UBlueprintValidatorBase
@@ -17,12 +17,12 @@ public:
 	ULongFunctionValidator();
 
 	/**
-	 * @brief Reports graphs containing more than 200 counted nodes.
+	 * @brief Reports graphs exceeding the configured counted node limit.
 	 *
 	 * @param InAssetData Metadata supplied by the validation framework.
 	 * @param InAsset Loaded asset expected to be a Blueprint.
 	 * @param Context Validation context for reporting findings and actions.
-	 * @return EDataValidationResult::Invalid if a violation is detected; EDataValidationResult::Valid otherwise.
+	 * @return EDataValidationResult::Invalid for a blocking violation; EDataValidationResult::Valid otherwise.
 	 */
 	virtual EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context) override;
 };
