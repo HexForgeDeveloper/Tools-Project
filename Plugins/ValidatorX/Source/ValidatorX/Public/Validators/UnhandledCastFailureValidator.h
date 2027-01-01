@@ -1,11 +1,13 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "BaseClasses/BlueprintValidatorBase.h"
 #include "UnhandledCastFailureValidator.generated.h"
 
+/**
+ * @brief Flags dynamic casts with a connected success path and an unconnected Cast Failed output.
+ * @details Requires both the successful path to be connected and the failure pin to exist; does not infer failure handling elsewhere.
+ */
 UCLASS()
 class VALIDATORX_API UUnhandledCastFailureValidator : public UBlueprintValidatorBase
 {
@@ -14,5 +16,13 @@ class VALIDATORX_API UUnhandledCastFailureValidator : public UBlueprintValidator
 public:
 	UUnhandledCastFailureValidator();
 
+	/**
+	 * @brief Finds dynamic casts that match the unhandled failure-pin pattern.
+	 *
+	 * @param InAssetData Metadata supplied by the validation framework.
+	 * @param InAsset Loaded asset expected to be a Blueprint.
+	 * @param Context Validation context for reporting findings and actions.
+	 * @return EDataValidationResult::Invalid if a violation is detected; EDataValidationResult::Valid otherwise.
+	 */
 	virtual EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context) override;
 };

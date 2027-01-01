@@ -1,12 +1,12 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
 #pragma once
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
 #include "ValidatorToggleInterface.generated.h"
 
-// This class does not need to be modified.
+/**
+ * @brief Unreal reflection wrapper for the validator toggle interface.
+ */
 UINTERFACE(MinimalAPI)
 class UValidatorToggleInterface : public UInterface
 {
@@ -14,7 +14,7 @@ class UValidatorToggleInterface : public UInterface
 };
 
 /**
- *
+ * @brief Defines operations for requesting changes to a validator's enabled state.
  */
 class VALIDATORX_API IValidatorToggleInterface
 {
@@ -22,14 +22,13 @@ class VALIDATORX_API IValidatorToggleInterface
 
 public:
 	/**
-	 * Toggles the enabled state of this validator
+	 * @brief Requests the opposite of the current enabled state.
 	 */
 	virtual void ToggleValidationEnabled() = 0;
 
 	/**
-	 * Sets the enabled state of this validator
-	 *
-	 * @param bEnabled  True to enable validation, false to disable
+	 * @brief Requests an explicit enabled state.
+	 * @param bEnabled True to enable validation; false to disable it.
 	 */
 	virtual void SetValidationEnabled(bool bEnabled) = 0;
 };

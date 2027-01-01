@@ -1,9 +1,10 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 
+/**
+ * @brief Stable column identifiers shared by the validator table and row widgets.
+ */
 namespace ValidatorListColumns
 {
 	static const FName ColumnID_Type("Type");

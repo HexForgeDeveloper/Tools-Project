@@ -1,13 +1,12 @@
-﻿// Fill out your copyright notice in the Description page of Project Settings.
-
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "BaseClasses/BlueprintValidatorBase.h"
 #include "LongFunctionValidator.generated.h"
 
 /**
- *
+ * @brief Flags Blueprint graphs exceeding the recommended node count.
+ * @details Checks event, function, macro, delegate signature and intermediate generated graphs; counts non-null nodes except function entry and result. The current limit is 200.
  */
 UCLASS()
 class VALIDATORX_API ULongFunctionValidator : public UBlueprintValidatorBase
@@ -18,12 +17,12 @@ public:
 	ULongFunctionValidator();
 
 	/**
-	 * Performs validation on a loaded asset.
+	 * @brief Reports graphs containing more than 200 counted nodes.
 	 *
-	 * @param InAssetData   Asset metadata
-	 * @param InAsset       Loaded asset object
-	 * @param Context       Validation context for reporting issues
-	 * @return EDataValidationResult::Passed if valid, Failed/Invalid otherwise
+	 * @param InAssetData Metadata supplied by the validation framework.
+	 * @param InAsset Loaded asset expected to be a Blueprint.
+	 * @param Context Validation context for reporting findings and actions.
+	 * @return EDataValidationResult::Invalid if a violation is detected; EDataValidationResult::Valid otherwise.
 	 */
 	virtual EDataValidationResult ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context) override;
 };
