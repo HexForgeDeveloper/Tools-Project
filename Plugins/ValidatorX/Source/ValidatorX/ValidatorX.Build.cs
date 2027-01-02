@@ -38,6 +38,7 @@ public class ValidatorX : ModuleRules
 				"UnrealEd",
 				"EditorScriptingUtilities",
 				"BlueprintGraph",
+				"AnimGraph",
 				"Kismet",
 				"DataValidation",
 				"EditorStyle", 

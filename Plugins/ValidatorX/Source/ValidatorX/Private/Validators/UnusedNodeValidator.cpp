@@ -2,11 +2,13 @@
 
 #include "Validators/UnusedNodeValidator.h"
 #include "Engine/Blueprint.h"
+#include "Animation/AnimBlueprint.h"
 
 #include "K2Node.h"
 #include "K2Node_CallFunction.h"
 #include "K2Node_Variable.h"
 #include "K2Node_Event.h"
+#include "K2Node_ExecutionSequence.h"
 #include "K2Node_MacroInstance.h"
 #include "EdGraphNode_Comment.h"
 
@@ -20,6 +22,11 @@
 
 UUnusedNodeValidator::UUnusedNodeValidator()
 {
+}
+
+bool UUnusedNodeValidator::CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const
+{
+	return InAsset && !InAsset->IsA<UAnimBlueprint>() && Super::CanValidateAsset_Implementation(InAssetData, InAsset, InContext);
 }
 
 EDataValidationResult UUnusedNodeValidator::ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context)
@@ -56,6 +63,30 @@ EDataValidationResult UUnusedNodeValidator::ValidateLoadedAsset_Implementation(c
 
 				if (UBPUtilsNodeFunctionLibrary::IsNodeInsideComment(Node, CommentNodes))
 				{
+					continue;
+				}
+
+				if (Node->IsA<UK2Node_ExecutionSequence>())
+				{
+					TArray<FString> DisconnectedPins;
+					for (const UEdGraphPin* Pin : Node->Pins)
+					{
+						if (Pin && !Pin->bHidden && !Pin->bOrphanedPin && Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Exec && Pin->LinkedTo.IsEmpty())
+						{
+							DisconnectedPins.Add(Pin->PinName.ToString());
+						}
+					}
+
+					if (!DisconnectedPins.IsEmpty())
+					{
+						const FText MessageText = FText::Format(
+							INVTEXT("Sequence node in Graph '{0}' has unconnected execution pins: {1}."),
+							FText::FromString(Graph->GetName()),
+							FText::FromString(FString::Join(DisconnectedPins, TEXT(", "))));
+						TSharedRef<FTokenizedMessage> Message = AddViolationMessage(Context, EMessageSeverity::Warning, MessageText);
+						ValidatorX::Actions::AddJumpToNodeAction(Message, INVTEXT("Jump to Sequence"), Blueprint, Graph, Node);
+						bIsError = true;
+					}
 					continue;
 				}
 

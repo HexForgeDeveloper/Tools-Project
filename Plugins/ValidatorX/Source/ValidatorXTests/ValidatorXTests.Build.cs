@@ -27,6 +27,7 @@ public class ValidatorXTests : ModuleRules
 				"Engine",
 				"Kismet",
 				"BlueprintGraph",
+				"AnimGraph",
 				"Slate",
 				"SlateCore",
 				"UnrealEd",

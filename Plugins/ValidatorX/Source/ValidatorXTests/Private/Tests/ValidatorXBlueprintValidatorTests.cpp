@@ -4,11 +4,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+	#include "Animation/AnimBlueprint.h"
+	#include "Animation/AnimInstance.h"
+	#include "EdGraphNode_Comment.h"
 	#include "GameFramework/Actor.h"
 	#include "K2Node_CallDelegate.h"
 	#include "K2Node_CallFunction.h"
 	#include "K2Node_DynamicCast.h"
 	#include "K2Node_Event.h"
+	#include "K2Node_ExecutionSequence.h"
 	#include "K2Node_FunctionEntry.h"
 	#include "K2Node_FunctionResult.h"
 	#include "K2Node_IfThenElse.h"
@@ -38,6 +42,8 @@
 	#include "Validators/UnusedFunctionValidator.h"
 	#include "Validators/UnusedMacroValidator.h"
 	#include "Validators/UnusedNodeValidator.h"
+	#include "Validators/UnusedAnimNodeValidator.h"
+	#include "Settings/ValidatorXDeveloperSettings.h"
 
 namespace ValidatorX::Tests
 {
@@ -493,6 +499,131 @@ bool FValidatorXDispatcherAndUnusedNodeValidatorsTest::RunTest(const FString& Pa
 	AddExternalCallFunctionNode(Graph, UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("PrintString")));
 	TestEqual(TEXT("Unlinked call function node is invalid as unused node"), Validate(NewValidator<UUnusedNodeValidator>(), UnusedNodeBlueprint), EDataValidationResult::Invalid);
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXUnusedSequencePinsTest,
+	"ValidatorX.Validators.Blueprint.UnusedSequencePins",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXUnusedSequencePinsTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UUnusedNodeValidator* BlueprintValidator = NewValidator<UUnusedNodeValidator>();
+	UUnusedAnimNodeValidator* AnimValidator = NewValidator<UUnusedAnimNodeValidator>();
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
+	const TGuardValue<decltype(Settings->IgnoredFolders)> RestoreFolders(Settings->IgnoredFolders, {});
+	const TGuardValue<decltype(Settings->IgnoredAssets)> RestoreAssets(Settings->IgnoredAssets, {});
+
+	UAnimBlueprint* AnimBlueprint = NewObject<UAnimBlueprint>(GetTransientPackage());
+	AnimBlueprint->ParentClass = UAnimInstance::StaticClass();
+
+	UBlueprint* OrdinaryBlueprint = NewTransientBlueprint();
+	FDataValidationContext FilterContext;
+	TestEqual(TEXT("Ordinary category"), BlueprintValidator->GetTypeValidator(), FString(TEXT("Blueprint")));
+	TestEqual(TEXT("Animation category"), AnimValidator->GetTypeValidator(), FString(TEXT("Animation Blueprint")));
+	TestFalse(TEXT("Ordinary rule rejects AnimBlueprint"), BlueprintValidator->CanValidateAsset_Implementation(MakeAssetData(AnimBlueprint), AnimBlueprint, FilterContext));
+	TestFalse(TEXT("Animation rule rejects ordinary Blueprint"), AnimValidator->CanValidateAsset_Implementation(MakeAssetData(OrdinaryBlueprint), OrdinaryBlueprint, FilterContext));
+
+	UValidatorXDeveloperSettings* Preferences = GetMutableDefault<UValidatorXDeveloperSettings>();
+	const bool bOriginalBlueprint = Preferences->IsValidatorEnabled(BlueprintValidator->GetClass());
+	const bool bOriginalAnim = Preferences->IsValidatorEnabled(AnimValidator->GetClass());
+	Preferences->SetValidatorEnabled(BlueprintValidator->GetClass(), true);
+	Preferences->SetValidatorEnabled(AnimValidator->GetClass(), false);
+	TestTrue(TEXT("Ordinary rule enabled"), BlueprintValidator->IsEnabled());
+	TestFalse(TEXT("Animation rule independently disabled"), AnimValidator->IsEnabled());
+	Preferences->SetValidatorEnabled(BlueprintValidator->GetClass(), false);
+	Preferences->SetValidatorEnabled(AnimValidator->GetClass(), true);
+	TestFalse(TEXT("Ordinary rule independently disabled"), BlueprintValidator->IsEnabled());
+	TestTrue(TEXT("Animation rule enabled"), AnimValidator->IsEnabled());
+	Preferences->SetValidatorEnabled(BlueprintValidator->GetClass(), bOriginalBlueprint);
+	Preferences->SetValidatorEnabled(AnimValidator->GetClass(), bOriginalAnim);
+
+	for (UBlueprint* Blueprint : { OrdinaryBlueprint, static_cast<UBlueprint*>(AnimBlueprint) })
+	{
+		UUnusedNodeValidator* Validator = Blueprint == AnimBlueprint ? static_cast<UUnusedNodeValidator*>(AnimValidator) : BlueprintValidator;
+		UEdGraph* Graph = AddGraph(Blueprint, Blueprint->UbergraphPages, TEXT("EventGraph"));
+		Graph->Schema = UEdGraphSchema_K2::StaticClass();
+		UK2Node_ExecutionSequence* Sequence = AddNode<UK2Node_ExecutionSequence>(Graph);
+		Sequence->NodePosX = 500;
+		Sequence->NodePosY = 500;
+
+		UEdGraphNode* Source = AddNode<UEdGraphNode>(Graph);
+		UEdGraphPin* SourceExec = AddPin(Source, EGPD_Output, UEdGraphSchema_K2::PN_Then, UEdGraphSchema_K2::PC_Exec);
+		UEdGraphPin* SequenceInput = Sequence->FindPin(UEdGraphSchema_K2::PN_Execute);
+		UEdGraphPin* FirstOutput = Sequence->GetThenPinGivenIndex(0);
+		UEdGraphPin* SecondOutput = Sequence->GetThenPinGivenIndex(1);
+		if (!TestNotNull(TEXT("Sequence input"), SequenceInput) || !TestNotNull(TEXT("First Sequence output"), FirstOutput)
+			|| !TestNotNull(TEXT("Second Sequence output"), SecondOutput))
+		{
+			return false;
+		}
+
+		UEdGraphNode* Target = AddNode<UEdGraphNode>(Graph);
+		UEdGraphPin* TargetExec = AddPin(Target, EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec);
+		LinkPins(SourceExec, SequenceInput);
+		LinkPins(SecondOutput, TargetExec);
+		FDataValidationContext Context;
+		TestTrue(TEXT("Shared validator accepts asset"), Validator->CanValidateAsset_Implementation(MakeAssetData(Blueprint), Blueprint, Context));
+		TestEqual(TEXT("One disconnected Sequence output is reported"),
+			Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, Context), EDataValidationResult::Invalid);
+		TestEqual(TEXT("One warning per Sequence"), Context.GetIssues().Num(), 1);
+		TestEqual(TEXT("Default warning severity"), Context.GetNumWarnings(), 1u);
+		if (!Context.GetIssues().IsEmpty())
+		{
+			const TSharedPtr<FTokenizedMessage>& Message = Context.GetIssues()[0].TokenizedMessage;
+			TestTrue(TEXT("Warning names the disconnected pin"), Message.IsValid() && Message->ToText().ToString().Contains(FirstOutput->PinName.ToString()));
+			bool bHasJumpAction = false;
+			if (Message)
+			{
+				for (const TSharedRef<IMessageToken>& Token : Message->GetMessageTokens())
+				{
+					bHasJumpAction |= Token->GetType() == EMessageToken::Action && Token->ToText().ToString() == TEXT("Jump to Sequence");
+				}
+			}
+			TestTrue(TEXT("Sequence finding offers navigation"), bHasJumpAction);
+		}
+
+		UEdGraphNode_Comment* Comment = AddNode<UEdGraphNode_Comment>(Graph);
+		Comment->NodePosX = 450;
+		Comment->NodePosY = 450;
+		Comment->NodeWidth = 350;
+		Comment->NodeHeight = 350;
+		TestEqual(TEXT("Sequence inside comment is exempt"), Validate(Validator, Blueprint), EDataValidationResult::Valid);
+
+		Sequence->NodePosX = 900;
+		UEdGraphNode* OtherTarget = AddNode<UEdGraphNode>(Graph);
+		LinkPins(FirstOutput, AddPin(OtherTarget, EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec));
+		AddPin(Sequence, EGPD_Output, TEXT("HiddenExec"), UEdGraphSchema_K2::PC_Exec)->bHidden = true;
+		AddPin(Sequence, EGPD_Output, TEXT("OrphanedExec"), UEdGraphSchema_K2::PC_Exec)->bOrphanedPin = true;
+		AddPin(Sequence, EGPD_Input, TEXT("DefaultValue"), UEdGraphSchema_K2::PC_Boolean);
+		TestEqual(TEXT("Connected Sequence ignores hidden, orphaned and data pins"), Validate(Validator, Blueprint), EDataValidationResult::Valid);
+
+		if (Blueprint == AnimBlueprint)
+		{
+			Settings->SeverityOverrides.Add(AnimValidator->GetClass(), EValidatorXSeverity::Error);
+			Settings->SeverityOverrides.Add(BlueprintValidator->GetClass(), EValidatorXSeverity::Warning);
+			FirstOutput->BreakAllPinLinks();
+			FDataValidationContext SeverityContext;
+			TestEqual(TEXT("Animation rule severity is independent"),
+				AnimValidator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, SeverityContext), EDataValidationResult::Invalid);
+			TestEqual(TEXT("Animation rule reports error"), SeverityContext.GetNumErrors(), 1u);
+			LinkPins(FirstOutput, OtherTarget->FindPin(UEdGraphSchema_K2::PN_Execute));
+			Settings->SeverityOverrides.Reset();
+		}
+		SequenceInput->BreakAllPinLinks();
+		TestEqual(TEXT("Disconnected Sequence input is reported"), Validate(Validator, Blueprint), EDataValidationResult::Invalid);
+		LinkPins(SourceExec, SequenceInput);
+
+		UK2Node_CallFunction* Print = AddExternalCallFunctionNode(Graph, UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("PrintString")));
+		Print->NodePosX = 900;
+		Print->NodePosY = 500;
+		TestEqual(TEXT("Disconnected Print String is reported in shared validator"), Validate(Validator, Blueprint), EDataValidationResult::Invalid);
+		Print->NodePosX = 500;
+		TestEqual(TEXT("Commented Print String is exempt"), Validate(Validator, Blueprint), EDataValidationResult::Valid);
+	}
 	return true;
 }
 

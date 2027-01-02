@@ -6,7 +6,9 @@
 
 /**
  * @brief Flags Blueprint nodes that appear unused according to connection heuristics.
- * @details Skips comment nodes and nodes inside comment regions. Applies different checks to events, pure/impure calls, macro instances and variable nodes; not full reachability analysis.
+ * @details The shared implementation is reused by the Animation Blueprint rule. Skips comment nodes and nodes inside comment regions.
+ * Checks events, pure/impure calls, macro instances, variable nodes and disconnected Sequence execution pins;
+ * intentionally unused outputs of other node types are not treated as missing connections.
  */
 UCLASS()
 class VALIDATORX_API UUnusedNodeValidator : public UBlueprintValidatorBase
@@ -15,6 +17,15 @@ class VALIDATORX_API UUnusedNodeValidator : public UBlueprintValidatorBase
 
 public:
 	UUnusedNodeValidator();
+
+	/**
+	 * @brief Accepts ordinary Blueprints, excluding Animation Blueprints handled by the separate rule.
+	 * @param InAssetData Asset metadata supplied by Data Validation.
+	 * @param InAsset Loaded asset to inspect.
+	 * @param InContext Validation context.
+	 * @return True for an eligible non-animation Blueprint.
+	 */
+	virtual bool CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const override;
 
 	/**
 	 * @brief Reports apparently unused nodes and offers navigation; invoking the action annotates the node.
