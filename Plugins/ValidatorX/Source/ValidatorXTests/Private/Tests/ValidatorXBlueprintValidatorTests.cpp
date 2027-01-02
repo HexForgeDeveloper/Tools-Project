@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+	#include "GameFramework/Actor.h"
 	#include "K2Node_CallDelegate.h"
 	#include "K2Node_CallFunction.h"
 	#include "K2Node_DynamicCast.h"
@@ -15,6 +16,7 @@
 	#include "K2Node_Tunnel.h"
 	#include "K2Node_VariableGet.h"
 	#include "K2Node_VariableSet.h"
+	#include "Kismet/GameplayStatics.h"
 	#include "Kismet/KismetSystemLibrary.h"
 	#include "Tests\ValidatorXTestHelpers.h"
 	#include "Validators/BranchConditionValidator.h"
@@ -25,6 +27,7 @@
 	#include "Validators/EmptyBranchValidator.h"
 	#include "Validators/EmptyFunctionValidator.h"
 	#include "Validators/EmptyMacroValidator.h"
+	#include "Validators/ExpensiveCallsInTickValidator.h"
 	#include "Validators/GlobalVariableNeverUsedValidator.h"
 	#include "Validators/LocalGlobalNameConflictValidator.h"
 	#include "Validators/LocalVariableNeverUsedValidator.h"
@@ -290,6 +293,133 @@ bool FValidatorXEventAndCallValidatorsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Dynamic cast with success path and no failure path is invalid"), Validate(NewValidator<UUnhandledCastFailureValidator>(), Blueprint), EDataValidationResult::Invalid);
 
 	TestNotNull(TEXT("Debug call node was created"), DebugCall);
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXExpensiveCallsInTickValidatorTest,
+	"ValidatorX.Validators.Blueprint.ExpensiveCallsInTick",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXExpensiveCallsInTickValidatorTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
+	UExpensiveCallsInTickValidator* Validator = NewValidator<UExpensiveCallsInTickValidator>();
+	UBlueprint* Blueprint = NewTransientBlueprint(TEXT("ValidatorX_ExpensiveTickBlueprint"));
+	Blueprint->ParentClass = AActor::StaticClass();
+	UEdGraph* Graph = AddGraph(Blueprint, Blueprint->UbergraphPages, TEXT("EventGraph"));
+
+	auto AddEvent = [Graph](const FName Name, bool bOverride = true)
+	{
+		UK2Node_Event* Event = NewObject<UK2Node_Event>(Graph);
+		Event->EventReference.SetExternalMember(Name, AActor::StaticClass());
+		Event->CustomFunctionName = Name;
+		Event->bOverrideFunction = bOverride;
+		Graph->AddNode(Event, false, false);
+		Event->CreateNewGuid();
+		AddPin(Event, EGPD_Output, UEdGraphSchema_K2::PN_Then, UEdGraphSchema_K2::PC_Exec);
+		return Event;
+	};
+
+	auto AddQuery = [Graph](const FName Name)
+	{
+		return AddExternalCallFunctionNode(Graph, UGameplayStatics::StaticClass()->FindFunctionByName(Name));
+	};
+
+	UK2Node_Event* Tick = AddEvent(TEXT("ReceiveTick"));
+	UK2Node_Event* BeginPlay = AddEvent(TEXT("ReceiveBeginPlay"));
+	UK2Node_Event* CustomTick = AddEvent(TEXT("ReceiveTick"), false);
+	UK2Node_CallFunction* ClassQuery = AddQuery(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsOfClass));
+	UK2Node_CallFunction* TagQuery = AddQuery(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsWithTag));
+	UK2Node_CallFunction* InterfaceQuery = AddQuery(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsWithInterface));
+	UK2Node_CallFunction* OtherQuery = AddQuery(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsOfClass));
+	UK2Node_CallFunction* CustomEventQuery = AddQuery(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsWithTag));
+	UK2Node_CallFunction* SafeCall = AddExternalCallFunctionNode(Graph, UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("PrintString")));
+	UK2Node_CallFunction* Unresolved = AddNamedCallFunctionNode(Graph, TEXT("GetAllActorsOfClass"));
+	UEdGraphPin* UnresolvedExec = AddPin(Unresolved, EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec);
+
+	LinkPins(BeginPlay->FindPin(UEdGraphSchema_K2::PN_Then), OtherQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(CustomTick->FindPin(UEdGraphSchema_K2::PN_Then), CustomEventQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(Tick->FindPin(UEdGraphSchema_K2::PN_Then), SafeCall->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(SafeCall->FindPin(UEdGraphSchema_K2::PN_Then), UnresolvedExec);
+	FDataValidationContext CleanContext;
+	TestEqual(TEXT("Safe Tick, unresolved same-name call, disconnected queries and other events are valid"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, CleanContext), EDataValidationResult::Valid);
+	TestEqual(TEXT("No false positive diagnostics"), CleanContext.GetIssues().Num(), 0);
+
+	LinkPins(Tick->FindPin(UEdGraphSchema_K2::PN_Then), ClassQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	FDataValidationContext DirectContext;
+	TestEqual(TEXT("Actor query reachable from Tick is invalid"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, DirectContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("One directly reachable actor query"), DirectContext.GetIssues().Num(), 1);
+	TestEqual(TEXT("Default diagnostic is a warning"), DirectContext.GetNumWarnings(), 1u);
+	if (DirectContext.GetIssues().Num() == 1)
+	{
+		const TSharedPtr<FTokenizedMessage>& Message = DirectContext.GetIssues()[0].TokenizedMessage;
+		bool bHasJumpAction = false;
+		if (Message)
+		{
+			for (const TSharedRef<IMessageToken>& Token : Message->GetMessageTokens())
+			{
+				bHasJumpAction |= Token->GetType() == EMessageToken::Action && Token->ToText().ToString() == TEXT("Jump to Expensive Call");
+			}
+		}
+		TestTrue(TEXT("Finding includes a navigation action"), bHasJumpAction);
+	}
+
+	UK2Node_IfThenElse* Branch = AddNode<UK2Node_IfThenElse>(Graph);
+	LinkPins(ClassQuery->FindPin(UEdGraphSchema_K2::PN_Then), Branch->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(Branch->FindPin(UEdGraphSchema_K2::PN_Then), TagQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(Branch->FindPin(UEdGraphSchema_K2::PN_Else), InterfaceQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(TagQuery->FindPin(UEdGraphSchema_K2::PN_Then), InterfaceQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+	LinkPins(InterfaceQuery->FindPin(UEdGraphSchema_K2::PN_Then), Branch->FindPin(UEdGraphSchema_K2::PN_Execute));
+	FDataValidationContext BranchContext;
+	TestEqual(TEXT("Branch and cyclic graph are invalid"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, BranchContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("Each of three actor queries reported once despite merge and cycle"), BranchContext.GetIssues().Num(), 3);
+
+	ClassQuery->SetEnabledState(ENodeEnabledState::Disabled);
+	FDataValidationContext DisabledContext;
+	TestEqual(TEXT("Disabled query is skipped while downstream queries are still reachable"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, DisabledContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("Disabled query contributes no finding"), DisabledContext.GetIssues().Num(), 2);
+	ClassQuery->SetEnabledState(ENodeEnabledState::Enabled);
+
+	Settings->SeverityOverrides.Add(TSoftClassPtr<UValidatorXBase>(Validator->GetClass()), EValidatorXSeverity::Warning);
+	FDataValidationContext WarningContext;
+	TestEqual(TEXT("Warning policy is non-blocking"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, WarningContext), EDataValidationResult::Valid);
+	TestEqual(TEXT("Warning policy still reports all queries"), WarningContext.GetNumWarnings(), 3u);
+	Settings->SeverityOverrides.Add(TSoftClassPtr<UValidatorXBase>(Validator->GetClass()), EValidatorXSeverity::Error);
+	FDataValidationContext ErrorContext;
+	TestEqual(TEXT("Error policy is blocking"),
+		Validator->ValidateLoadedAsset_Implementation(MakeAssetData(Blueprint), Blueprint, ErrorContext), EDataValidationResult::Invalid);
+	TestEqual(TEXT("Error policy changes severity"), ErrorContext.GetNumErrors(), 3u);
+
+	UClass* AITaskClass = LoadObject<UClass>(nullptr, TEXT("/Script/AIModule.BTTask_BlueprintBase"));
+	if (TestNotNull(TEXT("AI task Blueprint class exists"), AITaskClass))
+	{
+		UBlueprint* AIBlueprint = NewTransientBlueprint(TEXT("ValidatorX_AIExpensiveTickBlueprint"));
+		AIBlueprint->ParentClass = AITaskClass;
+		UEdGraph* AIGraph = AddGraph(AIBlueprint, AIBlueprint->UbergraphPages, TEXT("EventGraph"));
+		UK2Node_Event* AITick = NewObject<UK2Node_Event>(AIGraph);
+		AITick->EventReference.SetExternalMember(TEXT("ReceiveTickAI"), AITaskClass);
+		AITick->bOverrideFunction = true;
+		AIGraph->AddNode(AITick, false, false);
+		AITick->CreateNewGuid();
+		UEdGraphPin* AIThen = AddPin(AITick, EGPD_Output, UEdGraphSchema_K2::PN_Then, UEdGraphSchema_K2::PC_Exec);
+		UK2Node_CallFunction* AIQuery = AddExternalCallFunctionNode(AIGraph,
+			UGameplayStatics::StaticClass()->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UGameplayStatics, GetAllActorsOfClass)));
+		LinkPins(AIThen, AIQuery->FindPin(UEdGraphSchema_K2::PN_Execute));
+		FDataValidationContext AIContext;
+		TestEqual(TEXT("AI Tick also reports reachable actor queries"),
+			Validator->ValidateLoadedAsset_Implementation(MakeAssetData(AIBlueprint), AIBlueprint, AIContext), EDataValidationResult::Invalid);
+		TestEqual(TEXT("AI Tick emits one finding"), AIContext.GetIssues().Num(), 1);
+	}
+
 	return true;
 }
 
