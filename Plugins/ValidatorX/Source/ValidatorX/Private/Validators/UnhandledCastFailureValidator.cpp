@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Validators/UnhandledCastFailureValidator.h"
+#include "Animation/AnimBlueprint.h"
 
 #include "K2Node_DynamicCast.h"
 #include "Misc/DataValidation.h"
@@ -8,6 +9,11 @@
 
 UUnhandledCastFailureValidator::UUnhandledCastFailureValidator()
 {
+}
+
+bool UUnhandledCastFailureValidator::CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const
+{
+	return InAsset && !InAsset->IsA<UAnimBlueprint>() && Super::CanValidateAsset_Implementation(InAssetData, InAsset, InContext);
 }
 
 EDataValidationResult UUnhandledCastFailureValidator::ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context)

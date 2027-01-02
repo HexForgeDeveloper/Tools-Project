@@ -24,7 +24,7 @@ Rebuild source plugins for the target engine; compiled binaries are engine-speci
 Copy the complete `ValidatorX` folder into your project's `Plugins` directory. For a source installation, regenerate project files and build the Editor target. Enable **ValidatorX** in **Edit > Plugins** and restart when prompted.
 
 1. Open **Tools > Open ValidatorX**.
-2. Search the dashboard and enable the rules you want to apply. Use the bulk controls to enable or disable all listed rules. The enabled states are saved to config.
+2. Filter the dashboard using the **Type** dropdown and text search together, then enable the desired rules. The category list is generated from registered validators. **Enable All** and **Disable All** affect every registered rule, including filtered-out rows. The enabled states are saved to config.
 3. Run Unreal's asset validation from the Content Browser and review findings in **Message Log**. Node-specific findings can include links to the Blueprint graph location.
 
 ## Rule coverage
@@ -32,7 +32,7 @@ Copy the complete `ValidatorX` folder into your project's `Plugins` directory. F
 | Asset type | Examples |
 | --- | --- |
 | Blueprint | Unconnected branch conditions and execution paths, debug calls, unused functions and variables, long functions, unhandled cast failures, and unbound dispatchers. |
-| Animation Blueprint | Shared Blueprint rules, including unused nodes and disconnected Sequence pins; structurally unreachable State Machine states. |
+| Animation Blueprint | Independently enabled branch conditions, empty branches, debug calls, unhandled cast failures, unused nodes and Sequence pins; structurally unreachable State Machine states. |
 | Material | World Position Offset, texture sample count, translucent blend modes, and two-sided rendering. |
 
 Rules report findings for review. For example, a two-sided material can be intentional for foliage. Enable the rules that match your project's conventions.
@@ -65,6 +65,26 @@ connection heuristics, plus disconnected visible execution pins on Sequence
 nodes (for example, an unused Then 0). Nodes inside Comment Boxes are exempt.
 Optional outputs on other node types and ordinary data pins are not reported by
 the Sequence check. Use **Jump to Sequence** to locate the node.
+
+### Shared Animation Blueprint Graph Rules
+
+The **Animation Blueprint** category provides separate **Anim Branch Condition**,
+**Anim Empty Branch**, **Anim Debug Call**, and **Anim Unhandled Cast Failure**
+validators. They reuse the ordinary Blueprint analysis across the asset's graphs,
+including Event Graph and functions, without registering duplicate findings for
+the same asset. Each has its own toggle and severity.
+
+- Branch Condition: an unconnected condition input uses its default value.
+- Empty Branch: both Then and Else execution outputs are disconnected.
+- Debug Call: matches PrintString, PrintText and names starting with DrawDebug,
+  including disconnected or commented calls; this is a name-based heuristic.
+- Unhandled Cast Failure: a connected success path has an unconnected Cast Failed
+  output. Pure casts without execution pins do not match.
+
+These rules retain the original Blueprint heuristics and navigation actions. The
+ordinary Blueprint counterparts no longer run on Animation Blueprint assets.
+Enable the animation counterparts separately; previous Blueprint preferences
+remain unchanged. Project exclusions apply to both groups.
 
 ### Unreachable Animation States
 

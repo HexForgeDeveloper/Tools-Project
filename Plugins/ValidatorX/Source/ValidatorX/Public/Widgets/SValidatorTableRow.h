@@ -162,10 +162,14 @@ private:
 	template <typename WidgetType>
 	TSharedRef<SBox> WrapBox(TSharedRef<WidgetType> Widget)
 	{
+		// clang-format off
 		return SNew(SBox)
-			.Padding(4.0f)
-			.VAlign(VAlign_Center)
-			.HAlign(HAlign_Center)
-				[Widget];
+		.Padding(4.0f)
+		.VAlign(VAlign_Center)
+		.HAlign(HAlign_Center)
+		[
+			Widget
+		];
+		// clang-format on
 	}
 };

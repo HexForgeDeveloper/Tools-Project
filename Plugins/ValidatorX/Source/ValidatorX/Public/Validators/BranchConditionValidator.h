@@ -17,6 +17,15 @@ public:
 	UBranchConditionValidator();
 
 	/**
+	 * @brief Accepts ordinary Blueprints, excluding Animation Blueprints handled by the separate rule.
+	 * @param InAssetData Asset metadata supplied by Data Validation.
+	 * @param InAsset Loaded asset to inspect.
+	 * @param InContext Validation context.
+	 * @return True for an eligible non-animation Blueprint.
+	 */
+	virtual bool CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const override;
+
+	/**
 	 * @brief Finds Branch nodes with an unconnected condition pin.
 	 *
 	 * @param InAssetData Metadata supplied by the validation framework.

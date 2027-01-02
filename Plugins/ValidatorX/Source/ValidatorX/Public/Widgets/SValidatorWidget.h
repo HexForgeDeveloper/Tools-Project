@@ -6,7 +6,7 @@
 class UValidatorXBase;
 
 /**
- * @brief Displays registered validators, a search filter, and bulk enable controls.
+ * @brief Displays registered validators, category and text filters, and bulk enable controls.
  */
 class VALIDATORX_API SValidatorWidget : public SCompoundWidget
 {
@@ -30,8 +30,23 @@ private:
 	FSlateFontInfo FontInfo;
 	FText SearchText;
 
+	/** @brief Exact selected category; empty represents All. */
+	FString SelectedType;
+
+	/** @brief Builds the category menu from the currently registered validators. */
+	TSharedRef<SWidget> BuildTypeMenu();
+
+	/** @brief Selects a category and refreshes the visible rows. */
+	void SelectType(FString Type);
+
+	/** @brief Returns whether the category is selected, including All. */
+	bool IsTypeSelected(FString Type) const;
+
+	/** @brief Returns the current category label for the dropdown. */
+	FText GetTypeFilterText() const;
+
 	/**
-	 * @brief Rebuilds the visible list using the name/type search filter.
+	 * @brief Rebuilds the visible list using the exact category and name/type search filters.
 	 */
 	void RefreshFilteredValidators();
 	/**

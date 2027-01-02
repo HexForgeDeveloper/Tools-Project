@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Validators/BranchConditionValidator.h"
+#include "Animation/AnimBlueprint.h"
 
 #include "K2Node_IfThenElse.h"
 #include "Misc/DataValidation.h"
@@ -8,6 +9,11 @@
 
 UBranchConditionValidator::UBranchConditionValidator()
 {
+}
+
+bool UBranchConditionValidator::CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const
+{
+	return InAsset && !InAsset->IsA<UAnimBlueprint>() && Super::CanValidateAsset_Implementation(InAssetData, InAsset, InContext);
 }
 
 EDataValidationResult UBranchConditionValidator::ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context)

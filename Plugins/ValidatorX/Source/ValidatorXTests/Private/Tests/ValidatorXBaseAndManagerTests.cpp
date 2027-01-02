@@ -23,6 +23,8 @@
 	#include "Validation/BlueprintValidatorActionHelpers.h"
 	#include "ValidatorXManager.h"
 	#include "Validators/BranchConditionValidator.h"
+	#include "Validators/AnimBranchConditionValidator.h"
+	#include "Library/UtilsFunctionLibrary.h"
 	#include "Validators/TwoSidedMaterialValidator.h"
 
 namespace ValidatorX::Tests
@@ -469,6 +471,43 @@ bool FValidatorXActionHelpersTest::RunTest(const FString& Parameters)
 	TestNull(TEXT("FindBlueprintEditor returns null for null blueprints"), ValidatorX::Actions::FindBlueprintEditor(nullptr));
 	TestNull(TEXT("OpenBlueprintEditor returns null for null blueprints"), ValidatorX::Actions::OpenBlueprintEditor(nullptr));
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXDashboardTypeFilterTest,
+	"ValidatorX.Manager.DashboardTypeFilter",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXDashboardTypeFilterTest::RunTest(const FString& Parameters)
+{
+	UValidatorXBase* Blueprint = GetMutableDefault<UBranchConditionValidator>();
+	UValidatorXBase* Animation = GetMutableDefault<UAnimBranchConditionValidator>();
+	UValidatorXBase* Material = GetMutableDefault<UTwoSidedMaterialValidator>();
+
+	const TArray<TWeakObjectPtr<UValidatorXBase>> Validators = { Material, Blueprint, Animation, Blueprint, nullptr };
+	const TArray<FString> Types = FUtilsFunctionLibrary::GetValidatorTypes(Validators);
+	TestEqual(TEXT("Only distinct valid categories are collected"), Types.Num(), 3);
+	if (Types.Num() == 3)
+	{
+		TestEqual(TEXT("Categories are sorted"), Types[0], FString(TEXT("Animation Blueprint")));
+		TestEqual(TEXT("Blueprint category appears once"), Types[1], FString(TEXT("Blueprint")));
+		TestEqual(TEXT("Material category appears"), Types[2], FString(TEXT("Material")));
+	}
+	const TArray<TWeakObjectPtr<UValidatorXBase>> Empty;
+	TestTrue(TEXT("No invented categories for empty registry"), FUtilsFunctionLibrary::GetValidatorTypes(Empty).IsEmpty());
+
+	TestTrue(TEXT("All shows ordinary Blueprint"), FUtilsFunctionLibrary::MatchesValidatorFilter(Blueprint, TEXT(""), TEXT("")));
+	TestTrue(TEXT("All shows Animation Blueprint"), FUtilsFunctionLibrary::MatchesValidatorFilter(Animation, TEXT(""), TEXT("")));
+	TestFalse(TEXT("Invalid references are hidden even in All"), FUtilsFunctionLibrary::MatchesValidatorFilter(nullptr, TEXT(""), TEXT("")));
+	TestTrue(TEXT("Blueprint selector matches exact category"), FUtilsFunctionLibrary::MatchesValidatorFilter(Blueprint, TEXT("Blueprint"), TEXT("")));
+	TestFalse(TEXT("Blueprint selector does not match Animation Blueprint"), FUtilsFunctionLibrary::MatchesValidatorFilter(Animation, TEXT("Blueprint"), TEXT("")));
+	TestTrue(TEXT("Animation selector and name search combine"), FUtilsFunctionLibrary::MatchesValidatorFilter(Animation, TEXT("Animation Blueprint"), TEXT("branch condition")));
+	TestFalse(TEXT("Name match cannot bypass category filter"), FUtilsFunctionLibrary::MatchesValidatorFilter(Blueprint, TEXT("Animation Blueprint"), TEXT("branch")));
+	TestFalse(TEXT("Category match cannot bypass name search"), FUtilsFunctionLibrary::MatchesValidatorFilter(Animation, TEXT("Animation Blueprint"), TEXT("texture")));
+	TestTrue(TEXT("Text search still matches type case-insensitively"), FUtilsFunctionLibrary::MatchesValidatorFilter(Material, TEXT(""), TEXT("mAtErIaL")));
+	TestTrue(TEXT("All restores name results after changing category"), FUtilsFunctionLibrary::MatchesValidatorFilter(Animation, TEXT(""), TEXT("branch condition")));
+	TestEqual(TEXT("Search display name matches dashboard label"), FUtilsFunctionLibrary::GetValidatorDisplayName(Animation), FString(TEXT("Anim Branch Condition Validator")));
 	return true;
 }
 

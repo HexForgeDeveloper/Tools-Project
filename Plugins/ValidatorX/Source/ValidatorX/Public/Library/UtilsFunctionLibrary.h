@@ -5,6 +5,8 @@
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "SMyBlueprint.h"
 
+class UValidatorXBase;
+
 /**
  * @brief Utility function library for string and general helper functions.
  *
@@ -23,6 +25,25 @@ public:
 	 * @return A new string with spaces inserted before uppercase letters.
 	 */
 	[[nodiscard]] static FString AddSpacesBeforeUppercase(const FString& Input);
+
+	/** @brief Returns the display name used by dashboard rows and search. */
+	[[nodiscard]] static FString GetValidatorDisplayName(const UValidatorXBase* Validator);
+
+	/**
+	 * @brief Collects sorted, distinct categories of valid registered validators.
+	 * @param Validators Source validators, including any expired weak references.
+	 * @return Non-empty categories; the dashboard adds its own All option.
+	 */
+	[[nodiscard]] static TArray<FString> GetValidatorTypes(const TArray<TWeakObjectPtr<UValidatorXBase>>& Validators);
+
+	/**
+	 * @brief Applies the exact category filter and existing case-insensitive text search together.
+	 * @param Validator Validator to match; null is rejected.
+	 * @param Type Exact category, or empty to show all categories.
+	 * @param Search Name or category substring; empty means no text filter.
+	 * @return True when both filters match.
+	 */
+	[[nodiscard]] static bool MatchesValidatorFilter(const UValidatorXBase* Validator, const FString& Type, const FString& Search);
 };
 
 /**

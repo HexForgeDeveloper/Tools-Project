@@ -1,6 +1,8 @@
 #include "Widgets/SValidatorWidget.h"
 
 #include "BaseClasses/ValidatorXBase.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
+#include "Library/UtilsFunctionLibrary.h"
 #include "ValidatorXTypes.h"
 #include "ValidatorXManager.h"
 #include "Widgets/SValidatorTableRow.h"
@@ -8,6 +10,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SComboButton.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SSearchBox.h"
 #include "Widgets/Layout/SBox.h"
@@ -15,69 +18,6 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Views/SHeaderRow.h"
 #include "Widgets/Views/SListView.h"
-
-namespace ValidatorWidgetUtils
-{
-	FString AddSpacesBeforeUppercase(const FString& Input)
-	{
-		FString Result;
-		Result.Reserve(Input.Len() * 2);
-
-		for (int32 i = 0; i < Input.Len(); ++i)
-		{
-			const TCHAR Char = Input[i];
-			if (i > 0 && FChar::IsUpper(Char) && !FChar::IsWhitespace(Input[i - 1]))
-			{
-				Result += TEXT(" ");
-			}
-			Result += Char;
-		}
-
-		return Result;
-	}
-
-	FString GetValidatorDisplayName(const UValidatorXBase* Validator)
-	{
-		if (!Validator)
-		{
-			return FString();
-		}
-
-		FString CleanName = Validator->GetName();
-		int32 UnderscoreIndex;
-		if (CleanName.FindLastChar('_', UnderscoreIndex))
-		{
-			const FString Suffix = CleanName.Mid(UnderscoreIndex + 1);
-			if (Suffix.IsNumeric())
-			{
-				CleanName = CleanName.Left(UnderscoreIndex);
-			}
-		}
-
-		if (CleanName.StartsWith(TEXT("Default__")))
-		{
-			CleanName.RightChopInline(9);
-		}
-
-		return AddSpacesBeforeUppercase(CleanName);
-	}
-
-	bool MatchesSearch(const UValidatorXBase* Validator, const FString& Search)
-	{
-		if (Search.IsEmpty())
-		{
-			return true;
-		}
-
-		if (!Validator)
-		{
-			return false;
-		}
-
-		return GetValidatorDisplayName(Validator).Contains(Search, ESearchCase::IgnoreCase)
-			|| Validator->GetTypeValidator().Contains(Search, ESearchCase::IgnoreCase);
-	}
-} // namespace ValidatorWidgetUtils
 
 void SValidatorWidget::Construct(const FArguments& InArgs)
 {
@@ -87,79 +27,144 @@ void SValidatorWidget::Construct(const FArguments& InArgs)
 	FontInfo = FAppStyle::GetFontStyle("NormalFont");
 	FontInfo.Size = 11.0f;
 
+	// clang-format off
 	ChildSlot
-		[SNew(SVerticalBox)
-			+ SVerticalBox::Slot()
-				.AutoHeight()
-				.Padding(8.0f, 8.0f, 8.0f, 4.0f)
-					[SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot()
-							.FillWidth(1.0f)
-							.VAlign(VAlign_Center)
-								[SNew(STextBlock)
-										.Text(this, &SValidatorWidget::GetSummaryText)
-										.Font(FAppStyle::GetFontStyle("NormalFontBold"))]
+	[
+		SNew(SVerticalBox)
 
-						+ SHorizontalBox::Slot()
-							.AutoWidth()
-							.Padding(6.0f, 0.0f)
-							.VAlign(VAlign_Center)
-								[SNew(SButton)
-										.Text(FText::FromString("Enable All"))
-										.OnClicked(this, &SValidatorWidget::EnableAllValidators)]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(8.0f, 8.0f, 8.0f, 4.0f)
+		[
+			SNew(SHorizontalBox)
 
-						+ SHorizontalBox::Slot()
-							.AutoWidth()
-							.VAlign(VAlign_Center)
-								[SNew(SButton)
-										.Text(FText::FromString("Disable All"))
-										.OnClicked(this, &SValidatorWidget::DisableAllValidators)]]
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			.VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text(this, &SValidatorWidget::GetSummaryText)
+				.Font(FAppStyle::GetFontStyle("NormalFontBold"))
+			]
 
-			+ SVerticalBox::Slot()
-				.AutoHeight()
-				.Padding(8.0f, 0.0f, 8.0f, 6.0f)
-					[SNew(SSearchBox)
-							.HintText(FText::FromString("Filter by validator or asset type"))
-							.OnTextChanged(this, &SValidatorWidget::OnSearchTextChanged)]
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.Padding(6.0f, 0.0f)
+			.VAlign(VAlign_Center)
+			[
+				SNew(SButton)
+				.Text(FText::FromString("Enable All"))
+				.ToolTipText(INVTEXT("Enable every registered validator, including hidden rows."))
+				.OnClicked(this, &SValidatorWidget::EnableAllValidators)
+			]
 
-			+ SVerticalBox::Slot()
-				.AutoHeight()
-					[SNew(SSeparator).Thickness(1.0f)]
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			[
+				SNew(SButton)
+				.Text(FText::FromString("Disable All"))
+				.ToolTipText(INVTEXT("Disable every registered validator, including hidden rows."))
+				.OnClicked(this, &SValidatorWidget::DisableAllValidators)
+			]
+		]
 
-			+ SVerticalBox::Slot()
-				.FillHeight(1.0f)
-				.Padding(4.0f)
-					[SAssignNew(ListViewWidget, SListView<TWeakObjectPtr<UValidatorXBase>>)
-							.ListItemsSource(&FilteredValidators)
-							.OnGenerateRow(this, &SValidatorWidget::OnGenerateRowForList)
-							.SelectionMode(ESelectionMode::None)
-							.HeaderRow(
-								SNew(SHeaderRow)
-								+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Type)
-									.FixedWidth(140.0f)
-										[SNew(STextBlock).Text(FText::FromString("Type")).Justification(ETextJustify::Center).Font(FontInfo)]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(8.0f, 0.0f, 8.0f, 6.0f)
+		[
+			SNew(SHorizontalBox)
 
-								+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Name)
-									.FillWidth(1.0f)
-										[SNew(STextBlock).Text(FText::FromString("Validator")).Font(FontInfo)]
+			+ SHorizontalBox::Slot()
+			.FillWidth(1.0f)
+			[
+				SNew(SSearchBox)
+				.HintText(FText::FromString("Filter by validator or asset type"))
+				.OnTextChanged(this, &SValidatorWidget::OnSearchTextChanged)
+			]
 
-								+ SHeaderRow::Column(ValidatorListColumns::ColumnID_State)
-									.FixedWidth(90.0f)
-										[SNew(STextBlock).Text(FText::FromString("State")).Justification(ETextJustify::Center).Font(FontInfo)]
+			+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.Padding(6.0f, 0.0f, 0.0f, 0.0f)
+			[
+				SNew(SComboButton)
+				.ToolTipText(INVTEXT("Filter the displayed validators by category."))
+				.OnGetMenuContent(this, &SValidatorWidget::BuildTypeMenu)
+				.ButtonContent()
+				[
+					SNew(STextBlock)
+					.Text(this, &SValidatorWidget::GetTypeFilterText)
+				]
+			]
+		]
 
-								+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Enabled)
-									.FixedWidth(72.0f)
-										[SNew(STextBlock).Text(FText::FromString("Enabled")).Justification(ETextJustify::Center).Font(FontInfo)])]];
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SNew(SSeparator)
+			.Thickness(1.0f)
+		]
+
+		+ SVerticalBox::Slot()
+		.FillHeight(1.0f)
+		.Padding(4.0f)
+		[
+			SAssignNew(ListViewWidget, SListView<TWeakObjectPtr<UValidatorXBase>>)
+			.ListItemsSource(&FilteredValidators)
+			.OnGenerateRow(this, &SValidatorWidget::OnGenerateRowForList)
+			.SelectionMode(ESelectionMode::None)
+			.HeaderRow(
+				SNew(SHeaderRow)
+
+				+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Type)
+				.ManualWidth(190.0f)
+				.HAlignHeader(HAlign_Left)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString("Type"))
+					.Justification(ETextJustify::Left)
+					.Font(FontInfo)
+				]
+
+				+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Name)
+				.FillWidth(1.0f)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString("Validator"))
+					.Font(FontInfo)
+				]
+
+				+ SHeaderRow::Column(ValidatorListColumns::ColumnID_State)
+				.FixedWidth(90.0f)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString("State"))
+					.Justification(ETextJustify::Center)
+					.Font(FontInfo)
+				]
+
+				+ SHeaderRow::Column(ValidatorListColumns::ColumnID_Enabled)
+				.FixedWidth(72.0f)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString("Enabled"))
+					.Justification(ETextJustify::Center)
+					.Font(FontInfo)
+				]
+			)
+		]
+	];
+	// clang-format on
 }
 
 void SValidatorWidget::RefreshFilteredValidators()
 {
 	FilteredValidators.Reset();
 
-	const FString Search = SearchText.ToString();
+	const FString Search = SearchText.ToString().TrimStartAndEnd();
 	for (const TWeakObjectPtr<UValidatorXBase>& Validator : AllValidators)
 	{
-		if (ValidatorWidgetUtils::MatchesSearch(Validator.Get(), Search))
+		if (FUtilsFunctionLibrary::MatchesValidatorFilter(Validator.Get(), SelectedType, Search))
 		{
 			FilteredValidators.Add(Validator);
 		}
@@ -169,6 +174,10 @@ void SValidatorWidget::RefreshFilteredValidators()
 void SValidatorWidget::RefreshList()
 {
 	AllValidators = FValidatorXManager::Get().GetValidators();
+	if (!SelectedType.IsEmpty() && !FUtilsFunctionLibrary::GetValidatorTypes(AllValidators).Contains(SelectedType))
+	{
+		SelectedType.Reset();
+	}
 	RefreshFilteredValidators();
 
 	if (ListViewWidget.IsValid())
@@ -182,6 +191,45 @@ void SValidatorWidget::OnSearchTextChanged(const FText& NewSearchText)
 {
 	SearchText = NewSearchText;
 	RefreshList();
+}
+
+TSharedRef<SWidget> SValidatorWidget::BuildTypeMenu()
+{
+	FMenuBuilder MenuBuilder(true, nullptr);
+	TArray<FString> Types = FUtilsFunctionLibrary::GetValidatorTypes(AllValidators);
+	Types.Insert(FString(), 0);
+
+	for (const FString& Type : Types)
+	{
+		MenuBuilder.AddMenuEntry(
+			Type.IsEmpty() ? INVTEXT("All") : FText::FromString(Type),
+			FText::GetEmpty(),
+			FSlateIcon(),
+			FUIAction(
+				FExecuteAction::CreateSP(this, &SValidatorWidget::SelectType, Type),
+				FCanExecuteAction(),
+				FIsActionChecked::CreateSP(this, &SValidatorWidget::IsTypeSelected, Type)),
+			NAME_None,
+			EUserInterfaceActionType::RadioButton);
+	}
+
+	return MenuBuilder.MakeWidget();
+}
+
+void SValidatorWidget::SelectType(FString Type)
+{
+	SelectedType = MoveTemp(Type);
+	RefreshList();
+}
+
+bool SValidatorWidget::IsTypeSelected(FString Type) const
+{
+	return SelectedType == Type;
+}
+
+FText SValidatorWidget::GetTypeFilterText() const
+{
+	return FText::Format(INVTEXT("Type: {0}"), SelectedType.IsEmpty() ? INVTEXT("All") : FText::FromString(SelectedType));
 }
 
 FReply SValidatorWidget::EnableAllValidators()

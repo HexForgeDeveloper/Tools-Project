@@ -23,6 +23,10 @@
 	#include "Kismet/GameplayStatics.h"
 	#include "Kismet/KismetSystemLibrary.h"
 	#include "Tests\ValidatorXTestHelpers.h"
+	#include "Validators/AnimBranchConditionValidator.h"
+	#include "Validators/AnimDebugCallValidator.h"
+	#include "Validators/AnimEmptyBranchValidator.h"
+	#include "Validators/AnimUnhandledCastFailureValidator.h"
 	#include "Validators/BranchConditionValidator.h"
 	#include "Validators/CircularDependencyValidator.h"
 	#include "Validators/DeadBranchValidator.h"
@@ -624,6 +628,135 @@ bool FValidatorXUnusedSequencePinsTest::RunTest(const FString& Parameters)
 		Print->NodePosX = 500;
 		TestEqual(TEXT("Commented Print String is exempt"), Validate(Validator, Blueprint), EDataValidationResult::Valid);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FValidatorXSharedAnimGraphRulesTest,
+	"ValidatorX.Validators.AnimationBlueprint.SharedGraphRules",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FValidatorXSharedAnimGraphRulesTest::RunTest(const FString& Parameters)
+{
+	using namespace ValidatorX::Tests;
+	UValidatorXProjectSettings* Settings = GetMutableDefault<UValidatorXProjectSettings>();
+	const TGuardValue<decltype(Settings->SeverityOverrides)> RestoreSeverity(Settings->SeverityOverrides, {});
+	const TGuardValue<decltype(Settings->IgnoredFolders)> RestoreFolders(Settings->IgnoredFolders, {});
+	const TGuardValue<decltype(Settings->IgnoredAssets)> RestoreAssets(Settings->IgnoredAssets, {});
+
+	UBlueprint* Ordinary = NewTransientBlueprint();
+	UAnimBlueprint* Animation = NewObject<UAnimBlueprint>(GetTransientPackage());
+	Animation->ParentClass = UAnimInstance::StaticClass();
+
+	UAnimBranchConditionValidator* BranchCondition = NewValidator<UAnimBranchConditionValidator>();
+	UAnimEmptyBranchValidator* EmptyBranch = NewValidator<UAnimEmptyBranchValidator>();
+	UAnimDebugCallValidator* DebugCall = NewValidator<UAnimDebugCallValidator>();
+	UAnimUnhandledCastFailureValidator* CastFailure = NewValidator<UAnimUnhandledCastFailureValidator>();
+
+	const TPair<UValidatorXBase*, UValidatorXBase*> Pairs[] = {
+		{ NewValidator<UBranchConditionValidator>(), BranchCondition },
+		{ NewValidator<UEmptyBranchValidator>(), EmptyBranch },
+		{ NewValidator<UDebugCallValidator>(), DebugCall },
+		{ NewValidator<UUnhandledCastFailureValidator>(), CastFailure }
+	};
+
+	UValidatorXDeveloperSettings* Preferences = GetMutableDefault<UValidatorXDeveloperSettings>();
+	for (const auto& Pair : Pairs)
+	{
+		UValidatorXBase* Base = Pair.Key;
+		UValidatorXBase* Anim = Pair.Value;
+		const FString Label = Anim->GetClass()->GetName();
+		FDataValidationContext FilterContext;
+		TestEqual(Label + TEXT(": ordinary category"), Base->GetTypeValidator(), FString(TEXT("Blueprint")));
+		TestEqual(Label + TEXT(": animation category"), Anim->GetTypeValidator(), FString(TEXT("Animation Blueprint")));
+		TestTrue(Label + TEXT(": ordinary rule accepts Blueprint"), Base->CanValidateAsset_Implementation(MakeAssetData(Ordinary), Ordinary, FilterContext));
+		TestFalse(Label + TEXT(": ordinary rule rejects AnimBlueprint"), Base->CanValidateAsset_Implementation(MakeAssetData(Animation), Animation, FilterContext));
+		TestTrue(Label + TEXT(": animation rule accepts AnimBlueprint"), Anim->CanValidateAsset_Implementation(MakeAssetData(Animation), Animation, FilterContext));
+		TestFalse(Label + TEXT(": animation rule rejects Blueprint"), Anim->CanValidateAsset_Implementation(MakeAssetData(Ordinary), Ordinary, FilterContext));
+		TestFalse(Label + TEXT(": null rejected"), Anim->CanValidateAsset_Implementation(FAssetData(), nullptr, FilterContext));
+		const FAssetData Excluded(FName(TEXT("/Game/Excluded/ABP_Test")), FName(TEXT("/Game/Excluded")), FName(TEXT("ABP_Test")), UAnimBlueprint::StaticClass()->GetClassPathName());
+		Settings->IgnoredFolders.AddDefaulted_GetRef().Path = TEXT("/Game/Excluded");
+		TestFalse(Label + TEXT(": project exclusion honored"), Anim->CanValidateAsset_Implementation(Excluded, Animation, FilterContext));
+		Settings->IgnoredFolders.Reset();
+
+		const bool bBaseEnabled = Preferences->IsValidatorEnabled(Base->GetClass());
+		const bool bAnimEnabled = Preferences->IsValidatorEnabled(Anim->GetClass());
+		Preferences->SetValidatorEnabled(Base->GetClass(), true);
+		Preferences->SetValidatorEnabled(Anim->GetClass(), false);
+		TestTrue(Label + TEXT(": ordinary rule enabled"), Base->IsEnabled());
+		TestFalse(Label + TEXT(": animation rule independently disabled"), Anim->IsEnabled());
+		Preferences->SetValidatorEnabled(Base->GetClass(), false);
+		Preferences->SetValidatorEnabled(Anim->GetClass(), true);
+		TestFalse(Label + TEXT(": ordinary rule independently disabled"), Base->IsEnabled());
+		TestTrue(Label + TEXT(": animation rule enabled"), Anim->IsEnabled());
+		Preferences->SetValidatorEnabled(Base->GetClass(), bBaseEnabled);
+		Preferences->SetValidatorEnabled(Anim->GetClass(), bAnimEnabled);
+		TestEqual(Label + TEXT(": empty Animation Blueprint valid"), Anim->ValidateLoadedAsset(MakeAssetData(Animation), Animation, FilterContext), EDataValidationResult::Valid);
+	}
+
+	UEdGraph* EventGraph = AddGraph(Animation, Animation->UbergraphPages, TEXT("EventGraph"));
+	EventGraph->Schema = UEdGraphSchema_K2::StaticClass();
+	UEdGraph* FunctionGraph = AddGraph(Animation, Animation->FunctionGraphs, TEXT("UpdateAnim"));
+	FunctionGraph->Schema = UEdGraphSchema_K2::StaticClass();
+
+	UK2Node_IfThenElse* Branch = AddNode<UK2Node_IfThenElse>(EventGraph);
+	UK2Node_CallFunction* Print = AddExternalCallFunctionNode(FunctionGraph, UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("PrintString")));
+	UK2Node_DynamicCast* DynamicCast = AddDynamicCastNode(EventGraph);
+	UEdGraphPin* Success = DynamicCast->GetValidCastPin();
+	UEdGraphPin* Failure = DynamicCast->GetInvalidCastPin();
+	if (!TestNotNull(TEXT("Cast success pin"), Success) || !TestNotNull(TEXT("Cast failure pin"), Failure))
+	{
+		return false;
+	}
+	LinkPins(Success, AddPin(AddNode<UEdGraphNode>(EventGraph), EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec));
+
+	const TCHAR* JumpLabels[] = { TEXT("Jump to Branch"), TEXT("Jump to Branch"), TEXT("Jump to Debug Call"), TEXT("Jump to Dynamic Cast") };
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Pairs); ++Index)
+	{
+		const auto& Pair = Pairs[Index];
+		const FString Label = Pair.Value->GetClass()->GetName();
+		FDataValidationContext Context;
+		TestEqual(Label + TEXT(": matching node detected"),
+			Pair.Value->ValidateLoadedAsset(MakeAssetData(Animation), Animation, Context), EDataValidationResult::Invalid);
+		TestEqual(Label + TEXT(": exactly one finding"), Context.GetIssues().Num(), 1);
+		TestEqual(Label + TEXT(": default warning"), Context.GetNumWarnings(), 1u);
+		bool bHasJumpAction = false;
+		for (const auto& Issue : Context.GetIssues())
+		{
+			if (Issue.TokenizedMessage)
+			{
+				for (const TSharedRef<IMessageToken>& Token : Issue.TokenizedMessage->GetMessageTokens())
+				{
+					bHasJumpAction |= Token->GetType() == EMessageToken::Action && Token->ToText().ToString() == JumpLabels[Index];
+				}
+			}
+		}
+		TestTrue(Label + TEXT(": jump action included"), bHasJumpAction);
+
+		Settings->SeverityOverrides.Add(Pair.Key->GetClass(), EValidatorXSeverity::Error);
+		Settings->SeverityOverrides.Add(Pair.Value->GetClass(), EValidatorXSeverity::Warning);
+		FDataValidationContext WarningContext;
+		TestEqual(Label + TEXT(": animation warning is non-blocking"),
+			Pair.Value->ValidateLoadedAsset(MakeAssetData(Animation), Animation, WarningContext), EDataValidationResult::Valid);
+		TestEqual(Label + TEXT(": animation warning count"), WarningContext.GetNumWarnings(), 1u);
+		Settings->SeverityOverrides.Add(Pair.Value->GetClass(), EValidatorXSeverity::Error);
+		FDataValidationContext ErrorContext;
+		TestEqual(Label + TEXT(": animation error is blocking"),
+			Pair.Value->ValidateLoadedAsset(MakeAssetData(Animation), Animation, ErrorContext), EDataValidationResult::Invalid);
+		TestEqual(Label + TEXT(": animation error count"), ErrorContext.GetNumErrors(), 1u);
+		Settings->SeverityOverrides.Reset();
+	}
+
+	UEdGraphNode* ConditionSource = AddNode<UEdGraphNode>(EventGraph);
+	LinkPins(AddPin(ConditionSource, EGPD_Output, TEXT("Condition"), UEdGraphSchema_K2::PC_Boolean), Branch->GetConditionPin());
+	TestEqual(TEXT("Connected branch condition is valid"), Validate(BranchCondition, Animation), EDataValidationResult::Valid);
+	LinkPins(Branch->GetThenPin(), AddPin(AddNode<UEdGraphNode>(EventGraph), EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec));
+	TestEqual(TEXT("One connected branch output is enough"), Validate(EmptyBranch, Animation), EDataValidationResult::Valid);
+	FunctionGraph->RemoveNode(Print);
+	AddNamedCallFunctionNode(FunctionGraph, TEXT("NotADebugFunction"));
+	TestEqual(TEXT("Ordinary function is not a debug call"), Validate(DebugCall, Animation), EDataValidationResult::Valid);
+	LinkPins(Failure, AddPin(AddNode<UEdGraphNode>(EventGraph), EGPD_Input, UEdGraphSchema_K2::PN_Execute, UEdGraphSchema_K2::PC_Exec));
+	TestEqual(TEXT("Handled cast is valid"), Validate(CastFailure, Animation), EDataValidationResult::Valid);
 	return true;
 }
 

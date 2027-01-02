@@ -1,6 +1,7 @@
 // Copyright (c) 2026 DimAlek. All Rights Reserved.
 
 #include "Validators/DebugCallValidator.h"
+#include "Animation/AnimBlueprint.h"
 #include "K2Node_CallFunction.h"
 #include "Misc/DataValidation.h"
 #include "Validation/BlueprintValidatorActionHelpers.h"
@@ -18,6 +19,11 @@ namespace
 
 UDebugCallValidator::UDebugCallValidator()
 {
+}
+
+bool UDebugCallValidator::CanValidateAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& InContext) const
+{
+	return InAsset && !InAsset->IsA<UAnimBlueprint>() && Super::CanValidateAsset_Implementation(InAssetData, InAsset, InContext);
 }
 
 EDataValidationResult UDebugCallValidator::ValidateLoadedAsset_Implementation(const FAssetData& InAssetData, UObject* InAsset, FDataValidationContext& Context)

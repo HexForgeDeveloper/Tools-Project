@@ -13,9 +13,9 @@ void SValidatorTableRow::Construct(const FArguments& InArgs, const TSharedRef<ST
 	OnValidatorChanged = InArgs._OnValidatorChanged;
 
 	SMultiColumnTableRow::Construct(
-		FSuperRowType::FArguments()														 //
-			.Style(FAppStyle::Get(), "ContentBrowser.AssetListView.ColumnListTableRow"), //
-		InOwnerTable);																	 //
+		FSuperRowType::FArguments()
+		.Style(FAppStyle::Get(), "ContentBrowser.AssetListView.ColumnListTableRow"),
+		InOwnerTable);
 }
 
 TSharedRef<SWidget> SValidatorTableRow::GenerateWidgetForColumn(const FName& ColumnId)
@@ -62,47 +62,32 @@ FReply SValidatorTableRow::OnKeyDown(const FGeometry& MyGeometry, const FKeyEven
 
 TSharedRef<SBox> SValidatorTableRow::GetTypeBox()
 {
-	return MakeTextCell(Validator.IsValid() ? Validator->GetTypeValidator() : FString(), ETextJustify::Center);
+	const FString Type = Validator.IsValid() ? Validator->GetTypeValidator() : FString();
+	TSharedRef<SBox> Cell = MakeTextCell(Type, ETextJustify::Left);
+	Cell->SetToolTipText(FText::FromString(Type));
+	Cell->SetClipping(EWidgetClipping::ClipToBounds);
+	return Cell;
 }
 
 TSharedRef<SBox> SValidatorTableRow::GetNameBox()
 {
-	if (!Validator.IsValid())
-	{
-		return MakeTextCell(FString(), ETextJustify::Left);
-	}
-
-	FString CleanName = Validator->GetName();
-	int32 UnderscoreIndex;
-	if (CleanName.FindLastChar('_', UnderscoreIndex))
-	{
-		const FString Suffix = CleanName.Mid(UnderscoreIndex + 1);
-		if (Suffix.IsNumeric())
-		{
-			CleanName = CleanName.Left(UnderscoreIndex);
-		}
-	}
-
-	if (CleanName.StartsWith(TEXT("Default__")))
-	{
-		CleanName.RightChopInline(9);
-	}
-
-	CleanName = FUtilsFunctionLibrary::AddSpacesBeforeUppercase(CleanName);
-
-	return MakeTextCell(CleanName, ETextJustify::Left);
+	return MakeTextCell(FUtilsFunctionLibrary::GetValidatorDisplayName(Validator.Get()), ETextJustify::Left);
 }
 
 TSharedRef<SBox> SValidatorTableRow::GetStateBox()
 {
+	// clang-format off
 	return SNew(SBox)
-		.Padding(6.0f, 4.0f)
-		.VAlign(VAlign_Center)
-		.HAlign(HAlign_Center)
-			[SNew(STextBlock)
-					.Text(this, &SValidatorTableRow::GetStateText)
-					.Font(LocalFont)
-					.Justification(ETextJustify::Center)];
+	.Padding(6.0f, 4.0f)
+	.VAlign(VAlign_Center)
+	.HAlign(HAlign_Center)
+	[
+		SNew(STextBlock)
+		.Text(this, &SValidatorTableRow::GetStateText)
+		.Font(LocalFont)
+		.Justification(ETextJustify::Center)
+	];
+	// clang-format on
 }
 
 FText SValidatorTableRow::GetStateText() const
@@ -113,9 +98,13 @@ FText SValidatorTableRow::GetStateText() const
 
 TSharedRef<SBox> SValidatorTableRow::GetButtonBox()
 {
-	TSharedRef<SBox> ButtonBox = WrapBox(SNew(SCheckBox)
-			.IsChecked(SharedThis(this), &SValidatorTableRow::GetBoxButtonState)
-			.OnCheckStateChanged(SharedThis(this), &SValidatorTableRow::GetButtonCheckBoxStateChange));
+	// clang-format off
+	TSharedRef<SBox> ButtonBox = WrapBox(
+		SNew(SCheckBox)
+		.IsChecked(SharedThis(this), &SValidatorTableRow::GetBoxButtonState)
+		.OnCheckStateChanged(SharedThis(this), &SValidatorTableRow::GetButtonCheckBoxStateChange)
+	);
+	// clang-format on
 
 	return ButtonBox;
 }
@@ -155,12 +144,16 @@ void SValidatorTableRow::GetButtonCheckBoxStateChange(ECheckBoxState NewState)
 
 TSharedRef<SBox> SValidatorTableRow::MakeTextCell(const FString& Text, ETextJustify::Type Justification) const
 {
+	// clang-format off
 	return SNew(SBox)
-		.Padding(6.0f, 4.0f)
-		.VAlign(VAlign_Center)
-		.HAlign(Justification == ETextJustify::Left ? HAlign_Left : HAlign_Center)
-			[SNew(STextBlock)
-					.Text(FText::FromString(Text))
-					.Font(LocalFont)
-					.Justification(Justification)];
+	.Padding(6.0f, 4.0f)
+	.VAlign(VAlign_Center)
+	.HAlign(Justification == ETextJustify::Left ? HAlign_Left : HAlign_Center)
+	[
+		SNew(STextBlock)
+		.Text(FText::FromString(Text))
+		.Font(LocalFont)
+		.Justification(Justification)
+	];
+	// clang-format on
 }
