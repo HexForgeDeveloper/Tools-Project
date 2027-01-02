@@ -34,4 +34,22 @@ Copy the complete `ValidatorX` folder into your project's `Plugins` directory. F
 
 Rules report findings for review. For example, a two-sided material can be intentional for foliage. Enable the rules that match your project's conventions.
 
+### Expensive Calls in Tick
+
+Enable **Expensive Calls In Tick Validator** to find potentially expensive
+`UGameplayStatics` queries reachable from Event Tick or AI Tick:
+`GetAllActorsOfClass`, `GetAllActorsWithTag`, and `GetAllActorsWithInterface`.
+For example, connecting Event Tick to Get All Actors Of Class produces a finding
+with a **Jump to Expensive Call** action. Prefer cached references or event-driven
+updates when appropriate.
+
+The rule follows execution connections within a graph, including both branch
+paths, and reports each matching call once. It does not expand functions or
+macros, evaluate branch conditions, or measure runtime cost. Disconnected
+queries and queries reached only from other events are not reported.
+It is independent of Tick Usage Validator. Use the dashboard to toggle it and
+**Project Settings > Plugins > ValidatorX > Severity** to set Warning (non-blocking)
+or Error (blocking); Default retains the usual ValidatorX warning with an invalid
+validation result. Project asset exclusions apply.
+
 Run the `ValidatorX` Automation group for dashboard state, validation rules, and graph utilities.
